@@ -347,8 +347,8 @@ typedef struct { u32 good, lazy, nice, chain; int slow; } Cf;
 static Cf cf_of(int level) {
   static const Cf tab[10] = {
     { 0, 0, 0, 0, 0 }, { 4, 4, 8, 4, 0 }, { 4, 5, 16, 8, 0 }, { 4, 6, 32, 32, 0 },
-    { 4, 4, 16, 16, 1 }, { 8, 16, 32, 32, 1 }, { 8, 16, 112, 56, 1 },
-    { 8, 32, 128, 96, 1 }, { 32, 128, 258, 256, 1 }, { 32, 258, 258, 1024, 1 } };
+    { 0, 0, 8, 4, 1 }, { 0, 0, 24, 12, 1 }, { 0, 0, 30, 16, 1 },
+    { 0, 0, 48, 24, 1 }, { 0, 0, 65, 35, 1 }, { 0, 0, 258, 200, 1 } };
   return tab[level < 1 ? 1 : level > 9 ? 9 : level];
 }
 
@@ -384,50 +384,49 @@ typedef struct { u32 sym, ex, eb, ds, dx, db; } Tok;
 // lazy levels, and the flags: done for the input, stop for the block
 typedef struct {
   const u8 *inp; u32 n;
-  u32 hd[32768], prev[32768], h3t[32768], c3;
+  u32 hd[65536], prev[32768], h3t[32768], c3;
   Tok toks[32768]; u32 ntok, cov;
-  u32 obs[10], nobs[10], n_obs, n_new; int slow;
+  u32 ob[10], snap; int slow;
   u32 fl[512], fd[32];
   u32 i, pl, pd; int pend, done, stop;
 } Lz;
 
-// Blocks end where the data changes (libdeflate's heuristic): tokens fall
-// in ten classes (eight by literal bits, matches shorter or longer than 9);
-// every 512 tokens their classes are set against the block's so far, and a
-// large shift ends the block, once it covers 10000 bytes and 10000 remain.
-// A block holds 32768 tokens at most. The greedy levels (1-3), where the
-// checks cost Bend more time than they save bytes, end a block at 16384
-// tokens instead.
-static int split_now(Lz *z) {
-  if (z->n_new < 512) return 0;
-  int end = 0;
-  if (z->cov >= 10000 && z->n - z->i >= 10000 && z->n_obs > 0) {
+// Lazy levels end a block where the data changes (libdeflate's heuristic):
+// tokens fall in ten classes (eight by literal bits, matches shorter or
+// longer than 9). Between parse steps, once 512 or more tokens came since the
+// last check, the new tokens' classes are set against the block's before
+// them, and a large shift ends the block, once it covers 10000 bytes and
+// 10000 remain. Class totals come from the symbol counts; ob keeps them as
+// of the last check, snap the token count then. A lazy block ends past 32760
+// tokens; a greedy one at 16384.
+static int split_step(Lz *z) {
+  if (z->ntok >= 32760) return 1;
+  u32 n_new = z->ntok - z->snap, n_obs = z->snap, t[10] = { 0 };
+  if (n_new < 512) return 0;
+  for (u32 b = 0; b < 286; b++) t[b < 256 ? ((b >> 5) & 6) | (b & 1) : b < 263 ? 8 : 9] += z->fl[b];
+  if (z->cov >= 10000 && z->n - z->i >= 10000 && n_obs > 0) {
     u32 delta = 0;
     for (int k = 0; k < 10; k++) {
-      u32 e = z->obs[k] * 512, a = z->nobs[k] * z->n_obs;
+      u32 e = z->ob[k] * n_new, a = (t[k] - z->ob[k]) * n_obs;
       delta += e > a ? e - a : a - e;
     }
-    end = delta + (z->cov / 4096) * z->n_obs >= 200 * z->n_obs;
+    if (delta + (z->cov / 4096) * n_obs >= n_new * 200 / 512 * n_obs) return 1;
   }
-  if (!end) {
-    for (int k = 0; k < 10; k++) { z->obs[k] += z->nobs[k]; z->nobs[k] = 0; }
-    z->n_obs += 512; z->n_new = 0;
-  }
-  return end;
+  memcpy(z->ob, t, sizeof t);
+  z->snap = z->ntok;
+  return 0;
 }
 
-static void push_tok(Lz *z, Tok t, u32 cls) {
+static void push_tok(Lz *z, Tok t) {
   z->toks[z->ntok++] = t;
-  z->nobs[cls]++;
-  z->n_new++;
-  z->stop = z->done || (z->slow ? z->ntok >= 32768 || split_now(z) : z->ntok >= 16384);
+  z->stop = z->done || (!z->slow && z->ntok >= 16384);
 }
 
 static void tok_lit(Lz *z, u32 b) {
   Tok t = { b, 0, 0, 0, 0, 0 };
   z->fl[b]++;
   z->cov += 1;
-  push_tok(z, t, ((b >> 5) & ~1u) | (b & 1));
+  push_tok(z, t);
 }
 
 static void tok_len(Lz *z, u32 len, u32 dist) {
@@ -438,13 +437,13 @@ static void tok_len(Lz *z, u32 len, u32 dist) {
   z->fl[257 + c]++;
   z->fd[d]++;
   z->cov += len;
-  push_tok(z, t, 8 + (len >= 9));
+  push_tok(z, t);
 }
 
 // position j into the tables; answers the previous head (a position + 1,
 // 0 for none), and 0 when fewer than 3 bytes remain
 static inline u32 rd32(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }
-static inline u32 hash4(u32 v) { return (v * 0x1E35A7BDu) >> 17; }
+static inline u32 hash4(u32 v) { return (v * 0x1E35A7BDu) >> 16; }
 static inline u32 hash3(u32 v) { return ((v << 8) * 0x1E35A7BDu) >> 17; }
 // position j into both tables: the 4-byte chain (answered) and the one-entry
 // 3-byte table (left in z->c3); 0 for none or when fewer than 4 bytes remain
@@ -475,17 +474,17 @@ static u32 extend(const u8 *a, const u8 *b, u32 maxlen) {
   return len;
 }
 
-// a length-3 candidate from the 3-byte table, then the 4-byte chain: a
-// candidate is extended only when its first four bytes and the four ending
-// at the best length so far both agree
-static void chain(const Lz *z, u32 i, u32 cand, u32 cap, u32 nice, int search, u32 *bl, u32 *bd) {
-  *bl = 0; *bd = 0;
-  if (!search || i + 3 >= z->n) return;
+// matches longer than b0: a length-3 candidate from the 3-byte table (while
+// b0 < 3), then the 4-byte chain, where a candidate is extended only when its
+// first four bytes and the four ending at the best length so far both agree
+static void chain(const Lz *z, u32 i, u32 cand, u32 cap, u32 nice, u32 b0, u32 *bl, u32 *bd) {
+  *bl = b0; *bd = 0;
+  if (i + 3 >= z->n) return;
   const u8 *in = z->inp + i;
   u32 first = rd32(in), c3 = z->c3;
-  if (c3 != 0 && i - (c3 - 1) <= 32768 && ((rd32(z->inp + c3 - 1) ^ first) & 0xFFFFFF) == 0) { *bl = 3; *bd = i - (c3 - 1); }
+  if (b0 < 3 && c3 != 0 && i - (c3 - 1) <= 32768 && ((rd32(z->inp + c3 - 1) ^ first) & 0xFFFFFF) == 0) { *bl = 3; *bd = i - (c3 - 1); }
   u32 maxlen = z->n - i < 258 ? z->n - i : 258;
-  int more = cand != 0 && i - (cand - 1) <= 32768 && cap > 0;
+  int more = cand != 0 && i - (cand - 1) <= 32768 && cap > 0 && *bl < nice;
   for (u32 left = cap; more; left--) {
     u32 c = cand, d = i - (c - 1);
     const u8 *m = in - d;
@@ -501,51 +500,95 @@ static void chain(const Lz *z, u32 i, u32 cand, u32 cap, u32 nice, int search, u
   }
 }
 
+// libdeflate's minimum match length: few distinct literals make short
+// matches cost more than the literals they replace
+static u32 min_len_of(u32 used, u32 depth) {
+  static const u8 t[80] = { 9, 9, 9, 9, 9, 9, 8, 8, 7, 7, 6, 6, 6, 6, 6, 6,
+    5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4,
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4 };
+  u32 m = used >= 80 ? 3 : t[used], cap = depth < 5 ? 4 : depth < 10 ? 5 : depth < 16 ? 7 : 9;
+  return m < cap ? m : cap;
+}
+
+static inline u32 bsr(u32 x) { return 31 - __builtin_clz(x); }
+
+// the lazy levels, libdeflate's parse: a search at i, and with a match a
+// search at i + 1 at half the depth; the later match wins when it is longer
+// by enough for its offset (below 32760 tokens, 1023 times at most), a match reaching nice is
+// taken at once, and a match of 3 more than 8192 back is a literal. A step
+// resolves one such chain; the block may end between steps.
+static void lz_lazy(Lz *z, Cf cf) {
+  u32 n = z->n, i = z->i, begin = i, bl, bd, nl, nd, minl = 3;
+  u32 recalc = i + (n - i < 10000 ? n - i : 10000);
+  if (n - i >= 512) {
+    u8 used[256] = { 0 };
+    u32 cnt = 0, e = n - i < 4096 ? n - i : 4096;
+    for (u32 k = 0; k < e; k++) used[z->inp[i + k]] = 1;
+    for (u32 k = 0; k < 256; k++) cnt += used[k];
+    minl = min_len_of(cnt, cf.chain);
+  }
+  while (i < n) {
+    if (i >= recalc) {
+      u32 tot = 0, cnt = 0;
+      for (u32 k = 0; k < 256; k++) tot += z->fl[k];
+      for (u32 k = 0; k < 256; k++) cnt += z->fl[k] > (tot >> 10);
+      minl = min_len_of(cnt, cf.chain);
+      recalc += n - recalc < i - begin ? n - recalc : i - begin;
+    }
+    chain(z, i, ins_at(z, i), cf.chain, cf.nice, minl - 1, &bl, &bd);
+    if (bl < minl || (bl == 3 && bd > 8192)) {
+      tok_lit(z, z->inp[i]);
+      i++;
+    } else {
+      i++;
+      for (u32 fuel = 1024;; fuel--) {
+        if (bl >= cf.nice) {
+          for (u32 j = i; j < i + bl - 1; j++) ins_at(z, j);
+          i += bl - 1;
+          break;
+        }
+        chain(z, i, ins_at(z, i), cf.chain >> 1, cf.nice, bl - 1, &nl, &nd);
+        i++;
+        if (fuel > 1 && z->ntok < 32760 && nl >= bl && 4 * (int)(nl - bl) + (int)bsr(bd) - (int)bsr(nd) > 2) {
+          tok_lit(z, z->inp[i - 2]);
+          bl = nl; bd = nd;
+          continue;
+        }
+        for (u32 j = i; j < i + bl - 2; j++) ins_at(z, j);
+        i += bl - 2;
+        break;
+      }
+      tok_len(z, bl, bd);
+    }
+    z->i = i;
+    if (i >= n || split_step(z)) break;
+  }
+  z->i = i;
+  z->done = i >= n;
+  z->stop = 1;
+}
+
 static u32 too_far(u32 l, u32 d) { return l == 3 && d > 4096 ? 0 : l; }
 
 // a block's worth of the pass: until the block is full or the input done
+// a block's worth of the pass: until the block is full or the input done;
+// the greedy levels take the longest match at each position
 static void lz_block(Lz *z, Cf cf) {
+  if (cf.slow) { lz_lazy(z, cf); return; }
   u32 n = z->n;
   while (!z->stop) {
     u32 i = z->i, cand = ins_at(z, i), bl, bd;
-    if (!cf.slow) {
-      chain(z, i, cand, cf.chain, cf.nice, 1, &bl, &bd);
-      u32 cl = too_far(bl, bd);
-      if (cl >= 3) {
-        if (cl <= cf.lazy) for (u32 j = i + 1; j < i + cl; j++) ins_at(z, j);
-        z->i = i + cl;
-        z->done = z->i >= n;
-        tok_len(z, cl, bd);
-      } else {
-        z->i = i + 1;
-        z->done = z->i >= n;
-        tok_lit(z, z->inp[i]);
-      }
+    chain(z, i, cand, cf.chain, cf.nice, 0, &bl, &bd);
+    u32 cl = too_far(bl, bd);
+    if (cl >= 3) {
+      if (cl <= cf.lazy) for (u32 j = i + 1; j < i + cl; j++) ins_at(z, j);
+      z->i = i + cl;
+      z->done = z->i >= n;
+      tok_len(z, cl, bd);
     } else {
-      chain(z, i, cand, z->pl >= cf.good ? cf.chain >> 2 : cf.chain, cf.nice, z->pl < cf.lazy, &bl, &bd);
-      u32 cl = too_far(bl, bd), cd = bd;
-      if (z->pl >= 3 && cl <= z->pl) {
-        u32 pl = z->pl, pd = z->pd;
-        if (pl <= cf.lazy) {
-          for (u32 j = i + 1; j + 1 < i + pl; j++) ins_at(z, j);
-        } else {
-          for (u32 j = i + 1; j + 1 < i + pl; j += 2) ins_at(z, j);
-        }
-        z->i = i + pl - 1;
-        z->pl = 0; z->pd = 0; z->pend = 0;
-        z->done = z->i >= n;
-        tok_len(z, pl, pd);
-      } else if (z->pend) {
-        z->pl = cl; z->pd = cd; z->pend = i < n;
-        z->i = i + (i < n);
-        z->done = z->i >= n && !z->pend;
-        tok_lit(z, z->inp[i - 1]);
-      } else {
-        z->pl = cl; z->pd = cd; z->pend = i < n;
-        z->done = i >= n;
-        z->i = i + 1;
-        z->stop = z->done;
-      }
+      z->i = i + 1;
+      z->done = z->i >= n;
+      tok_lit(z, z->inp[i]);
     }
   }
 }
@@ -729,7 +772,7 @@ reset:
   z->ntok = 0; z->cov = 0;
   memset(z->fl, 0, sizeof z->fl);
   memset(z->fd, 0, sizeof z->fd);
-  memset(z->obs, 0, sizeof z->obs); memset(z->nobs, 0, sizeof z->nobs); z->n_obs = 0; z->n_new = 0;
+  memset(z->ob, 0, sizeof z->ob); z->snap = 0;
   z->stop = z->done;
 }
 
