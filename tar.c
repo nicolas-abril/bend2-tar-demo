@@ -347,8 +347,8 @@ typedef struct { u32 good, lazy, nice, chain; int slow; } Cf;
 static Cf cf_of(int level) {
   static const Cf tab[10] = {
     { 0, 0, 0, 0, 0 }, { 4, 4, 8, 4, 0 }, { 4, 5, 16, 8, 0 }, { 4, 6, 32, 32, 0 },
-    { 4, 4, 16, 16, 1 }, { 8, 16, 32, 32, 1 }, { 8, 16, 128, 128, 1 },
-    { 8, 32, 128, 256, 1 }, { 32, 128, 258, 1024, 1 }, { 32, 258, 258, 4096, 1 } };
+    { 4, 4, 16, 16, 1 }, { 8, 16, 32, 32, 1 }, { 8, 16, 112, 56, 1 },
+    { 8, 32, 128, 96, 1 }, { 32, 128, 258, 256, 1 }, { 32, 258, 258, 1024, 1 } };
   return tab[level < 1 ? 1 : level > 9 ? 9 : level];
 }
 
@@ -379,27 +379,55 @@ static void bw_fin(Bw *w) { bw_flush(w); if (w->cnt > 0) buf_push(&w->out, (u8)(
 
 typedef struct { u32 sym, ex, eb, ds, dx, db; } Tok;
 
-// the pass: input, tables, a block's tokens (16384 at most) with their
+// the pass: input, tables, a block's tokens (32768 at most) with their
 // counts and the bytes they cover, the position, the held match of the
 // lazy levels, and the flags: done for the input, stop for the block
 typedef struct {
   const u8 *inp; u32 n;
   u32 hd[32768], prev[32768], h3t[32768], c3;
-  Tok toks[16384]; u32 ntok, cov;
+  Tok toks[32768]; u32 ntok, cov;
+  u32 obs[10], nobs[10], n_obs, n_new; int slow;
   u32 fl[512], fd[32];
   u32 i, pl, pd; int pend, done, stop;
 } Lz;
 
-static void push_tok(Lz *z, Tok t) {
+// Blocks end where the data changes (libdeflate's heuristic): tokens fall
+// in ten classes (eight by literal bits, matches shorter or longer than 9);
+// every 512 tokens their classes are set against the block's so far, and a
+// large shift ends the block, once it covers 10000 bytes and 10000 remain.
+// A block holds 32768 tokens at most. The greedy levels (1-3), where the
+// checks cost Bend more time than they save bytes, end a block at 16384
+// tokens instead.
+static int split_now(Lz *z) {
+  if (z->n_new < 512) return 0;
+  int end = 0;
+  if (z->cov >= 10000 && z->n - z->i >= 10000 && z->n_obs > 0) {
+    u32 delta = 0;
+    for (int k = 0; k < 10; k++) {
+      u32 e = z->obs[k] * 512, a = z->nobs[k] * z->n_obs;
+      delta += e > a ? e - a : a - e;
+    }
+    end = delta + (z->cov / 4096) * z->n_obs >= 200 * z->n_obs;
+  }
+  if (!end) {
+    for (int k = 0; k < 10; k++) { z->obs[k] += z->nobs[k]; z->nobs[k] = 0; }
+    z->n_obs += 512; z->n_new = 0;
+  }
+  return end;
+}
+
+static void push_tok(Lz *z, Tok t, u32 cls) {
   z->toks[z->ntok++] = t;
-  z->stop = z->done || z->ntok >= 16384;
+  z->nobs[cls]++;
+  z->n_new++;
+  z->stop = z->done || (z->slow ? z->ntok >= 32768 || split_now(z) : z->ntok >= 16384);
 }
 
 static void tok_lit(Lz *z, u32 b) {
   Tok t = { b, 0, 0, 0, 0, 0 };
   z->fl[b]++;
   z->cov += 1;
-  push_tok(z, t);
+  push_tok(z, t, ((b >> 5) & ~1u) | (b & 1));
 }
 
 static void tok_len(Lz *z, u32 len, u32 dist) {
@@ -410,7 +438,7 @@ static void tok_len(Lz *z, u32 len, u32 dist) {
   z->fl[257 + c]++;
   z->fd[d]++;
   z->cov += len;
-  push_tok(z, t);
+  push_tok(z, t, 8 + (len >= 9));
 }
 
 // position j into the tables; answers the previous head (a position + 1,
@@ -701,6 +729,7 @@ reset:
   z->ntok = 0; z->cov = 0;
   memset(z->fl, 0, sizeof z->fl);
   memset(z->fd, 0, sizeof z->fd);
+  memset(z->obs, 0, sizeof z->obs); memset(z->nobs, 0, sizeof z->nobs); z->n_obs = 0; z->n_new = 0;
   z->stop = z->done;
 }
 
@@ -725,6 +754,7 @@ static void *chunk_run(void *arg) {
   z->i = c->d; z->done = c->d >= c->n; z->stop = z->done;
   Bw w = { c->out, 0, 0 };
   Cf cf = cf_of(c->level);
+  z->slow = cf.slow;
   for (int fin = 0; !fin;) {
     lz_block(z, cf);
     block_out(z, &w, z->done && c->last);
