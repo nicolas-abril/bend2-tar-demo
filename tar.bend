@@ -137,9 +137,59 @@ def list_stream(+path: String) -> IO(Unit):
 type Gc is Type:
   Gc{src: Array<U32>, dict: Array<U32>}
 
-def batch_carry_pair(r: Array<U32> & Array<U32>) -> Gc:
-  (src, dst) = r
-  Gc{src, dst}
+# The dictionary copy, in Bend: 8192 words from byte off of src into dst
+# from word 0. Aligned, each word moves as is; else each word joins two
+# source words, the high bytes of lo (lo / d, d = 2^sh) under the low bytes
+# of hi (hi * m, m = 2^(32 - sh)), sh the offset's bit lane.
+def cw_step(r: Array<U32> & U32, dst: Array<U32>, +k: U32) -> Gc:
+  (s, v) = r
+  Gc{s, Array.set(U32, dst, k, v)}
+
+def cw_loop(n: Nat, st: Gc, +q: U32, +k: U32) -> Gc:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, Gc{s, t}:
+      cw_loop(p, cw_step(Array.get(U32, s, (q + k : U32)), t, k), q, (k + 1 : U32))
+
+type Cp is Type:
+  Cp{src: Array<U32>, dst: Array<U32>, lo: U32}
+
+def cs_step(r: Array<U32> & U32, dst: Array<U32>, +lo: U32, +k: U32, +d: U32, +m: U32) -> Cp:
+  (s, hi) = r
+  +h = hi
+  Cp{s, Array.set(U32, dst, k, (lo / d + h * m : U32)), h}
+
+def cs_loop(n: Nat, st: Cp, +q: U32, +k: U32, +d: U32, +m: U32) -> Cp:
+  match n, st:
+    case 0n, r:
+      r
+    case 1n+p, Cp{s, t, lo}:
+      cs_loop(p, cs_step(Array.get(U32, s, (q + k + 1 : U32)), t, lo, k, d, m), q, (k + 1 : U32), d, m)
+
+def cs_gc(st: Cp) -> Gc:
+  match st:
+    case Cp{s, t, lo}:
+      Gc{s, t}
+
+def cs_first(r: Array<U32> & U32, dst: Array<U32>, +q: U32, +sh: U32) -> Gc:
+  (s, lo) = r
+  cs_gc(cs_loop(8192n, Cp{s, dst, lo}, q, 0, U32.shln(1, U32.to_nat(sh)), U32.shln(1, U32.to_nat((32 - sh : U32)))))
+
+def carry_go(src: Array<U32>, +off: U32, dst: Array<U32>, aligned: Bool) -> Gc:
+  match aligned:
+    case True{}:
+      cw_loop(8192n, Gc{src, dst}, (off >> 2n : U32), 0)
+    case False{}:
+      cs_first(Array.get(U32, src, (off >> 2n : U32)), dst, (off >> 2n : U32), ((off .&. 3) << 3n : U32))
+
+def carry_copy(src: Array<U32>, +off: U32, dst: Array<U32>) -> Gc:
+  carry_go(src, off, dst, U32.is_eq((off .&. 3 : U32), 0))
+
+def gc_pair(g: Gc) -> Array<U32> & Array<U32>:
+  match g:
+    case Gc{s, t}:
+      (s, t)
 
 def batch_seed_pair(r: Array<U32> & Array<U32>, +cap: U32) -> IO(Words.Sink):
   (dict, dst) = r
@@ -225,14 +275,14 @@ def gzip_batches(fuel: Nat, st: Gst, +level: U32, +path: String, +depth: U32, +b
       +cc = crc
       +tt = (total + nn : U32)
       do IO<Unit>:
-        carried : Array<U32> & Array<U32> <- Words.copy_range(a, (pp - 32768 : U32), Array.new(U32, 13n, 0), 0, 32768)
-        gzip_batches(p, GCarry{src, batch_carry_pair(carried), dd, nn, file, cc, tt}, level, path, depth, batch_words, payload)
+        carried : Gc <- IO.pure(Gc, carry_copy(a, (pp - 32768 : U32), Array.new(U32, 13n, 0)))
+        gzip_batches(p, GCarry{src, carried, dd, nn, file, cc, tt}, level, path, depth, batch_words, payload)
     case 1n+p, GCarry{src, Gc{a, dict_words}, dict, n, file, crc, total}:
       +dd = dict
       +nn = n
       do IO<Unit>:
         tail : File <- Deflate.write(Deflate.compress(a, dd, nn, level, False{}), path, file)
-        seeded : Array<U32> & Array<U32> <- Words.copy_range(dict_words, 0, Array.new(U32, U32.to_nat(depth), 0), 0, 32768)
+        seeded : Array<U32> & Array<U32> <- IO.pure(Array<U32> & Array<U32>, gc_pair(carry_copy(dict_words, 0, Array.new(U32, U32.to_nat(depth), 0))))
         next : Words.Sink <- batch_seed_pair(seeded, batch_words)
         gzip_batches(p, GFill{src, next, 32768, tail, crc, total}, level, path, depth, batch_words, payload)
 
