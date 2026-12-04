@@ -1,10 +1,12 @@
 BEND ?= bend
 BINARY ?= tar
 TWIN ?= tar-c
+LIBS ?= ../bend2-libs
+LIB_SRC = $(wildcard $(LIBS)/tar/*.bend $(LIBS)/byte-words/*.bend $(LIBS)/byte-words/effs/* $(LIBS)/crc32/*.bend $(LIBS)/deflate/deflate.bend $(LIBS)/gzip-frame/gzip.bend $(LIBS)/ustar/*.bend)
 
 all: $(BINARY)
 
-$(BINARY): tar.bend
+$(BINARY): tar.bend $(LIB_SRC)
 	$(BEND) tar.bend -o $(BINARY)
 
 $(TWIN): tar.c

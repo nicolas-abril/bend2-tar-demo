@@ -10,12 +10,16 @@ With a neighboring `bend2-core` checkout, use
 
 A bsdtar-style archiver in Bend: create, list and extract ustar archives,
 gzip'd or not, with a DEFLATE encoder (dynamic Huffman over LZ77) and
-decoder written in Bend. The archive, compression and byte layers are
-BendHub packages built in
-[bend2-libs](https://github.com/nicolas-abril/bend2-libs) and imported by
-name: `gralha-ustar`, `gralha-gzip-frame`, `gralha-deflate`, `gralha-crc32`
-and `gralha-byte-words`. `tar.bend` is the command line and the parallel
-gzip batching. `tar.c` is the C twin: the same layout, container,
+decoder written in Bend. All of it is a pure step machine,
+[bend2-libs](https://github.com/nicolas-abril/bend2-libs)' `tar/core.bend`,
+which imports the byte, CRC, DEFLATE, gzip and ustar layers from the same
+checkout by relative path: build with `bend2-libs` next to this
+directory. `tar.bend` is only the driver: it performs each request of the
+machine (a file's size, a fill of file bytes into an array, an append of
+array bytes to the output, a print, ...) as one effect and feeds the
+answer back. `Tar.run_create` and `Tar.run_extract` run the same step
+against a pure world, so proofs about them are about the code this binary
+runs. `tar.c` is the C twin: the same layout, container,
 inflate and deflate. Plain archives are byte-identical; gzip archives are
 byte-identical while the tar stream fits one 248 KiB compression task, and
 past that the twin's 256 KiB chunks split the DEFLATE stream elsewhere.
@@ -30,7 +34,7 @@ the `TAR_ARGS` environment variable instead:
 
 Flags: `c` create, `x` extract, `t` list, `f FILE` (`-` for stdin/stdout),
 `z` gzip, `v` verbose, `0`-`9` the gzip level (6 by default). Bytes ride
-packed word arrays through `gralha-byte-words`' foreign effects. There is
+packed word arrays through `byte-words/io.bend`'s foreign effects. There is
 no mkdir or readdir, so an archive holds the files named on the command
 line and directory entries are skipped. The `TAR_ARGS` parser accepts up to
 4096 words and stops as soon as the environment string ends. Bend's runtime
@@ -38,11 +42,11 @@ options go between `+RTS` and `-RTS` or in `BENDRTS`:
 `./tar +RTS --threads 8 -RTS -czf out.tgz a b` or
 `BENDRTS="--threads 8" ./tar -czf out.tgz a b`.
 
-Plain creation is streamed: Bend constructs each ustar header, then the sink
-effect writes that header, copies the member, and adds its padding in order.
-Member contents are never copied into a whole-archive array. Gzip creation
-builds the logical tar stream in bounded batches. Base's `IO.thread_count`
-reads the effective native worker count (`+RTS --threads N`, or its detected
+Creation first takes every member's size, then builds the logical tar
+stream in bounded batches: member contents enter a batch by fills (pread
+into the array) and leave by appends, so no whole-archive array is built.
+A plain batch is written as it is; a gzip'd one is checked and compressed.
+Base's `IO.thread_count` reads the effective native worker count (`+RTS --threads N`, or its detected
 default; one in JavaScript). Each compression task owns at most
 248 KiB, so incompressible output fits in its initial 256 KiB Array. The task
 count is four times the worker count (capped at sixty), keeping an eight-worker
@@ -53,11 +57,12 @@ batches.
 The LZ77 matcher (gralha-deflate 0.1.0.1) chains on 4-byte hashes with a one-entry
 3-byte table beside them, and extends a candidate only when its four bytes at the
 start and at the best length both agree.
-CRC-32 is updated incrementally by `gralha-crc32`'s packed-array primitive, which uses
-ARM64 CRC instructions when available and a portable implementation elsewhere.
+CRC-32 is updated incrementally in pure Bend (`crc32.bend`'s `fast`:
+slicing-by-4 tables, four interleaved streams joined by a GF(2) shift), with
+no foreign code.
 
-Plain listing is streamed by reading one 512-byte header at a time from an
-open file and advancing past member payloads without reading them. Stdin keeps
+Plain listing is streamed by filling one 512-byte header at a time from the
+file and advancing past member payloads without reading them. Stdin keeps
 the sequential whole-input path because pipes cannot seek. Gzip inflate reads
 ISIZE up front, writes directly into packed output, copies stored data and
 backreferences four bytes at a time where possible, and uses a nine-bit primary
