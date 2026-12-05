@@ -36,7 +36,11 @@ Flags: `c` create, `x` extract, `t` list, `f FILE` (`-` for stdin/stdout),
 `z` gzip, `v` verbose, `0`-`9` the gzip level (6 by default). Bytes ride
 packed word arrays through `byte-words/io.bend`'s foreign effects. There is
 no mkdir or readdir, so an archive holds the files named on the command
-line and directory entries are skipped. The `TAR_ARGS` parser accepts up to
+line and directory entries are skipped (nor are parent directories made
+on extract). A name over 100 bytes, or a first name starting with gzip's
+magic, goes in a pax extended header (one `path=` record), as bsdtar
+writes; names are at most 4096 bytes. tar x and tar t honour a pax
+`path=` record and skip global pax headers. The `TAR_ARGS` parser accepts up to
 4096 words and stops as soon as the environment string ends. Bend's runtime
 options go between `+RTS` and `-RTS` or in `BENDRTS`:
 `./tar +RTS --threads 8 -RTS -czf out.tgz a b` or
