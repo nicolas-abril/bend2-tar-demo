@@ -24,8 +24,11 @@ smoke: $(BINARY) $(TWIN)
 	cd smoke && mkdir x && cd x && TAR_ARGS="-xzf ../out.tgz" ../../$(BINARY) && cmp a.txt ../a.txt && cmp b.bin ../b.bin
 	rm -rf smoke
 
+integrity: $(BINARY)
+	sh tests/integrity.sh
+
 clean:
 	$(RM) $(BINARY) $(TWIN)
 	rm -rf smoke
 
-.PHONY: all check smoke clean
+.PHONY: all check smoke integrity clean
