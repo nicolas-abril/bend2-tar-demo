@@ -11,7 +11,8 @@ import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/concat.bend as Cn
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/gzip-frame/proof/gzl.bend as GZ
+import ../../bend2-libs/gzip-frame/LAWS.bend as GzL
+import ../../bend2-libs/gzip-frame/PROOF.bend as GzP
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/gzip-frame/roundtrip.bend as GR
@@ -87,41 +88,41 @@ def TOTEQ(+W: List<&2, Tar.Wf>, +th: U32, +nb: Nat, +hk: {G2.gzok(nb, PC.g0(W), 
 # The output
 # ----------
 
-# the header, the stream's bytes Y and the trailer, given the Sinks S2
-# after the header read as Y then the trailer's bytes
-def FIN(+level: U32, +crc: U32, +n: U32, +Y: List<&2, U32>, S2: List<&1, Words.Sink>,
-    +hs: {Cn.catb(S2, []) == Cn.lapp(Y, BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])) : List<&2, U32>})
-    -> {List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), []), Lk.rev_onto(Y, Lk.rev_onto(BL.sink_onto(Gz.header(Words.sink_new(), level), []), [])))) == BL.sinks_bytes(Con{Gz.header(Words.sink_new(), level), S2}) : List<&2, U32>}:
-  -L = List<&2, U32>
-  +Hb = BL.sink_onto(Gz.header(Words.sink_new(), level), [])
-  +Tb = BL.sink_onto(Gz.trailer(Words.sink_new(), crc, n), [])
-  +X0 = List.reverse(&2, U32, Lk.rev_onto(Tb, Lk.rev_onto(Y, Lk.rev_onto(Hb, []))))
-  +X1 = List.reverse(&2, U32, Lk.rev_onto(Cn.lapp(Y, Tb), Lk.rev_onto(Hb, [])))
-  +X2 = List.reverse(&2, U32, Lk.rev_onto(Cn.lapp(Hb, Cn.lapp(Y, Tb)), []))
-  +X3 = Cn.lapp(Hb, Cn.lapp(Y, Tb))
-  +X4 = BL.sink_onto(Gz.header(Words.sink_new(), level), Cn.lapp(Y, Tb))
-  -X5 = BL.sink_onto(Gz.header(Words.sink_new(), level), Cn.catb(S2, []))
-  -X6 = BL.sinks_bytes(Con{Gz.header(Words.sink_new(), level), S2})
-  +e1 = Equal.cong(L, L, z => List.reverse(&2, U32, z), Lk.rev_onto(Tb, Lk.rev_onto(Y, Lk.rev_onto(Hb, []))), Lk.rev_onto(Cn.lapp(Y, Tb), Lk.rev_onto(Hb, [])), Equal.sym(L, Lk.rev_onto(Cn.lapp(Y, Tb), Lk.rev_onto(Hb, [])), Lk.rev_onto(Tb, Lk.rev_onto(Y, Lk.rev_onto(Hb, []))), EM.ro.app(Y, Tb, Lk.rev_onto(Hb, []))))
-  +e2 = Equal.cong(L, L, z => List.reverse(&2, U32, z), Lk.rev_onto(Cn.lapp(Y, Tb), Lk.rev_onto(Hb, [])), Lk.rev_onto(Cn.lapp(Hb, Cn.lapp(Y, Tb)), []), Equal.sym(L, Lk.rev_onto(Cn.lapp(Hb, Cn.lapp(Y, Tb)), []), Lk.rev_onto(Cn.lapp(Y, Tb), Lk.rev_onto(Hb, [])), EM.ro.app(Hb, Cn.lapp(Y, Tb), [])))
-  +e3 = EM.rv(Cn.lapp(Hb, Cn.lapp(Y, Tb)), [])
-  +e4 = Equal.sym(L, X4, X3, Cn.so.split2(Gz.header(Words.sink_new(), level), [], Cn.lapp(Y, Tb)))
-  +e5 = Equal.cong(L, L, z => BL.sink_onto(Gz.header(Words.sink_new(), level), z), Cn.lapp(Y, Tb), Cn.catb(S2, []), Equal.sym(L, Cn.catb(S2, []), Cn.lapp(Y, Tb), hs))
-  +e6 = Equal.sym(L, X6, X5, Cn.sb.cat(Con{Gz.header(Words.sink_new(), level), S2}))
-  Equal.trans(L, X0, X1, X6, e1, Equal.trans(L, X1, X2, X6, e2, Equal.trans(L, X2, X3, X6, e3, Equal.trans(L, X3, X4, X6, e4, Equal.trans(L, X4, X5, X6, e5, e6)))))
+# rev_onto over an append
+def ROA(xs: List<&2, U32>, +ys: List<&2, U32>, +out: List<&2, U32>) -> {Lk.rev_onto(List.append(&2, U32, xs, ys), out) == Lk.rev_onto(ys, Lk.rev_onto(xs, out)) : List<&2, U32>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      ROA(t, ys, Con{h, out})
 
-def FINN(nb: Nat, +W: List<&2, Tar.Wf>, +th: U32, +level: U32, +n: U32, +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool})
+# the header's bytes Hb, the stream's bytes Y and the trailer's Tb written
+# in turn are G, given G is Hb, then Y (as Z), then Tb
+def FIN(+Hb: List<&2, U32>, +Y: List<&2, U32>, +Z: List<&2, U32>, +Tb: List<&2, U32>, -G: List<&2, U32>, +hy: {Y == Z : List<&2, U32>}, +hm: {G == List.append(&2, U32, Hb, List.append(&2, U32, Z, Tb)) : List<&2, U32>})
+    -> {List.reverse(&2, U32, Lk.rev_onto(Tb, Lk.rev_onto(Y, Lk.rev_onto(Hb, [])))) == G : List<&2, U32>}:
+  -L = List<&2, U32>
+  +A = List.append(&2, U32, Hb, List.append(&2, U32, Y, Tb))
+  -X0 = List.reverse(&2, U32, Lk.rev_onto(Tb, Lk.rev_onto(Y, Lk.rev_onto(Hb, []))))
+  -X1 = List.reverse(&2, U32, Lk.rev_onto(List.append(&2, U32, Y, Tb), Lk.rev_onto(Hb, [])))
+  -X2 = List.reverse(&2, U32, Lk.rev_onto(A, []))
+  -X4 = List.append(&2, U32, Hb, List.append(&2, U32, Z, Tb))
+  +e1 = Equal.cong(L, L, z => List.reverse(&2, U32, z), Lk.rev_onto(Tb, Lk.rev_onto(Y, Lk.rev_onto(Hb, []))), Lk.rev_onto(List.append(&2, U32, Y, Tb), Lk.rev_onto(Hb, [])), Equal.sym(L, Lk.rev_onto(List.append(&2, U32, Y, Tb), Lk.rev_onto(Hb, [])), Lk.rev_onto(Tb, Lk.rev_onto(Y, Lk.rev_onto(Hb, []))), ROA(Y, Tb, Lk.rev_onto(Hb, []))))
+  +e2 = Equal.cong(L, L, z => List.reverse(&2, U32, z), Lk.rev_onto(List.append(&2, U32, Y, Tb), Lk.rev_onto(Hb, [])), Lk.rev_onto(A, []), Equal.sym(L, Lk.rev_onto(A, []), Lk.rev_onto(List.append(&2, U32, Y, Tb), Lk.rev_onto(Hb, [])), ROA(Hb, List.append(&2, U32, Y, Tb), [])))
+  +e3 = EM.rv(A, [])
+  +e4 = Equal.cong(L, L, z => List.append(&2, U32, Hb, List.append(&2, U32, z, Tb)), Y, Z, hy)
+  Equal.trans(L, X0, X1, G, e1, Equal.trans(L, X1, X2, G, e2, Equal.trans(L, X2, A, G, e3, Equal.trans(L, A, X4, G, e4, Equal.sym(L, G, X4, hm)))))
+
+# the run's header, stream and trailer are the gzip member of its batches
+# (gzip-frame's law member)
+def FINN(+nb: Nat, +W: List<&2, Tar.Wf>, +th: U32, +level: U32, +n: U32, +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool})
     -> {List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), crcT(nb, W, th), n), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), Lk.rev_onto(BL.sink_onto(Gz.header(Words.sink_new(), level), []), [])))) == GR.gz_stream(level, crcT(nb, W, th), bsT(nb, W, th), n) : List<&2, U32>}:
-  match nb:
-    case 0n:
-      Arr.C1.Bool.clash.ft({List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), crcT(0n, W, th), n), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, bsT(0n, W, th), [], []), []), Lk.rev_onto(BL.sink_onto(Gz.header(Words.sink_new(), level), []), [])))) == GR.gz_stream(level, crcT(0n, W, th), bsT(0n, W, th), n) : List<&2, U32>}, hk)
-    case 1n+(+k):
-      +g = PC.g0(W)
-      +P = PC.pay(th)
-      +C = crcT(1n+k, W, th)
-      +b = G1.pb(g, 0, P, W)
-      FIN(level, C, n, Cn.catb(R.stream_parts(level, bsT(1n+k, W, th), [], []), []), R.stream_parts(level, bsT(1n+k, W, th), [], [Gz.trailer(Words.sink_new(), C, n)]),
-        GZ.SPR(G2.pick_bs(M.pf.done(G1.fr(g, [], 0, P, W)), G2.bsF(k, M.pf.g(G1.fr(g, [], 0, P, W)), R.push_bytes(b, []), 32768, P, W)), b, level, [], [Gz.trailer(Words.sink_new(), C, n)], []))
+  -L = List<&2, U32>
+  +C = crcT(nb, W, th)
+  +Y = Cn.catb(R.stream_parts(level, bsT(nb, W, th), [], []), [])
+  +Z = R.stream_bytes(level, bsT(nb, W, th))
+  FIN(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Y, Z, BL.sink_onto(Gz.trailer(Words.sink_new(), C, n), []), GR.gz_stream(level, C, bsT(nb, W, th), n),
+    Equal.sym(L, Z, Y, Cn.sb.cat(R.stream_parts(level, bsT(nb, W, th), [], []))),
+    GzL.member(level, C, bsT(nb, W, th), n))
 
 # The run
 # -------

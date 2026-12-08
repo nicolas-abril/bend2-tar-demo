@@ -140,12 +140,18 @@ condition is that the world's files are byte strings (`T.xmembers_ok`).
   `{Tar.cli_extract(Tar.cli_create(world, Wo.c_args(z, cv, k, f, Wo.names(world)), threads), Wo.x_args(z, xv, f)) == world : List<&2, Tar.Wf>}`
   (F a file of its own, not `-` or `/dev/stdout`; tar_real's conditions).
 
-The proofs reach the libraries through their proofs: gralha-ustar's
-`proof/tar1..5`, `px`, `hx` (the archive read back), gralha-deflate's
-stream and decoder lemmas (`stl*`, `bln3`, `gzc`, `chunks*`, `top*`, ...),
-gralha-gzip-frame's `gzl`, `gzt`, `gzh`, `gzk`, gralha-crc32's `crcf`
-and gralha-proof-kit. `proof/tgz.bend` also proves the model's tgz round
-trip from gralha-gzip-frame's law `gzip`.
+gralha-crc32 and gralha-gzip-frame are reached only through their laws
+(their `LAWS.bend`, filled by their `PROOF.bend`): crc32's `fast`,
+`segment`, `append` and `keeps` give tar cz's CRC across its batches
+(`proof/crcb.bend`, `gxk.bend`, `gzb.bend`); gzip-frame's `member` gives
+the gzip stream tar cz writes (`gzl6.bend`), and `gzip`, `verified_at`,
+`rejected` and `size` the reading side (`tgz.bend`, `gx.bend`,
+`xb.bend`). gralha-ustar and gralha-deflate are still reached through
+their proofs: ustar's `proof/tar1..5`, `px`, `hx` (the archive read
+back), deflate's stream and decoder lemmas (`stl*`, `chunks*`, `concat`,
+`bign`, ...), plus gralha-proof-kit (a lemma library by design).
+`proof/tgz.bend` also proves the model's tgz round trip from
+gralha-gzip-frame's law `gzip`.
 
 Check:
 
