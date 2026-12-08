@@ -2,11 +2,11 @@ BEND ?= bend
 BINARY ?= tar
 TWIN ?= tar-c
 LIBS ?= ../bend2-libs
-LIB_SRC = $(wildcard $(LIBS)/tar/*.bend $(LIBS)/byte-words/*.bend $(LIBS)/byte-words/effs/* $(LIBS)/crc32/*.bend $(LIBS)/deflate/deflate.bend $(LIBS)/gzip-frame/gzip.bend $(LIBS)/ustar/*.bend)
+LIB_SRC = $(wildcard $(LIBS)/byte-words/*.bend $(LIBS)/byte-words/effs/* $(LIBS)/crc32/*.bend $(LIBS)/deflate/deflate.bend $(LIBS)/gzip-frame/gzip.bend $(LIBS)/ustar/*.bend)
 
 all: $(BINARY)
 
-$(BINARY): tar.bend $(LIB_SRC)
+$(BINARY): tar.bend core.bend $(LIB_SRC)
 	$(BEND) tar.bend -o $(BINARY)
 
 $(TWIN): tar.c
@@ -14,6 +14,9 @@ $(TWIN): tar.c
 
 check:
 	$(BEND) tar.bend
+
+proofs:
+	$(BEND) PROOF.bend
 
 smoke: $(BINARY) $(TWIN)
 	rm -rf smoke && mkdir smoke && printf 'hello tar\n' > smoke/a.txt && head -c 5000 /dev/urandom > smoke/b.bin
@@ -31,4 +34,4 @@ clean:
 	$(RM) $(BINARY) $(TWIN)
 	rm -rf smoke
 
-.PHONY: all check smoke integrity clean
+.PHONY: all check proofs smoke integrity clean
