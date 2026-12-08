@@ -7,10 +7,10 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/sink.bend as Sk
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # the capacity 2^D as tar computes it
 def shl1(+d: Nat) -> {U32.shln(1, d) == Arr.AR.A.pow(d) : U32}:
@@ -26,9 +26,9 @@ def cap.val(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}) -> {U32.to_nat(U
 # put_byte at p = n finds its room in 2^d words
 def room.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +p: U32, +n: Nat, +hp: {U32.to_nat(p) == n : Nat}, +hB: {Nat.is_lt(Nat.add(16n, n), Lk.Bd(d)) == True{} : Bool}) -> {U32.is_ge(U32.shln(1, d), (((p + 1 : U32) >> 2n) + 4 : U32)) == True{} : Bool}:
   +C = U32.shln(1, d)
-  +N = Sk.room.N((p + 1 : U32))
-  +fit = Sk.need1.fit(p, n, hp, d, h2, hB)
-  Equal.trans(Bool, U32.is_ge(C, N), Bool.not(Nat.is_lt(U32.to_nat(C), U32.to_nat(N))), True{}, Sk.uge(C, N),
+  +N = Nt.room.N((p + 1 : U32))
+  +fit = Lk.need1.fit(p, n, hp, d, h2, hB)
+  Equal.trans(Bool, U32.is_ge(C, N), Bool.not(Nat.is_lt(U32.to_nat(C), U32.to_nat(N))), True{}, Nt.uge(C, N),
     Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(C), U32.to_nat(N))), Bool.not(Nat.is_lt(Arr.AR.P2(d), U32.to_nat(N))), True{},
       Equal.cong(Nat, Bool, z => Bool.not(Nat.is_lt(z, U32.to_nat(N))), U32.to_nat(C), Arr.AR.P2(d), cap.val(d, hd)),
       Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_lt(Arr.AR.P2(d), U32.to_nat(N)), False{}, fit)))

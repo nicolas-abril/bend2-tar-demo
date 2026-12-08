@@ -5,7 +5,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/chunks.bend as Ch
 import ../core.bend as Tar
 import ./pc.bend as PC
 import ../../bend2-libs/proof-kit/nat.bend as Nt
@@ -185,8 +184,8 @@ def ADD24(+a: U32, +b: U32, +A: Nat, +B: Nat, +ea: {U32.to_nat(a) == A : Nat}, +
   +hA = Equal.trans(Bool, Nat.is_lt(A, Arr.AR.P2(24n)), Nat.is_lt(U32.to_nat(a), Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(24n)), A, U32.to_nat(a), Equal.sym(Nat, U32.to_nat(a), A, ea)), BLW(a, 24n, {==}, ha))
   +hB = Equal.trans(Bool, Nat.is_lt(B, Arr.AR.P2(24n)), Nat.is_lt(U32.to_nat(b), Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(24n)), B, U32.to_nat(b), Equal.sym(Nat, U32.to_nat(b), B, eb)), BLW(b, 24n, {==}, hb))
   +hA1 = Arr.BP.lt.trans(A, Arr.AR.P2(24n), 1n+Arr.AR.P2(24n), hA, lts(Arr.AR.P2(24n)))
-  +hs = Ch.addlt(A, B, Arr.AR.P2(24n), hA1, hB)
-  +hu = Arr.BP.lt.trans(Nat.add(A, B), Arr.AR.P2(1n+24n), Arr.C4.Nat.up(32n, 1n), Ch.dbl.p2(24n, Nat.add(A, B), hs), Ch.p2up(1n+24n, 32n, {==}))
+  +hs = Nt.addlt(A, B, Arr.AR.P2(24n), hA1, hB)
+  +hu = Arr.BP.lt.trans(Nat.add(A, B), Arr.AR.P2(1n+24n), Arr.C4.Nat.up(32n, 1n), Nt.dbl.p2(24n, Nat.add(A, B), hs), Nt.p2up(1n+24n, 32n, {==}))
   +eAB = Equal.trans(Nat, Nat.add(U32.to_nat(a), U32.to_nat(b)), Nat.add(A, U32.to_nat(b)), Nat.add(A, B), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(b)), U32.to_nat(a), A, ea), Equal.cong(Nat, Nat, z => Nat.add(A, z), U32.to_nat(b), B, eb))
   +hab = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(b)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.add(A, B), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(a), U32.to_nat(b)), Nat.add(A, B), eAB), hu)
   Equal.trans(Nat, U32.to_nat((a + b : U32)), Nat.add(U32.to_nat(a), U32.to_nat(b)), Nat.add(A, B), Arr.BP.U.add(a, b, hab), eAB)

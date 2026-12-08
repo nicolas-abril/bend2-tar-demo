@@ -5,7 +5,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/top.bend as Top
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/deflate/deflate.bend as D
@@ -13,7 +12,8 @@ import ../../bend2-libs/byte-words/words.bend as Words
 import ./pl2.bend as PL2
 import ./wk1.bend as W1
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
-import ./cdi3.bend as C3
+import ../../bend2-libs/deflate/LAWS.bend as DLaws
+import ../../bend2-libs/deflate/PROOF.bend as DP
 import ../../bend2-libs/byte-words/lists.bend as BL
 
 def tk(+n: Nat, +h: List<&2, U32>) -> List<&2, U32>:
@@ -146,4 +146,4 @@ def BPM(+level: U32, +c: List<&2, U32>, +b: List<&2, U32>, +fin: Bool, rest: Lis
   -X2 = D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, Lk.rev_onto(xs, []))), BL.len(c), BL.len(b), level, fin), rest)
   -X3 = D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, rs)), BL.len(c), BL.len(b), level, fin), rest)
   -X4 = D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(Dp, rs)), BL.len(c), BL.len(b), level, fin), rest)
-  Equal.trans(S, X0, X1, X4, Equal.cong(Words.Sink, S, z => D.parts_list(R.batch_go(z, BL.len(c), BL.len(b), level, fin), rest), BL.pack(xs), Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(xs), Lk.rev_onto(xs, []))), 8388608, Lk.posn(xs, 0)}, Top.pack.eq(xs, hb)), Equal.trans(S, X1, X2, X4, Equal.cong(Nat, S, z => D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(z, Lk.rev_onto(xs, []))), BL.len(c), BL.len(b), level, fin), rest), BL.pack_depth(xs), 23n, PD(xs, hne2)), Equal.trans(S, X2, X3, X4, Equal.cong(L, S, z => D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, z)), BL.len(c), BL.len(b), level, fin), rest), Lk.rev_onto(xs, []), rs, ec), C3.E1(rs, BL.len(c), BL.len(b), level, fin, rest, 23n, Dp, {==}, h31, hL, hDN, hB23, hB))))
+  Equal.trans(S, X0, X1, X4, Equal.cong(Words.Sink, S, z => D.parts_list(R.batch_go(z, BL.len(c), BL.len(b), level, fin), rest), BL.pack(xs), Words.Sink{Arr.AR.toArr(Pk.packr(BL.pack_depth(xs), Lk.rev_onto(xs, []))), 8388608, Lk.posn(xs, 0)}, Lk.pack.eq(xs, hb)), Equal.trans(S, X1, X2, X4, Equal.cong(Nat, S, z => D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(z, Lk.rev_onto(xs, []))), BL.len(c), BL.len(b), level, fin), rest), BL.pack_depth(xs), 23n, PD(xs, hne2)), Equal.trans(S, X2, X3, X4, Equal.cong(L, S, z => D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(23n, z)), BL.len(c), BL.len(b), level, fin), rest), Lk.rev_onto(xs, []), rs, ec), Equal.cong(D.Parts, S, p => D.parts_list(p, rest), D.compress(Arr.AR.toArr(Pk.packr(23n, rs)), BL.len(c), BL.len(b), level, fin), D.compress(Arr.AR.toArr(Pk.packr(Dp, rs)), BL.len(c), BL.len(b), level, fin), DLaws.compress_depth(level, fin, rs, BL.len(c), BL.len(b), 23n, Dp, {==}, h31, hL, hDN, hB23, hB)))))

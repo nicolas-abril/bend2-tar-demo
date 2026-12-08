@@ -9,7 +9,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/concat.bend as Cn
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/gzip-frame/LAWS.bend as GzL
 import ../../bend2-libs/gzip-frame/PROOF.bend as GzP
@@ -115,13 +114,13 @@ def FIN(+Hb: List<&2, U32>, +Y: List<&2, U32>, +Z: List<&2, U32>, +Tb: List<&2, 
 # the run's header, stream and trailer are the gzip member of its batches
 # (gzip-frame's law member)
 def FINN(+nb: Nat, +W: List<&2, Tar.Wf>, +th: U32, +level: U32, +n: U32, +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool})
-    -> {List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), crcT(nb, W, th), n), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), Lk.rev_onto(BL.sink_onto(Gz.header(Words.sink_new(), level), []), [])))) == GR.gz_stream(level, crcT(nb, W, th), bsT(nb, W, th), n) : List<&2, U32>}:
+    -> {List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), crcT(nb, W, th), n), []), Lk.rev_onto(Lk.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), Lk.rev_onto(BL.sink_onto(Gz.header(Words.sink_new(), level), []), [])))) == GR.gz_stream(level, crcT(nb, W, th), bsT(nb, W, th), n) : List<&2, U32>}:
   -L = List<&2, U32>
   +C = crcT(nb, W, th)
-  +Y = Cn.catb(R.stream_parts(level, bsT(nb, W, th), [], []), [])
+  +Y = Lk.catb(R.stream_parts(level, bsT(nb, W, th), [], []), [])
   +Z = R.stream_bytes(level, bsT(nb, W, th))
   FIN(BL.sink_onto(Gz.header(Words.sink_new(), level), []), Y, Z, BL.sink_onto(Gz.trailer(Words.sink_new(), C, n), []), GR.gz_stream(level, C, bsT(nb, W, th), n),
-    Equal.sym(L, Z, Y, Cn.sb.cat(R.stream_parts(level, bsT(nb, W, th), [], []))),
+    Equal.sym(L, Z, Y, Lk.sb.cat(R.stream_parts(level, bsT(nb, W, th), [], []))),
     GzL.member(level, C, bsT(nb, W, th), n))
 
 # The run
@@ -157,7 +156,7 @@ def GZC(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
   +e5 = Equal.cong(List<&1, Ustar.Tm>, L, z => Tar.wc_go(Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.first_batch(z, c), O0, W, th), W, th), M.tup(List.reverse(&2, M.TmD, A)), M.tup(GL.tms(W, ns)), em)
   +e6 = Equal.cong(Array<U32>, L, z => Tar.wc_go(Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.fill_start(M.gup(g), Words.Sink{z, Tar.batch_cap(D), 0}, 0, 0, 0, c), O0, W, th), W, th), Array.new(U32, U32.to_nat(D), 0), Arr.AR.toArr(Pk.Zt(U32.to_nat(D))), Pk.Zt.new(U32.to_nat(D)))
   +e7 = G3L.GZL(vb, ot, hot, nb, d0(W, th), g, [], 0, 0, 0, 0, level, D, P, O0, W, th, 1n+Q, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, CF.hd(th), CF.h2(th), CF.d31(th), G1.d12(th), G1.d30(th), hk, {==}, {==})
-  +e8 = Equal.cong(U32, L, z => List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), CR, z), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), O0))), totT(nb, W, th), LA, TOTEQ(W, th, nb, hk, hW))
+  +e8 = Equal.cong(U32, L, z => List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), CR, z), []), Lk.rev_onto(Lk.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), O0))), totT(nb, W, th), LA, TOTEQ(W, th, nb, hk, hW))
   +e9 = FINN(nb, W, th, level, LA, hk)
   +X0 = Tar.wc_go(F, Tar.wc_turn(Tar.create_start(ns, True{}, vb, ot, level), [], W, th), W, th)
   +X1 = Tar.wc_go((1n+Nat.add(NL, 2n+Nat.add(TG, 1n+Q))), Tar.wc_turn(Tar.create_start(ns, True{}, vb, ot, level), [], W, th), W, th)
@@ -168,7 +167,7 @@ def GZC(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
   +X6 = Tar.wc_go(Nat.add(TG, 1n+Q), Tar.wc_turn(Tar.first_batch(M.tup(GL.tms(W, ns)), c), O0, W, th), W, th)
   +X7 = G3.ms(vb, ot, hot, g, [], 0, 0, 0, level, D, P, O0, W, th, Nat.add(TG, 1n+Q))
   +X8 = G3.mr(nb, g, [], 0, 0, 0, level, D, P, O0, W)
-  +X9 = List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), CR, LA), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), O0)))
+  +X9 = List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), CR, LA), []), Lk.rev_onto(Lk.catb(R.stream_parts(level, bsT(nb, W, th), [], []), []), O0)))
   +X10 = GR.gz_stream(level, CR, bsT(nb, W, th), LA)
   Equal.trans(L, X0, X1, X10, e0, Equal.trans(L, X1, X2, X10, e1, Equal.trans(L, X2, X3, X10, e2, Equal.trans(L, X3, X4, X10, e3,
     Equal.trans(L, X4, X5, X10, e4, Equal.trans(L, X5, X6, X10, e5, Equal.trans(L, X6, X7, X10, e6, Equal.trans(L, X7, X8, X10, e7,

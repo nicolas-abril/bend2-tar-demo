@@ -6,8 +6,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/lz77.bend as Lz
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/tar.bend as T
@@ -106,7 +104,7 @@ def LT31(+N: Nat, +h: {Nat.is_lt(Arr.AR.P2(30n), N) == False{} : Bool}) -> {Nat.
 
 # below 2^k plus at most 2^k: below 2^K = 2^(k+1)
 def UPSg(+k: Nat, +K: Nat, +A: Nat, +B: Nat, +hA: {Nat.is_lt(A, Arr.AR.P2(k)) == True{} : Bool}, +hB: {Nat.is_lt(B, 1n+Arr.AR.P2(k)) == True{} : Bool}, +he: {1n+k == K : Nat}) -> {Nat.is_lt(Nat.add(A, B), Arr.C4.Nat.up(K, 1n)) == True{} : Bool}:
-  +l = Lz.lt.add2(A, Arr.AR.P2(k), B, Arr.AR.P2(k), hA, hB)
+  +l = Nt.lt.add2(A, Arr.AR.P2(k), B, Arr.AR.P2(k), hA, hB)
   +l2 = Equal.trans(Bool, Nat.is_lt(Nat.add(A, B), Nat.double(Arr.AR.P2(k))), Nat.is_lt(Nat.add(A, B), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k))), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(A, B), z), Nat.double(Arr.AR.P2(k)), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k)), DBL(Arr.AR.P2(k))), l)
   Equal.trans(Bool, Nat.is_lt(Nat.add(A, B), Arr.C4.Nat.up(K, 1n)), Nat.is_lt(Nat.add(A, B), Arr.C4.Nat.up(1n+k, 1n)), True{},
@@ -117,7 +115,7 @@ def UPS(+A: Nat, +B: Nat, +hA: {Nat.is_lt(A, Arr.AR.P2(31n)) == True{} : Bool}, 
 
 # a + c < 2^(k+1) when a < 2^k and c <= 2^k
 def LTDg(+k: Nat, +a: Nat, +c: Nat, +ha: {Nat.is_lt(a, Arr.AR.P2(k)) == True{} : Bool}, +hc: {Nat.is_lt(Arr.AR.P2(k), c) == False{} : Bool}) -> {Nat.is_lt(Nat.add(a, c), Arr.AR.P2(1n+k)) == True{} : Bool}:
-  +l = Lz.lt.add2(a, Arr.AR.P2(k), c, Arr.AR.P2(k), ha, NL(c, Arr.AR.P2(k), hc))
+  +l = Nt.lt.add2(a, Arr.AR.P2(k), c, Arr.AR.P2(k), ha, NL(c, Arr.AR.P2(k), hc))
   Equal.trans(Bool, Nat.is_lt(Nat.add(a, c), Nat.double(Arr.AR.P2(k))), Nat.is_lt(Nat.add(a, c), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k))), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(a, c), z), Nat.double(Arr.AR.P2(k)), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k)), DBL(Arr.AR.P2(k))), l)
 
@@ -140,7 +138,7 @@ def KE(+E: Nat, +hE: {Nat.is_lt(E, 10240n) == True{} : Bool}) -> {Nat.is_lt(E, A
 
 # a head plus a padding is below 2^30
 def KE1(+E: Nat, +Pd: Nat, +hE: {Nat.is_lt(E, 10240n) == True{} : Bool}, +hp: {Nat.is_lt(Pd, U32.to_nat(512)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(E, Pd), Arr.AR.P2(30n)) == True{} : Bool}:
-  +l = Lz.lt.add2(E, 10240n, Pd, 512n, hE, C2.lt.le(Pd, 512n, hp))
+  +l = Nt.lt.add2(E, 10240n, Pd, 512n, hE, Nt.lt.le1(Pd, 512n, hp))
   Arr.BP.lt.trans(Nat.add(E, Pd), Arr.AR.P2(14n), Arr.AR.P2(30n), Arr.BP.lt.trans(Nat.add(E, Pd), Nat.add(10240n, 512n), Arr.AR.P2(14n), l, {==}), K16())
 
 # Booleans

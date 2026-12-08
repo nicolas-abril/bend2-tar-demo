@@ -14,7 +14,6 @@ import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ./fm.bend as M
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The invariants
@@ -459,7 +458,7 @@ def PE(+nm: String, +x: U32, +lim: U32, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == T
   +E = U32.to_nat(Ustar.entry_len(nm))
   +g1 = Nt.add.le(X, E, L, 10239n, Nt.nlt.le(X, L, hx), hE)
   +k = Arr.BP.le.lt.trans(Nat.add(L, 10239n), Nat.add(L, 10256n), Arr.C4.Nat.up(32n, 1n), ge.add.l(L, 10256n, 10239n, {==}), LU(L, D, h2, hR))
-  Arr.BP.U.add(x, Ustar.entry_len(nm), C2.lelt(Nat.add(X, E), Nat.add(L, 10239n), Arr.C4.Nat.up(32n, 1n), g1, k))
+  Arr.BP.U.add(x, Ustar.entry_len(nm), Nt.lelt(Nat.add(X, E), Nat.add(L, 10239n), Arr.C4.Nat.up(32n, 1n), g1, k))
 
 def H.nx(+nm: String, +acc: List<&2, U32>, +pos: U32, +lim: U32, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hPL: {Nat.is_lt(U32.to_nat(lim), Pk.lenn(acc)) == False{} : Bool}, +hR: {Nat.is_lt(Nat.add(U32.to_nat(lim), 10256n), Lk.Bd(D)) == True{} : Bool}, +hE: {Nat.is_lt(el(nm), 10240n) == True{} : Bool}) -> {U32.to_nat(M.hnext(nm, pos)) == Nat.add(el(nm), Pk.lenn(acc)) : Nat}:
   +X = U32.to_nat(pos)

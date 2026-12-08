@@ -8,7 +8,7 @@ import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/bytes.bend as By
 import ../../bend2-libs/proof-kit/bits.bend as Bits
 import ../../bend2-libs/proof-kit/divmod.bend as DM
-import ../../bend2-libs/deflate/proof/writer.bend as Wr
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 import ./aw2.bend as AW2
 import ./cc.bend as CC
 
@@ -365,18 +365,18 @@ def WV(+x0: U32, +x1: U32, +x2: U32, +x3: U32) -> {U32.to_nat(CC.W4(x0, x1, x2, 
 
 # lane 1: the bytes from 1 of lo, then 1 of h
 def COMB1(+x0: U32, +x1: U32, +x2: U32, +x3: U32, +y0: U32, +y1: U32, +y2: U32, +y3: U32) -> {(CC.W4(x0, x1, x2, x3) / U32.shln(1, 8n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 24n) : U32) == CC.W4(x1, x2, x3, y0) : U32}:
-  Wr.uinj((CC.W4(x0, x1, x2, x3) / U32.shln(1, 8n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 24n) : U32), CC.W4(x1, x2, x3, y0), Equal.trans(Nat, U32.to_nat((CC.W4(x0, x1, x2, x3) / U32.shln(1, 8n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 24n) : U32)), val(Con{x1, Con{x2, Con{x3, Con{y0, Nil{}}}}}), U32.to_nat(CC.W4(x1, x2, x3, y0)),
+  Nt.uinj((CC.W4(x0, x1, x2, x3) / U32.shln(1, 8n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 24n) : U32), CC.W4(x1, x2, x3, y0), Equal.trans(Nat, U32.to_nat((CC.W4(x0, x1, x2, x3) / U32.shln(1, 8n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 24n) : U32)), val(Con{x1, Con{x2, Con{x3, Con{y0, Nil{}}}}}), U32.to_nat(CC.W4(x1, x2, x3, y0)),
     COMBG(CC.W4(x0, x1, x2, x3), CC.W4(y0, y1, y2, y3), U32.shln(1, 8n), U32.shln(1, 24n), Con{x0, Nil{}}, Con{x1, Con{x2, Con{x3, Nil{}}}}, Con{y0, Nil{}}, Con{y1, Con{y2, Con{y3, Nil{}}}}, 8n, 24n, {==}, {==}, {==}, {==}, {==}, WV(x0, x1, x2, x3), WV(y0, y1, y2, y3), CAPU(8n, {==}), CAPU(24n, {==})),
     Equal.sym(Nat, U32.to_nat(CC.W4(x1, x2, x3, y0)), val(Con{x1, Con{x2, Con{x3, Con{y0, Nil{}}}}}), WV(x1, x2, x3, y0))))
 
 # lane 2: the bytes from 2 of lo, then 2 of h
 def COMB2(+x0: U32, +x1: U32, +x2: U32, +x3: U32, +y0: U32, +y1: U32, +y2: U32, +y3: U32) -> {(CC.W4(x0, x1, x2, x3) / U32.shln(1, 16n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 16n) : U32) == CC.W4(x2, x3, y0, y1) : U32}:
-  Wr.uinj((CC.W4(x0, x1, x2, x3) / U32.shln(1, 16n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 16n) : U32), CC.W4(x2, x3, y0, y1), Equal.trans(Nat, U32.to_nat((CC.W4(x0, x1, x2, x3) / U32.shln(1, 16n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 16n) : U32)), val(Con{x2, Con{x3, Con{y0, Con{y1, Nil{}}}}}), U32.to_nat(CC.W4(x2, x3, y0, y1)),
+  Nt.uinj((CC.W4(x0, x1, x2, x3) / U32.shln(1, 16n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 16n) : U32), CC.W4(x2, x3, y0, y1), Equal.trans(Nat, U32.to_nat((CC.W4(x0, x1, x2, x3) / U32.shln(1, 16n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 16n) : U32)), val(Con{x2, Con{x3, Con{y0, Con{y1, Nil{}}}}}), U32.to_nat(CC.W4(x2, x3, y0, y1)),
     COMBG(CC.W4(x0, x1, x2, x3), CC.W4(y0, y1, y2, y3), U32.shln(1, 16n), U32.shln(1, 16n), Con{x0, Con{x1, Nil{}}}, Con{x2, Con{x3, Nil{}}}, Con{y0, Con{y1, Nil{}}}, Con{y2, Con{y3, Nil{}}}, 16n, 16n, {==}, {==}, {==}, {==}, {==}, WV(x0, x1, x2, x3), WV(y0, y1, y2, y3), CAPU(16n, {==}), CAPU(16n, {==})),
     Equal.sym(Nat, U32.to_nat(CC.W4(x2, x3, y0, y1)), val(Con{x2, Con{x3, Con{y0, Con{y1, Nil{}}}}}), WV(x2, x3, y0, y1))))
 
 # lane 3: the bytes from 3 of lo, then 3 of h
 def COMB3(+x0: U32, +x1: U32, +x2: U32, +x3: U32, +y0: U32, +y1: U32, +y2: U32, +y3: U32) -> {(CC.W4(x0, x1, x2, x3) / U32.shln(1, 24n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 8n) : U32) == CC.W4(x3, y0, y1, y2) : U32}:
-  Wr.uinj((CC.W4(x0, x1, x2, x3) / U32.shln(1, 24n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 8n) : U32), CC.W4(x3, y0, y1, y2), Equal.trans(Nat, U32.to_nat((CC.W4(x0, x1, x2, x3) / U32.shln(1, 24n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 8n) : U32)), val(Con{x3, Con{y0, Con{y1, Con{y2, Nil{}}}}}), U32.to_nat(CC.W4(x3, y0, y1, y2)),
+  Nt.uinj((CC.W4(x0, x1, x2, x3) / U32.shln(1, 24n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 8n) : U32), CC.W4(x3, y0, y1, y2), Equal.trans(Nat, U32.to_nat((CC.W4(x0, x1, x2, x3) / U32.shln(1, 24n) + CC.W4(y0, y1, y2, y3) * U32.shln(1, 8n) : U32)), val(Con{x3, Con{y0, Con{y1, Con{y2, Nil{}}}}}), U32.to_nat(CC.W4(x3, y0, y1, y2)),
     COMBG(CC.W4(x0, x1, x2, x3), CC.W4(y0, y1, y2, y3), U32.shln(1, 24n), U32.shln(1, 8n), Con{x0, Con{x1, Con{x2, Nil{}}}}, Con{x3, Nil{}}, Con{y0, Con{y1, Con{y2, Nil{}}}}, Con{y3, Nil{}}, 24n, 8n, {==}, {==}, {==}, {==}, {==}, WV(x0, x1, x2, x3), WV(y0, y1, y2, y3), CAPU(24n, {==}), CAPU(8n, {==})),
     Equal.sym(Nat, U32.to_nat(CC.W4(x3, y0, y1, y2)), val(Con{x3, Con{y0, Con{y1, Con{y2, Nil{}}}}}), WV(x3, y0, y1, y2))))

@@ -8,7 +8,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/proof/tar5.bend as T5
@@ -259,7 +258,7 @@ def XF(+name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +p: Nat, +hc: {T
   +h1 = Nt.le.trans(512n, E, Pk.lenn(MB), Nt.nlt.le(512n, E, XEL(Ustar.needs_pax(name), name, hb)), Equal.trans(Bool, Nat.is_lt(E, 1n+Pk.lenn(MB)), Nat.is_lt(E, 1n+Nat.add(E, Y)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(E, 1n+z), Pk.lenn(MB), Nat.add(E, Y), eM), Nt.le.addr(E, Y)))
   +h2 = Nt.add.le.l(512n, Pk.lenn(MB), lr, h1)
   +hf2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n))), Nat.is_lt(Pk.lenn(T.app(MB, Rt)), Nat.add(512n, Nat.mul(p, 512n))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(512n, Nat.mul(p, 512n))), Nat.add(Pk.lenn(MB), lr), Pk.lenn(T.app(MB, Rt)), Equal.sym(Nat, Pk.lenn(T.app(MB, Rt)), Nat.add(Pk.lenn(MB), lr), T1.lenn.app(MB, Rt))), hf)
-  T5.lt.addl.inv(512n, lr, Nat.mul(p, 512n), C2.lelt(Nat.add(512n, lr), Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n)), h2, hf2))
+  T5.lt.addl.inv(512n, lr, Nat.mul(p, 512n), Nt.lelt(Nat.add(512n, lr), Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n)), h2, hf2))
 
 # a head is below 10240 bytes (a pax head at most 9726)
 def XEU(b: Bool, +name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Ustar.entry_len_if(b, name)), 10240n) == True{} : Bool}:

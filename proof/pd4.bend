@@ -7,7 +7,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/tar.bend as T
@@ -113,10 +112,10 @@ def BOKW(W: List<&2, Tar.Wf>, +hm: {T.xmembers_ok(Wo.members(W)) == True{} : Boo
 # -------
 
 def LAPPL(+x: List<&2, U32>, +y: List<&2, U32>) -> {Nat.is_lt(Pk.lenn(x), 1n+Pk.lenn(T.app(x, y))) == True{} : Bool}:
-  C2.le.rwr(Pk.lenn(T.app(x, y)), Nat.add(Pk.lenn(x), Pk.lenn(y)), Pk.lenn(x), T1.lenn.app(x, y), Nt.le.addr(Pk.lenn(x), Pk.lenn(y)))
+  Nt.le.rwr(Pk.lenn(T.app(x, y)), Nat.add(Pk.lenn(x), Pk.lenn(y)), Pk.lenn(x), T1.lenn.app(x, y), Nt.le.addr(Pk.lenn(x), Pk.lenn(y)))
 
 def LAPPR(+x: List<&2, U32>, +y: List<&2, U32>) -> {Nat.is_lt(Pk.lenn(y), 1n+Pk.lenn(T.app(x, y))) == True{} : Bool}:
-  C2.le.rwr(Pk.lenn(T.app(x, y)), Nat.add(Pk.lenn(x), Pk.lenn(y)), Pk.lenn(y), T1.lenn.app(x, y), Nt.le.addl(Pk.lenn(x), Pk.lenn(y)))
+  Nt.le.rwr(Pk.lenn(T.app(x, y)), Nat.add(Pk.lenn(x), Pk.lenn(y)), Pk.lenn(y), T1.lenn.app(x, y), Nt.le.addl(Pk.lenn(x), Pk.lenn(y)))
 
 # a member is at least 512 bytes (its head is)
 def MBL(+n: String, +b: List<&2, U32>, +hc: {T.nchars_ok(n) == True{} : Bool}, +hbn: {Nat.is_lt(String.length(n), 4097n) == True{} : Bool}) -> {Nat.is_lt(512n, 1n+Pk.lenn(T.xmember_bytes(n, b))) == True{} : Bool}:
@@ -150,8 +149,8 @@ def NLW(W: List<&2, Tar.Wf>, +hm: {T.xmembers_ok(Wo.members(W)) == True{} : Bool
       +At = T.xarchive(Wo.members(t))
       +A = Pk.lenn(At)
       +MB = T.xmember_bytes(n, b)
-      +h1 = C2.lelt(A, Nat.add(511n, A), Pk.lenn(T.app(MB, At)), Nt.le.addl(511n, A), MBA(n, b, At, hc, hbn))
-      A.ltS(N, Pk.lenn(T.app(MB, At)), C2.lelt(N, A, Pk.lenn(T.app(MB, At)), NLW(t, hmt, hnt), h1))
+      +h1 = Nt.lelt(A, Nat.add(511n, A), Pk.lenn(T.app(MB, At)), Nt.le.addl(511n, A), MBA(n, b, At, hc, hbn))
+      A.ltS(N, Pk.lenn(T.app(MB, At)), Nt.lelt(N, A, Pk.lenn(T.app(MB, At)), NLW(t, hmt, hnt), h1))
 
 # the manifest's turns, quiet: fewer than archive bytes
 def NLV.F(W: List<&2, Tar.Wf>, +hm: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}, +hn: {Wo.nl_ok(Wo.members(W)) == True{} : Bool}) -> {Nat.is_lt(CM.nlv(False{}, Wo.names(W)), 1n+Pk.lenn(T.xarchive(Wo.members(W)))) == True{} : Bool}:
@@ -168,8 +167,8 @@ def NLV.F(W: List<&2, Tar.Wf>, +hm: {T.xmembers_ok(Wo.members(W)) == True{} : Bo
       +At = T.xarchive(Wo.members(t))
       +A = Pk.lenn(At)
       +MB = T.xmember_bytes(n, b)
-      +h1 = C2.lelt(A, Nat.add(511n, A), Pk.lenn(T.app(MB, At)), Nt.le.addl(511n, A), MBA(n, b, At, hc, hbn))
-      A.ltS(N, Pk.lenn(T.app(MB, At)), C2.lelt(N, A, Pk.lenn(T.app(MB, At)), NLV.F(t, hmt, hnt), h1))
+      +h1 = Nt.lelt(A, Nat.add(511n, A), Pk.lenn(T.app(MB, At)), Nt.le.addl(511n, A), MBA(n, b, At, hc, hbn))
+      A.ltS(N, Pk.lenn(T.app(MB, At)), Nt.lelt(N, A, Pk.lenn(T.app(MB, At)), NLV.F(t, hmt, hnt), h1))
 
 # the manifest's turns, verbose (two a name): fewer than archive bytes
 def NLV.T(W: List<&2, Tar.Wf>, +hm: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}, +hn: {Wo.nl_ok(Wo.members(W)) == True{} : Bool}) -> {Nat.is_lt(CM.nlv(True{}, Wo.names(W)), 1n+Pk.lenn(T.xarchive(Wo.members(W)))) == True{} : Bool}:
@@ -187,7 +186,7 @@ def NLV.T(W: List<&2, Tar.Wf>, +hm: {T.xmembers_ok(Wo.members(W)) == True{} : Bo
       +A = Pk.lenn(At)
       +MB = T.xmember_bytes(n, b)
       +L = Pk.lenn(T.app(MB, At))
-      +g0 = Nt.le.trans(2n+A, Nat.add(511n, A), L, Nt.le.addl(509n, A), C2.lt.le(Nat.add(511n, A), L, MBA(n, b, At, hc, hbn)))
+      +g0 = Nt.le.trans(2n+A, Nat.add(511n, A), L, Nt.le.addl(509n, A), Nt.lt.le1(Nat.add(511n, A), L, MBA(n, b, At, hc, hbn)))
       Nt.le.trans(2n+N, 2n+A, L, A.ltS(1n+N, 2n+A, A.ltS(N, 1n+A, NLV.T(t, hmt, hnt))), g0)
 
 def NLV(+vb: Bool, W: List<&2, Tar.Wf>, +hm: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}, +hn: {Wo.nl_ok(Wo.members(W)) == True{} : Bool}) -> {Nat.is_lt(CM.nlv(vb, Wo.names(W)), 1n+Pk.lenn(T.xarchive(Wo.members(W)))) == True{} : Bool}:
@@ -237,9 +236,9 @@ def MOKW(W: List<&2, Tar.Wf>, +hd: {Wo.distinct(W) == True{} : Bool}, +hm: {T.xm
       +hb = T.str_bytes(Ustar.entry_head(n, BL.len(b)))
       +LA = Pk.lenn(T.app(MB, At))
       +hL1 = I.ltL(Pk.lenn(T.xarchive(Wo.members(Con{Tar.Wf{n, b}, t}))), LA, Lk.Bd(29n), True{}, Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), T.xarchive(Wo.members(Con{Tar.Wf{n, b}, t})), T.app(MB, At), {==}), hL)
-      +hLt = C2.lelt(Pk.lenn(At), LA, Lk.Bd(29n), LAPPR(MB, At), hL1)
+      +hLt = Nt.lelt(Pk.lenn(At), LA, Lk.Bd(29n), LAPPR(MB, At), hL1)
       +hbl = Nt.le.trans(Pk.lenn(b), Pk.lenn(T.app(b, z)), LA, LAPPL(b, z), Nt.le.trans(Pk.lenn(T.app(b, z)), Pk.lenn(MB), LA, LAPPR(hb, T.app(b, z)), LAPPL(MB, At)))
-      +hbB = C2.lelt(Pk.lenn(b), LA, Lk.Bd(29n), hbl, hL1)
+      +hbB = Nt.lelt(Pk.lenn(b), LA, Lk.Bd(29n), hbl, hL1)
       +esz = Equal.trans(Nat, U32.to_nat(Tar.llen(b, 0)), U32.to_nat(BL.len(b)), Pk.lenn(b), Equal.cong(U32, Nat, u => U32.to_nat(u), Tar.llen(b, 0), BL.len(b), GL.ll.len(b, 0)), T2.len.v(b, 29n, {==}, hbB))
       +M1 = I.mok(Con{Tar.Wf{n, b}, t}, GL.tms(Con{Tar.Wf{n, b}, t}, Wo.names(t)))
       +hM1 = Equal.trans(Bool, M1, I.mok(t, GL.tms(t, Wo.names(t))), True{}, MSK(n, b, t, Wo.names(t), hfr), MOKW(t, hdt, hmt, hnt, hLt))

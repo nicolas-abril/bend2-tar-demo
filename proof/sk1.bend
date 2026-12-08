@@ -7,7 +7,6 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/l0loop.bend as L0l
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/proof/tar4.bend as T4
@@ -88,7 +87,7 @@ def BN(+t: Arr.D.BT, +P: Nat) -> U32:
 
 def BAN(+t: Arr.D.BT, +j: U32, +P: Nat, +hj: {U32.to_nat(j) == P : Nat}) -> {Words.byte_at(Arr.AR.toArr(t), j) == (Arr.AR.toArr(t), BN(t, P)) : Array<U32> & U32}:
   Equal.trans(Array<U32> & U32, Words.byte_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), BV(t, j)), (Arr.AR.toArr(t), BN(t, P)), BA(t, j),
-    Equal.cong(U32, Array<U32> & U32, x => (Arr.AR.toArr(t), BV(t, x)), j, U32.from_nat(P), Equal.sym(U32, U32.from_nat(P), j, L0l.hfl(j, P, hj))))
+    Equal.cong(U32, Array<U32> & U32, x => (Arr.AR.toArr(t), BV(t, x)), j, U32.from_nat(P), Equal.sym(U32, U32.from_nat(P), j, Nt.hfl(j, P, hj))))
 
 # The two reads
 # -------------

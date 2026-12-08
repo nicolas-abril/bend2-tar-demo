@@ -7,8 +7,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
-import ../../bend2-libs/deflate/proof/bign.bend as Bn
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
@@ -46,16 +44,16 @@ def Z.gs(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32,
 
 # the payload is at most the buffer
 def Z.lb(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32) -> {Nat.is_lt(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), 1n+Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W)))) == True{} : Bool}:
-  C2.le.rwr(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), Nat.add(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(Lk.rev_onto(R.carry(H), []))), Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Z.fa(th, W, g, H, dc), Nt.le.addr(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(Lk.rev_onto(R.carry(H), []))))
+  Nt.le.rwr(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), Nat.add(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(Lk.rev_onto(R.carry(H), []))), Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Z.fa(th, W, g, H, dc), Nt.le.addr(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(Lk.rev_onto(R.carry(H), []))))
 
 # the buffer is at most 2^24
 def Z.lp(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +hP: {U32.to_nat(dc) == Pk.lenn(Lk.rev_onto(R.carry(H), [])) : Nat}, +hA: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
   +h1 = Nt.le.trans(Nat.add(Pk.lenn(Lk.rev_onto(R.carry(H), [])), U32.to_nat(PC.pay(th))), Nat.add(32768n, U32.to_nat(PC.pay(th))), Arr.AR.P2(24n), Nt.add.le.l(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 32768n, U32.to_nat(PC.pay(th)), hA), CF.p24(th))
-  Nt.le.trans(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), U32.to_nat((dc + PC.pay(th) : U32)), Arr.AR.P2(24n), Z.le(th, W, g, H, dc, hP, hA, hg), C2.le.rw(U32.to_nat((dc + PC.pay(th) : U32)), Nat.add(Pk.lenn(Lk.rev_onto(R.carry(H), [])), U32.to_nat(PC.pay(th))), Arr.AR.P2(24n), B.H.L(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA), h1))
+  Nt.le.trans(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), U32.to_nat((dc + PC.pay(th) : U32)), Arr.AR.P2(24n), Z.le(th, W, g, H, dc, hP, hA, hg), Nt.le.rw(U32.to_nat((dc + PC.pay(th) : U32)), Nat.add(Pk.lenn(Lk.rev_onto(R.carry(H), [])), U32.to_nat(PC.pay(th))), Arr.AR.P2(24n), B.H.L(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA), h1))
 
 # the buffer is below Bd(D)
 def Z.lD(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +hP: {U32.to_nat(dc) == Pk.lenn(Lk.rev_onto(R.carry(H), [])) : Nat}, +hA: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), Lk.Bd(U32.to_nat(PC.dep(th)))) == True{} : Bool}:
-  C2.lelt(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), U32.to_nat((dc + PC.pay(th) : U32)), Lk.Bd(U32.to_nat(PC.dep(th))), Z.le(th, W, g, H, dc, hP, hA, hg), I.LB(U32.to_nat((dc + PC.pay(th) : U32)), U32.to_nat(PC.dep(th)), B.H.R(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA)))
+  Nt.lelt(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), U32.to_nat((dc + PC.pay(th) : U32)), Lk.Bd(U32.to_nat(PC.dep(th))), Z.le(th, W, g, H, dc, hP, hA, hg), I.LB(U32.to_nat((dc + PC.pay(th) : U32)), U32.to_nat(PC.dep(th)), B.H.R(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA)))
 
 # The facts
 # ---------
@@ -66,7 +64,7 @@ def C1c(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, 
 def C2c(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +hP: {U32.to_nat(dc) == Pk.lenn(Lk.rev_onto(R.carry(H), [])) : Nat}, +hA: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 16n), Lk.Bd(U32.to_nat(PC.dep(th)))) == True{} : Bool}:
   +h1 = Nt.add.le.l(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), U32.to_nat((dc + PC.pay(th) : U32)), 16n, Z.le(th, W, g, H, dc, hP, hA, hg))
   +h2 = Nt.add.le.r(U32.to_nat((dc + PC.pay(th) : U32)), 16n, 10256n, {==})
-  C2.lelt(Nat.add(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 16n), Nat.add(U32.to_nat((dc + PC.pay(th) : U32)), 10256n), Lk.Bd(U32.to_nat(PC.dep(th))), Nt.le.trans(Nat.add(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 16n), Nat.add(U32.to_nat((dc + PC.pay(th) : U32)), 16n), Nat.add(U32.to_nat((dc + PC.pay(th) : U32)), 10256n), h1, h2), B.H.R(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA))
+  Nt.lelt(Nat.add(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 16n), Nat.add(U32.to_nat((dc + PC.pay(th) : U32)), 10256n), Lk.Bd(U32.to_nat(PC.dep(th))), Nt.le.trans(Nat.add(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 16n), Nat.add(U32.to_nat((dc + PC.pay(th) : U32)), 16n), Nat.add(U32.to_nat((dc + PC.pay(th) : U32)), 10256n), h1, h2), B.H.R(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA))
 
 def C3c(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +hP: {U32.to_nat(dc) == Pk.lenn(Lk.rev_onto(R.carry(H), [])) : Nat}, +hA: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +B23: Nat, +e23: {Lk.Bd(23n) == B23 : Nat}) -> {Nat.is_lt(Nat.add(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 16n), B23) == True{} : Bool}:
   T2.lt.sub2(Nat.add(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 16n), B23, Lk.Bd(23n), Equal.sym(Nat, Lk.Bd(23n), B23, e23), Q.B23(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), Z.lp(th, W, g, H, dc, hP, hA, hg)))
@@ -75,22 +73,22 @@ def C6c(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, 
   T2.lt.sub2(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), P24, 1n+Arr.AR.P2(24n), Equal.sym(Nat, 1n+Arr.AR.P2(24n), P24, e24), Z.lp(th, W, g, H, dc, hP, hA, hg))
 
 def C8c(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +hP: {U32.to_nat(dc) == Pk.lenn(Lk.rev_onto(R.carry(H), [])) : Nat}, +hA: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}) -> {U32.to_nat(BL.len(G1.pb(g, dc, PC.pay(th), W))) == Pk.lenn(G1.pb(g, dc, PC.pay(th), W)) : Nat}:
-  T2.len.v(G1.pb(g, dc, PC.pay(th), W), U32.to_nat(PC.dep(th)), CF.h2(th), C2.lelt(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), Lk.Bd(U32.to_nat(PC.dep(th))), Z.lb(th, W, g, H, dc), Z.lD(th, W, g, H, dc, hP, hA, hg)))
+  T2.len.v(G1.pb(g, dc, PC.pay(th), W), U32.to_nat(PC.dep(th)), CF.h2(th), Nt.lelt(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), Lk.Bd(U32.to_nat(PC.dep(th))), Z.lb(th, W, g, H, dc), Z.lD(th, W, g, H, dc, hP, hA, hg)))
 
 def C9c(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +hP: {U32.to_nat(dc) == Pk.lenn(Lk.rev_onto(R.carry(H), [])) : Nat}, +hA: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}) -> {U32.to_nat(BL.len(R.carry(H))) == Pk.lenn(R.carry(H)) : Nat}:
-  +h1 = C2.lelt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), U32.to_nat((dc + PC.pay(th) : U32)), Lk.Bd(U32.to_nat(PC.dep(th))), Nt.nlt.le(Pk.lenn(Lk.rev_onto(R.carry(H), [])), U32.to_nat((dc + PC.pay(th) : U32)), B.H.PL(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA)), I.LB(U32.to_nat((dc + PC.pay(th) : U32)), U32.to_nat(PC.dep(th)), B.H.R(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA)))
-  T2.len.v(R.carry(H), U32.to_nat(PC.dep(th)), CF.h2(th), C2.lt.rw(Pk.lenn(R.carry(H)), Pk.lenn(Lk.rev_onto(R.carry(H), [])), Lk.Bd(U32.to_nat(PC.dep(th))), Equal.sym(Nat, Pk.lenn(Lk.rev_onto(R.carry(H), [])), Pk.lenn(R.carry(H)), GZM.lenro(R.carry(H))), h1))
+  +h1 = Nt.lelt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), U32.to_nat((dc + PC.pay(th) : U32)), Lk.Bd(U32.to_nat(PC.dep(th))), Nt.nlt.le(Pk.lenn(Lk.rev_onto(R.carry(H), [])), U32.to_nat((dc + PC.pay(th) : U32)), B.H.PL(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA)), I.LB(U32.to_nat((dc + PC.pay(th) : U32)), U32.to_nat(PC.dep(th)), B.H.R(th, Lk.rev_onto(R.carry(H), []), dc, hP, hA)))
+  T2.len.v(R.carry(H), U32.to_nat(PC.dep(th)), CF.h2(th), Nt.lt.rw(Pk.lenn(R.carry(H)), Pk.lenn(Lk.rev_onto(R.carry(H), [])), Lk.Bd(U32.to_nat(PC.dep(th))), Equal.sym(Nat, Pk.lenn(Lk.rev_onto(R.carry(H), [])), Pk.lenn(R.carry(H)), GZM.lenro(R.carry(H))), h1))
 
 def C10c(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +hP: {U32.to_nat(dc) == Pk.lenn(Lk.rev_onto(R.carry(H), [])) : Nat}, +hA: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +B29: Nat, +hHG: {Nat.is_lt(Nat.add(Pk.lenn(H), Pk.lenn(M.gs(W, g))), B29) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(H), Pk.lenn(G1.pb(g, dc, PC.pay(th), W))), B29) == True{} : Bool}:
-  +h1 = C2.le.rwr(Pk.lenn(M.gs(W, g)), Nat.add(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(M.gs(W, M.pf.g(G1.fr(g, H, dc, PC.pay(th), W))))), Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Z.gs(th, W, g, H, dc, hP, hA, hg), Nt.le.addr(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(M.gs(W, M.pf.g(G1.fr(g, H, dc, PC.pay(th), W))))))
-  C2.lelt(Nat.add(Pk.lenn(H), Pk.lenn(G1.pb(g, dc, PC.pay(th), W))), Nat.add(Pk.lenn(H), Pk.lenn(M.gs(W, g))), B29, Nt.add.le.r(Pk.lenn(H), Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(M.gs(W, g)), h1), hHG)
+  +h1 = Nt.le.rwr(Pk.lenn(M.gs(W, g)), Nat.add(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(M.gs(W, M.pf.g(G1.fr(g, H, dc, PC.pay(th), W))))), Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Z.gs(th, W, g, H, dc, hP, hA, hg), Nt.le.addr(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(M.gs(W, M.pf.g(G1.fr(g, H, dc, PC.pay(th), W))))))
+  Nt.lelt(Nat.add(Pk.lenn(H), Pk.lenn(G1.pb(g, dc, PC.pay(th), W))), Nat.add(Pk.lenn(H), Pk.lenn(M.gs(W, g))), B29, Nt.add.le.r(Pk.lenn(H), Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(M.gs(W, g)), h1), hHG)
 
 # the payload is at most pay, so at most 15237120
 def LEP(+LBv: Nat, +A0v: Nat, +A1v: Nat, +PNv: Nat, +Lv: Nat, +hfa: {A1v == Nat.add(LBv, A0v) : Nat}, +hL: {Lv == Nat.add(A0v, PNv) : Nat}, +hle: {Nat.is_lt(A1v, 1n+Lv) == True{} : Bool})
     -> {Nat.is_lt(LBv, 1n+PNv) == True{} : Bool}:
   +eL = Equal.trans(Nat, Lv, Nat.add(A0v, PNv), Nat.add(PNv, A0v), hL, Arr.C4.Nat.add_comm(A0v, PNv))
   +h1 = Nt.le.rwb(A1v, Lv, Nat.add(PNv, A0v), eL, hle)
-  +h2 = C2.le.rw(Nat.add(LBv, A0v), A1v, Nat.add(PNv, A0v), Equal.sym(Nat, A1v, Nat.add(LBv, A0v), hfa), h1)
+  +h2 = Nt.le.rw(Nat.add(LBv, A0v), A1v, Nat.add(PNv, A0v), Equal.sym(Nat, A1v, Nat.add(LBv, A0v), hfa), h1)
   +h3 = I.ltR(Nat.add(LBv, A0v), 1n+Nat.add(PNv, A0v), Nat.add(1n+PNv, A0v), True{}, {==}, h2)
   Equal.trans(Bool, Nat.is_lt(LBv, 1n+PNv), Nat.is_lt(Nat.add(LBv, A0v), Nat.add(1n+PNv, A0v)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(LBv, A0v), Nat.add(1n+PNv, A0v)), Nat.is_lt(LBv, 1n+PNv), A.rcancel(LBv, 1n+PNv, A0v)), h3)
 
@@ -127,7 +125,7 @@ def C5c(b: Bool, +th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +
       +e2 = Equal.trans(Nat, Nat.add(Pk.lenn(M.gs(W, g)), Pk.lenn(Lk.rev_onto(R.carry(H), []))), Nat.add(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(Lk.rev_onto(R.carry(H), []))), Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(Lk.rev_onto(R.carry(H), []))), Pk.lenn(M.gs(W, g)), Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), e1), Equal.sym(Nat, Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), Nat.add(Pk.lenn(G1.pb(g, dc, PC.pay(th), W)), Pk.lenn(Lk.rev_onto(R.carry(H), []))), Z.fa(th, W, g, H, dc)))
       I.ltR(0n, Nat.add(Pk.lenn(M.gs(W, g)), Pk.lenn(Lk.rev_onto(R.carry(H), []))), Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), True{}, e2, hpos)
     case False{}:
-      Bn.LTLE(0n, 32768n, Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), {==}, H32(th, W, g, H, dc, hP, hA, hg, dl, hd1, hd2, h32, eb))
+      Nt.LTLE(0n, 32768n, Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), {==}, H32(th, W, g, H, dc, hP, hA, hg, dl, hd1, hd2, h32, eb))
 
 def C12c(b: Bool, +th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +hP: {U32.to_nat(dc) == Pk.lenn(Lk.rev_onto(R.carry(H), [])) : Nat}, +hA: {Nat.is_lt(Pk.lenn(Lk.rev_onto(R.carry(H), [])), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +dl: Nat, +hd1: {Nat.is_lt(Nat.add(dl, 10240n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool}, +h32: {Nat.is_lt(32768n, 1n+dl) == True{} : Bool}, +eb: {M.pf.done(G1.fr(g, H, dc, PC.pay(th), W)) == b : Bool})
     -> {Bool.or(M.pf.done(G1.fr(g, H, dc, PC.pay(th), W)), Bool.not(Nat.is_lt(Pk.lenn(M.pf.acc(G1.fr(g, H, dc, PC.pay(th), W))), 32768n))) == True{} : Bool}:

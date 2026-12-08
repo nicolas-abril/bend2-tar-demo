@@ -1,19 +1,16 @@
 # tar cz's batches from the world (pg.bend), part 2: small facts. The
 # carry's bytes (BCG), the depth-23 room (B23), a bound through a <= b
 # (NLTM), the batch count below 2^13 and its step (KS, KINC), the parts'
-# count from cdi4's (PN64), and 2^15 <= 2^19 (L32).
+# count from gralha-deflate's R.parts_count (PN64), and 2^15 <= 2^19 (L32).
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
-import ../../bend2-libs/deflate/proof/bign.bend as Bn
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/byte-words/words.bend as Words
 import ./fi.bend as I
 import ./em.bend as EM
-import ./cdi4.bend as I4
 import ./pd2.bend as A
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
@@ -43,15 +40,15 @@ def B23(+X: Nat, +hX: {Nat.is_lt(X, 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Na
   +e24 = Equal.trans(Nat, P, Arr.C4.Nat.up(24n, 1n), Nat.double(Arr.AR.P2(23n)), A.p2u(24n),
     Equal.trans(Nat, Arr.C4.Nat.up(24n, 1n), Nat.double(Arr.C4.Nat.up(23n, 1n)), Nat.double(Arr.AR.P2(23n)), ups(23n, 1n),
       Equal.cong(Nat, Nat, z => Nat.double(z), Arr.C4.Nat.up(23n, 1n), Arr.AR.P2(23n), Equal.sym(Nat, Arr.AR.P2(23n), Arr.C4.Nat.up(23n, 1n), A.p2u(23n)))))
-  +e = Equal.trans(Nat, Nat.add(P, P), Nat.double(P), Lk.Bd(23n), Equal.sym(Nat, Nat.double(P), Nat.add(P, P), C2.dbl.add(P)),
+  +e = Equal.trans(Nat, Nat.add(P, P), Nat.double(P), Lk.Bd(23n), Equal.sym(Nat, Nat.double(P), Nat.add(P, P), Nt.dbl.add(P)),
     Equal.trans(Nat, Nat.double(P), Nat.double(Nat.double(Arr.AR.P2(23n))), Lk.Bd(23n), Equal.cong(Nat, Nat, z => Nat.double(z), P, Nat.double(Arr.AR.P2(23n)), e24), bdu(23n)))
-  C2.lelt(Nat.add(X, 16n), Nat.add(P, 16n), Lk.Bd(23n), h1, I.ltR(Nat.add(P, 16n), Nat.add(P, P), Lk.Bd(23n), True{}, e, h2))
+  Nt.lelt(Nat.add(X, 16n), Nat.add(P, 16n), Lk.Bd(23n), h1, I.ltR(Nat.add(P, 16n), Nat.add(P, P), Lk.Bd(23n), True{}, e, h2))
 
 # Q < b fails, a <= b: Q < a fails
 def NLTM(c: Bool, +Q: Nat, +a: Nat, +b: Nat, +ec: {Nat.is_lt(Q, a) == c : Bool}, +hab: {Nat.is_lt(a, 1n+b) == True{} : Bool}, +hQ: {Nat.is_lt(Q, b) == False{} : Bool}) -> {Nat.is_lt(Q, a) == False{} : Bool}:
   match c:
     case True{}:
-      Arr.C1.Bool.clash.ft({Nat.is_lt(Q, a) == False{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(Q, b), True{}, Equal.sym(Bool, Nat.is_lt(Q, b), False{}, hQ), Bn.LTLE(Q, a, b, ec, hab)))
+      Arr.C1.Bool.clash.ft({Nat.is_lt(Q, a) == False{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(Q, b), True{}, Equal.sym(Bool, Nat.is_lt(Q, b), False{}, hQ), Nt.LTLE(Q, a, b, ec, hab)))
     case False{}:
       ec
 
@@ -67,7 +64,7 @@ def KINC(+k: U32, +KB: Nat, +hk: {Nat.is_lt(U32.to_nat(k), KB) == True{} : Bool}
   +x = U32.to_nat(k)
   +U = Arr.C4.Nat.up(32n, 1n)
   +h1 = Arr.BP.lt.trans(x, KB, Arr.AR.P2(13n), hk, hKB)
-  +hs = C2.lelt(1n+x, Arr.AR.P2(13n), U, A.ltS(x, Arr.AR.P2(13n), h1), I.ltR(Arr.AR.P2(13n), Arr.AR.P2(32n), U, True{}, A.p2u(32n), Arr.AR.p2.lt(13n, 32n, {==})))
+  +hs = Nt.lelt(1n+x, Arr.AR.P2(13n), U, A.ltS(x, Arr.AR.P2(13n), h1), I.ltR(Arr.AR.P2(13n), Arr.AR.P2(32n), U, True{}, A.p2u(32n), Arr.AR.p2.lt(13n, 32n, {==})))
   +e = Equal.trans(Nat, 1n+x, Nat.add(x, 1n), Nat.add(x, U32.to_nat(1)), Equal.sym(Nat, Nat.add(x, 1n), 1n+x, Arr.BP.add.one(x)), Equal.cong(Nat, Nat, z => Nat.add(x, z), 1n, U32.to_nat(1), {==}))
   +hb = I.ltL(1n+x, Nat.add(x, U32.to_nat(1)), U, True{}, e, hs)
   Equal.trans(Nat, U32.to_nat((k + 1 : U32)), Nat.add(x, U32.to_nat(1)), 1n+x, Arr.BP.U.add(k, 1, hb), Equal.sym(Nat, 1n+x, Nat.add(x, U32.to_nat(1)), e))
@@ -81,17 +78,17 @@ def L32() -> {Nat.is_lt(32768n, 1n+Arr.AR.P2(19n)) == True{} : Bool}:
   Nt.nlt.le(32768n, Arr.AR.P2(19n), {==})
 
 
-# the parts' count: em's plen below K as cdi4's is
-def PNk(t: List<&1, Words.Sink>, K: Nat, +hp: {Nat.is_lt(I4.plen(t), K) == True{} : Bool}) -> {Nat.is_lt(EM.plen(t), K) == True{} : Bool}:
+# the parts' count: em's plen below K as R.parts_count is
+def PNk(t: List<&1, Words.Sink>, K: Nat, +hp: {Nat.is_lt(R.parts_count(t), K) == True{} : Bool}) -> {Nat.is_lt(EM.plen(t), K) == True{} : Bool}:
   match t, K:
     case Nil{}, K:
       hp
     case Con{h, r}, 0n:
-      Arr.C1.Bool.clash.ft({Nat.is_lt(EM.plen(Con{h, r}), 0n) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(I4.plen(Con{h, r}), 0n), True{}, Equal.sym(Bool, Nat.is_lt(I4.plen(Con{h, r}), 0n), False{}, Arr.V.Lt.no0(I4.plen(Con{h, r}))), hp))
+      Arr.C1.Bool.clash.ft({Nat.is_lt(EM.plen(Con{h, r}), 0n) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(R.parts_count(Con{h, r}), 0n), True{}, Equal.sym(Bool, Nat.is_lt(R.parts_count(Con{h, r}), 0n), False{}, Arr.V.Lt.no0(R.parts_count(Con{h, r}))), hp))
     case Con{h, r}, 1n+k:
       PNk(r, k, hp)
 
-def PN64(ps: List<&1, Words.Sink>, +hp: {Nat.is_lt(I4.plen(ps), 64n) == True{} : Bool}) -> {Nat.is_lt(EM.pn(ps), 64n) == True{} : Bool}:
+def PN64(ps: List<&1, Words.Sink>, +hp: {Nat.is_lt(R.parts_count(ps), 64n) == True{} : Bool}) -> {Nat.is_lt(EM.pn(ps), 64n) == True{} : Bool}:
   match ps:
     case Nil{}:
       {==}

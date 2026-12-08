@@ -9,9 +9,7 @@ import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/bytes.bend as By
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/deflate/proof/bign.bend as Bn
 import ../core.bend as Tar
 import ./fi.bend as I
 import ./pl.bend as PL
@@ -56,8 +54,8 @@ def c3(c: Bool, +X: Nat, +Y: Nat, +ec: {Nat.is_lt(X, Y) == c : Bool}, +h: {Nat.i
     case True{}:
       ec
     case False{}:
-      +m = Bn.MR(3n, Y, X, Nt.nlt.le(Y, X, ec))
-      +bad = C2.lelt(Nat.mul(3n, Y), Nat.mul(3n, X), Nat.mul(3n, Y), m, h)
+      +m = Nt.MR(3n, Y, X, Nt.nlt.le(Y, X, ec))
+      +bad = Nt.lelt(Nat.mul(3n, Y), Nat.mul(3n, X), Nat.mul(3n, Y), m, h)
       Arr.C1.Bool.clash.ft({Nat.is_lt(X, Y) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(Nat.mul(3n, Y), Nat.mul(3n, Y)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.mul(3n, Y), Nat.mul(3n, Y)), False{}, I.lerefl(Nat.mul(3n, Y))), bad))
 
 # 1 < Y gives 3 < 2 Y
@@ -85,10 +83,10 @@ def PROGA(c: Bool, +A0: Nat, +A1: Nat, +L: Nat, +PN: Nat, +F: Nat, +dl: Nat, +eL
       +X = Nat.add(A0, dl)
       +a1 = Nt.add.le.r(A0, Nat.add(dl, 10240n), PN, hd1)
       +a2 = I.ltL(L, Nat.add(A0, PN), Nat.add(A1, 10240n), True{}, eL, ec)
-      +a3 = C2.lelt(Nat.add(A0, Nat.add(dl, 10240n)), Nat.add(A0, PN), Nat.add(A1, 10240n), a1, a2)
+      +a3 = Nt.lelt(Nat.add(A0, Nat.add(dl, 10240n)), Nat.add(A0, PN), Nat.add(A1, 10240n), a1, a2)
       +a4 = I.ltL(Nat.add(A0, Nat.add(dl, 10240n)), Nat.add(X, 10240n), Nat.add(A1, 10240n), True{}, Equal.sym(Nat, Nat.add(X, 10240n), Nat.add(A0, Nat.add(dl, 10240n)), Arr.C4.Nat.add_assoc(A0, dl, 10240n)), a3)
       +a5 = Equal.trans(Bool, Nat.is_lt(X, A1), Nat.is_lt(Nat.add(X, 10240n), Nat.add(A1, 10240n)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(X, 10240n), Nat.add(A1, 10240n)), Nat.is_lt(X, A1), rcancel(X, A1, 10240n)), a4)
-      C2.lt.le(X, A1, a5)
+      Nt.lt.le1(X, A1, a5)
     case False{}:
       +X = Nat.add(A0, dl)
       +M0 = Nat.mul(3n, A0)
@@ -96,7 +94,7 @@ def PROGA(c: Bool, +A0: Nat, +A1: Nat, +L: Nat, +PN: Nat, +F: Nat, +dl: Nat, +eL
       +M1 = Nat.mul(3n, A1)
       +h2 = PL.orf(Nat.is_lt(L, Nat.add(A1, 10240n)), Nat.is_lt(Nat.add(F, M0), Nat.add(M1, 1537n)), ec, h)
       +b1 = Nt.add.le.l(Nat.add(Md, 1537n), F, M0, hd2)
-      +b2 = C2.lelt(Nat.add(Nat.add(Md, 1537n), M0), Nat.add(F, M0), Nat.add(M1, 1537n), b1, h2)
+      +b2 = Nt.lelt(Nat.add(Nat.add(Md, 1537n), M0), Nat.add(F, M0), Nat.add(M1, 1537n), b1, h2)
       +e1 = Arr.C4.Nat.add_comm(Nat.add(Md, 1537n), M0)
       +e2 = Equal.sym(Nat, Nat.add(Nat.add(M0, Md), 1537n), Nat.add(M0, Nat.add(Md, 1537n)), Arr.C4.Nat.add_assoc(M0, Md, 1537n))
       +e3 = Equal.cong(Nat, Nat, z => Nat.add(z, 1537n), Nat.add(M0, Md), Nat.mul(3n, X), Equal.sym(Nat, Nat.mul(3n, X), Nat.add(M0, Md), Arr.V.Mul.add.r(3n, A0, dl)))
@@ -104,7 +102,7 @@ def PROGA(c: Bool, +A0: Nat, +A1: Nat, +L: Nat, +PN: Nat, +F: Nat, +dl: Nat, +eL
         Equal.trans(Nat, Nat.add(M0, Nat.add(Md, 1537n)), Nat.add(Nat.add(M0, Md), 1537n), Nat.add(Nat.mul(3n, X), 1537n), e2, e3))
       +b3 = I.ltL(Nat.add(Nat.add(Md, 1537n), M0), Nat.add(Nat.mul(3n, X), 1537n), Nat.add(M1, 1537n), True{}, E, b2)
       +b4 = Equal.trans(Bool, Nat.is_lt(Nat.mul(3n, X), M1), Nat.is_lt(Nat.add(Nat.mul(3n, X), 1537n), Nat.add(M1, 1537n)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(Nat.mul(3n, X), 1537n), Nat.add(M1, 1537n)), Nat.is_lt(Nat.mul(3n, X), M1), rcancel(Nat.mul(3n, X), M1, 1537n)), b3)
-      C2.lt.le(X, A1, c3(Nat.is_lt(X, A1), X, A1, {==}, b4))
+      Nt.lt.le1(X, A1, c3(Nat.is_lt(X, A1), X, A1, {==}, b4))
 
 # the stream left: G + A0 = G1 + A1 and A1 >= A0 + dl give dl + G1 <= G
 def LEFT(+G: Nat, +G1: Nat, +A0: Nat, +A1: Nat, +dl: Nat, +est: {Nat.add(G, A0) == Nat.add(G1, A1) : Nat}, +h: {Nat.is_lt(Nat.add(A0, dl), 1n+A1) == True{} : Bool}) -> {Nat.is_lt(Nat.add(dl, G1), 1n+G) == True{} : Bool}:
@@ -201,7 +199,7 @@ def K1() -> {Nat.mul(16384n, 512n) == Arr.C4.Nat.up(19n, 16n) : Nat}:
   +e1 = Equal.cong(Nat, Nat, z => Nat.mul(16384n, z), 512n, Arr.C4.Nat.up(9n, 1n), {==})
   +e2 = mup(9n, 16384n)
   +e3 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(9n, z), 16384n, Arr.C4.Nat.up(10n, 16n), Pk.eq.true(16384n, Arr.C4.Nat.up(10n, 16n), {==}))
-  +e4 = Bn.upa(9n, 10n, 16n)
+  +e4 = Nt.upa(9n, 10n, 16n)
   +e5 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 16n), Nat.add(9n, 10n), 19n, {==})
   Equal.trans(Nat, Nat.mul(16384n, 512n), Nat.mul(16384n, Arr.C4.Nat.up(9n, 1n)), Arr.C4.Nat.up(19n, 16n), e1,
     Equal.trans(Nat, Nat.mul(16384n, Arr.C4.Nat.up(9n, 1n)), Arr.C4.Nat.up(9n, 16384n), Arr.C4.Nat.up(19n, 16n), e2,
@@ -217,20 +215,20 @@ def K2() -> {Nat.mul(3n, Arr.AR.P2(19n)) == Arr.C4.Nat.up(19n, 3n) : Nat}:
 def K3() -> {Nat.is_lt(Nat.add(Nat.mul(3n, Arr.AR.P2(19n)), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool}:
   +hr0 = Arr.BP.lt.trans(1537n, Arr.AR.P2(11n), Arr.AR.P2(19n), {==}, Arr.AR.p2.lt(11n, 19n, {==}))
   +hr = I.ltR(1537n, Arr.AR.P2(19n), Arr.C4.Nat.up(19n, 1n), True{}, p2u(19n), hr0)
-  +hp = Bn.PLT(19n, 3n, 1537n, 16n, hr, {==})
+  +hp = Nt.PLT(19n, 3n, 1537n, 16n, hr, {==})
   +h1 = I.ltL(Nat.add(Arr.C4.Nat.up(19n, 3n), 1537n), Nat.add(Nat.mul(3n, Arr.AR.P2(19n)), 1537n), Arr.C4.Nat.up(19n, 16n), True{},
     Equal.cong(Nat, Nat, z => Nat.add(z, 1537n), Arr.C4.Nat.up(19n, 3n), Nat.mul(3n, Arr.AR.P2(19n)), Equal.sym(Nat, Nat.mul(3n, Arr.AR.P2(19n)), Arr.C4.Nat.up(19n, 3n), K2())), hp)
   +h2 = I.ltR(Nat.add(Nat.mul(3n, Arr.AR.P2(19n)), 1537n), Arr.C4.Nat.up(19n, 16n), Nat.mul(16384n, 512n), True{}, Equal.sym(Nat, Nat.mul(16384n, 512n), Arr.C4.Nat.up(19n, 16n), K1()), h1)
-  C2.lt.le(Nat.add(Nat.mul(3n, Arr.AR.P2(19n)), 1537n), Nat.mul(16384n, 512n), h2)
+  Nt.lt.le1(Nat.add(Nat.mul(3n, Arr.AR.P2(19n)), 1537n), Nat.mul(16384n, 512n), h2)
 
 # 4096 2^19 = Bd(29) (2^31)
 def K4() -> {Nat.mul(4096n, Arr.AR.P2(19n)) == Lk.Bd(29n) : Nat}:
   +e1 = Equal.cong(Nat, Nat, z => Nat.mul(4096n, z), Arr.AR.P2(19n), Arr.C4.Nat.up(19n, 1n), p2u(19n))
   +e2 = mup(19n, 4096n)
   +e3 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(19n, z), 4096n, Arr.C4.Nat.up(10n, 4n), Pk.eq.true(4096n, Arr.C4.Nat.up(10n, 4n), {==}))
-  +e4 = Bn.upa(19n, 10n, 4n)
+  +e4 = Nt.upa(19n, 10n, 4n)
   +e5 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 4n), Nat.add(19n, 10n), 29n, {==})
-  +e6 = Equal.sym(Nat, Lk.Bd(29n), Arr.C4.Nat.up(29n, 4n), Bn.Bd4(29n))
+  +e6 = Equal.sym(Nat, Lk.Bd(29n), Arr.C4.Nat.up(29n, 4n), Lk.Bd4(29n))
   Equal.trans(Nat, Nat.mul(4096n, Arr.AR.P2(19n)), Nat.mul(4096n, Arr.C4.Nat.up(19n, 1n)), Lk.Bd(29n), e1,
     Equal.trans(Nat, Nat.mul(4096n, Arr.C4.Nat.up(19n, 1n)), Arr.C4.Nat.up(19n, 4096n), Lk.Bd(29n), e2,
       Equal.trans(Nat, Arr.C4.Nat.up(19n, 4096n), Arr.C4.Nat.up(19n, Arr.C4.Nat.up(10n, 4n)), Lk.Bd(29n), e3,
@@ -241,13 +239,13 @@ def K4() -> {Nat.mul(4096n, Arr.AR.P2(19n)) == Lk.Bd(29n) : Nat}:
 def K5() -> {Nat.is_lt(Nat.mul(4096n, 1n+16384n), 1n+Arr.AR.P2(1n+29n)) == True{} : Bool}:
   +a1 = I.ltL(Arr.AR.P2(14n), 16384n, Arr.AR.P2(15n), True{}, Pk.eq.true(Arr.AR.P2(14n), 16384n, {==}), Arr.AR.p2.lt(14n, 15n, {==}))
   +a2 = ltS(16384n, Arr.C4.Nat.up(15n, 1n), I.ltR(16384n, Arr.AR.P2(15n), Arr.C4.Nat.up(15n, 1n), True{}, p2u(15n), a1))
-  +a3 = Bn.MR(4096n, 1n+16384n, Arr.C4.Nat.up(15n, 1n), a2)
+  +a3 = Nt.MR(4096n, 1n+16384n, Arr.C4.Nat.up(15n, 1n), a2)
   +e = Equal.trans(Nat, Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), Arr.C4.Nat.up(15n, 4096n), Arr.AR.P2(27n), mup(15n, 4096n),
     Equal.trans(Nat, Arr.C4.Nat.up(15n, 4096n), Arr.C4.Nat.up(15n, Arr.C4.Nat.up(12n, 1n)), Arr.AR.P2(27n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(15n, z), 4096n, Arr.C4.Nat.up(12n, 1n), Pk.eq.true(4096n, Arr.C4.Nat.up(12n, 1n), {==})),
-      Equal.trans(Nat, Arr.C4.Nat.up(15n, Arr.C4.Nat.up(12n, 1n)), Arr.C4.Nat.up(Nat.add(15n, 12n), 1n), Arr.AR.P2(27n), Bn.upa(15n, 12n, 1n),
+      Equal.trans(Nat, Arr.C4.Nat.up(15n, Arr.C4.Nat.up(12n, 1n)), Arr.C4.Nat.up(Nat.add(15n, 12n), 1n), Arr.AR.P2(27n), Nt.upa(15n, 12n, 1n),
         Equal.trans(Nat, Arr.C4.Nat.up(Nat.add(15n, 12n), 1n), Arr.C4.Nat.up(27n, 1n), Arr.AR.P2(27n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), Nat.add(15n, 12n), 27n, {==}), Equal.sym(Nat, Arr.AR.P2(27n), Arr.C4.Nat.up(27n, 1n), p2u(27n))))))
   +a4 = I.ltR(Nat.mul(4096n, 1n+16384n), 1n+Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), 1n+Arr.AR.P2(27n), True{}, Equal.cong(Nat, Nat, z => 1n+z, Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), Arr.AR.P2(27n), e), a3)
-  +a5 = C2.lt.le(Arr.AR.P2(27n), Arr.AR.P2(1n+29n), Arr.AR.p2.lt(27n, 1n+29n, {==}))
+  +a5 = Nt.lt.le1(Arr.AR.P2(27n), Arr.AR.P2(1n+29n), Arr.AR.p2.lt(27n, 1n+29n, {==}))
   Nt.le.trans(Nat.mul(4096n, 1n+16384n), Arr.AR.P2(27n), Arr.AR.P2(1n+29n), a4, a5)
 
 # 4 2^30 = 2^32
@@ -256,7 +254,7 @@ def E32() -> {Nat.double(Nat.double(Arr.AR.P2(1n+29n))) == Arr.C4.Nat.up(32n, 1n
   +Yu = Arr.C4.Nat.up(1n+29n, 1n)
   +e1 = Equal.cong(Nat, Nat, z => Nat.double(Nat.double(z)), Y, Yu, p2u(1n+29n))
   +e2 = Equal.sym(Nat, Arr.C4.Nat.up(2n, Yu), Nat.double(Nat.double(Yu)), up2(Yu))
-  +e3 = Bn.upa(2n, 1n+29n, 1n)
+  +e3 = Nt.upa(2n, 1n+29n, 1n)
   +e4 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), Nat.add(2n, 1n+29n), 32n, {==})
   Equal.trans(Nat, Nat.double(Nat.double(Y)), Nat.double(Nat.double(Yu)), Arr.C4.Nat.up(32n, 1n), e1,
     Equal.trans(Nat, Nat.double(Nat.double(Yu)), Arr.C4.Nat.up(2n, Yu), Arr.C4.Nat.up(32n, 1n), e2,
@@ -275,13 +273,13 @@ def FU2(+Y: Nat, +NL: Nat, +PT: Nat, +h1: {Nat.is_lt(NL, 1n+Y) == True{} : Bool}
   +S = Nat.add(NL, 1n+PT)
   +X = Nat.double(Y)
   +b1 = Nt.add.le(NL, 1n+PT, Y, 1n+Y, h1, ltS(PT, 1n+Y, h2))
-  +e1 = Equal.trans(Nat, Nat.add(Y, 1n+Y), 1n+Nat.add(Y, Y), 1n+X, Arr.C4.Nat.add_succ(Y, Y), Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Y, Y), X, Equal.sym(Nat, X, Nat.add(Y, Y), C2.dbl.add(Y))))
+  +e1 = Equal.trans(Nat, Nat.add(Y, 1n+Y), 1n+Nat.add(Y, Y), 1n+X, Arr.C4.Nat.add_succ(Y, Y), Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Y, Y), X, Equal.sym(Nat, X, Nat.add(Y, Y), Nt.dbl.add(Y))))
   +b2 = I.ltR(S, 1n+Nat.add(Y, 1n+Y), 2n+X, True{}, Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Y, 1n+Y), 1n+X, e1), b1)
   +b3 = ltS(1n+S, 3n+X, ltS(S, 2n+X, b2))
   +hx = d3(Y, hy)
   +b4 = Nt.add.le.l(4n, X, X, hx)
-  +b5 = Nt.le.rwb(Nat.add(4n, X), Nat.add(X, X), Nat.double(X), Equal.sym(Nat, Nat.double(X), Nat.add(X, X), C2.dbl.add(X)), b4)
-  Bn.LTLE(2n+S, 4n+X, Nat.double(X), b3, b5)
+  +b5 = Nt.le.rwb(Nat.add(4n, X), Nat.add(X, X), Nat.double(X), Equal.sym(Nat, Nat.double(X), Nat.add(X, X), Nt.dbl.add(X)), b4)
+  Nt.LTLE(2n+S, 4n+X, Nat.double(X), b3, b5)
 
 # a < F when 1 + a < 2^32 = 1 + F
 def FUS(+F: Nat, +a: Nat, +hU: {1n+F == Arr.C4.Nat.up(32n, 1n) : Nat}, +hf: {Nat.is_lt(1n+a, Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {Nat.is_lt(a, F) == True{} : Bool}:

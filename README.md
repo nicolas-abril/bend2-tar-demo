@@ -146,10 +146,13 @@ gralha-crc32 and gralha-gzip-frame are reached only through their laws
 (`proof/crcb.bend`, `gxk.bend`, `gzb.bend`); gzip-frame's `member` gives
 the gzip stream tar cz writes (`gzl6.bend`), and `gzip`, `verified_at`,
 `rejected` and `size` the reading side (`tgz.bend`, `gx.bend`,
-`xb.bend`). gralha-ustar and gralha-deflate are still reached through
-their proofs: ustar's `proof/tar1..5`, `px`, `hx` (the archive read
-back), deflate's stream and decoder lemmas (`stl*`, `chunks*`, `concat`,
-`bign`, ...), plus gralha-proof-kit (a lemma library by design).
+`xb.bend`). gralha-deflate is reached only through its laws too:
+`compress_depth` (compress reads only the packed bytes, at any depth with
+room: `gzm.bend`), `compress_parts` (a batch of at most 60 chunks gives
+fewer than 64 parts: `pg5.bend`) and `stream_cons` (the stream's bytes,
+batch by batch: `gzl4.bend`). gralha-ustar is still reached through its
+proofs: `proof/tar1..5`, `px`, `hx` (the archive read back). Generic
+Nat/list lemmas come from gralha-proof-kit (a lemma library by design).
 `proof/tgz.bend` also proves the model's tgz round trip from
 gralha-gzip-frame's law `gzip`.
 

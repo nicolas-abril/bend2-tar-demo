@@ -10,8 +10,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/stl4.bend as B4
-import ../../bend2-libs/deflate/proof/stl6.bend as B6
 import ../../bend2-libs/ustar/proof/tar5.bend as T5
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
@@ -97,7 +95,7 @@ def GXZ(+xv: Bool, +W: List<&2, Tar.Wf>, +Z: List<&2, U32>, +A: List<&2, U32>,
             Equal.trans(L, X6, X7, W, e6, XM.WM(W)))))))
 
 # the batches bs through a Data copy c (stl4's DUP)
-def GXC(+xv: Bool, +W: List<&2, Tar.Wf>, +level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {B4.up(c) == bs : List<&1, List<&2, U32>>}>,
+def GXC(+xv: Bool, +W: List<&2, Tar.Wf>, +level: U32, +crc: U32, -bs: List<&1, List<&2, U32>>, r: Sigma<&2, &2, List<&2, List<&2, U32>>, c => {Lk.up(c) == bs : List<&1, List<&2, U32>>}>,
     +hc: {crc == Crc32.list(0, T.xarchive(Wo.members(W))) : U32},
     +same: {R.all_bytes(bs) == T.xarchive(Wo.members(W)) : List<&2, U32>},
     +ok: {R.batches_ok(bs) == True{} : Bool},
@@ -111,22 +109,22 @@ def GXC(+xv: Bool, +W: List<&2, Tar.Wf>, +level: U32, +crc: U32, -bs: List<&1, L
       -L = List<&2, Tar.Wf>
       -BL = List<&1, List<&2, U32>>
       +XS = T.xarchive(Wo.members(W))
-      +hA = Equal.trans(List<&2, U32>, R.all_bytes(B4.up(c)), R.all_bytes(bs), XS, Equal.cong(BL, List<&2, U32>, l => R.all_bytes(l), B4.up(c), bs, ec), same)
-      +okc = B6.OKc(bs, c, ec, ok)
-      +bigA = Equal.trans(Bool, BL.large(R.all_bytes(B4.up(c))), BL.large(XS), True{}, Equal.cong(List<&2, U32>, Bool, l => BL.large(l), R.all_bytes(B4.up(c)), XS, hA), big)
-      +hc2 = Equal.trans(U32, crc, Crc32.list(0, XS), Crc32.list(0, R.all_bytes(B4.up(c))), hc, Equal.cong(List<&2, U32>, U32, x => Crc32.list(0, x), XS, R.all_bytes(B4.up(c)), Equal.sym(List<&2, U32>, R.all_bytes(B4.up(c)), XS, hA)))
-      +Zc = GR.gz_stream(level, Crc32.list(0, R.all_bytes(B4.up(c))), B4.up(c), BL.len(R.all_bytes(B4.up(c))))
-      +hB = GzL.size(level, Crc32.list(0, R.all_bytes(B4.up(c))), B4.up(c), okc, bigA)
-      +hV = Equal.trans(Gz.Gv, Gz.decode_verified(Arr.AR.toArr(Pk.packr(Words.depth_for(((Tar.llen(Zc, 0) >> 2n) + 4 : U32)), Lk.rev_onto(Zc, []))), Tar.llen(Zc, 0)), Gz.decode_verified(Arr.AR.toArr(Pk.packr(Words.depth_for(((Tar.llen(Zc, 0) >> 2n) + 4 : U32)), Lk.rev_onto(Zc, []))), BL.len(Zc)), Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(B4.up(c))) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(B4.up(c)), []))), BL.len(R.all_bytes(B4.up(c)))},
+      +hA = Equal.trans(List<&2, U32>, R.all_bytes(Lk.up(c)), R.all_bytes(bs), XS, Equal.cong(BL, List<&2, U32>, l => R.all_bytes(l), Lk.up(c), bs, ec), same)
+      +okc = Equal.trans(Bool, R.batches_ok(Lk.up(c)), R.batches_ok(bs), True{}, Equal.cong(List<&1, List<&2, U32>>, Bool, l => R.batches_ok(l), Lk.up(c), bs, ec), ok)
+      +bigA = Equal.trans(Bool, BL.large(R.all_bytes(Lk.up(c))), BL.large(XS), True{}, Equal.cong(List<&2, U32>, Bool, l => BL.large(l), R.all_bytes(Lk.up(c)), XS, hA), big)
+      +hc2 = Equal.trans(U32, crc, Crc32.list(0, XS), Crc32.list(0, R.all_bytes(Lk.up(c))), hc, Equal.cong(List<&2, U32>, U32, x => Crc32.list(0, x), XS, R.all_bytes(Lk.up(c)), Equal.sym(List<&2, U32>, R.all_bytes(Lk.up(c)), XS, hA)))
+      +Zc = GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c))))
+      +hB = GzL.size(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), okc, bigA)
+      +hV = Equal.trans(Gz.Gv, Gz.decode_verified(Arr.AR.toArr(Pk.packr(Words.depth_for(((Tar.llen(Zc, 0) >> 2n) + 4 : U32)), Lk.rev_onto(Zc, []))), Tar.llen(Zc, 0)), Gz.decode_verified(Arr.AR.toArr(Pk.packr(Words.depth_for(((Tar.llen(Zc, 0) >> 2n) + 4 : U32)), Lk.rev_onto(Zc, []))), BL.len(Zc)), Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(R.all_bytes(Lk.up(c))) >> 2n) + 3 : U32)), Lk.rev_onto(R.all_bytes(Lk.up(c)), []))), BL.len(R.all_bytes(Lk.up(c)))},
         Equal.cong(U32, Gz.Gv, k => Gz.decode_verified(Arr.AR.toArr(Pk.packr(Words.depth_for(((Tar.llen(Zc, 0) >> 2n) + 4 : U32)), Lk.rev_onto(Zc, []))), k), Tar.llen(Zc, 0), BL.len(Zc), Equal.sym(U32, BL.len(Zc), Tar.llen(Zc, 0), TD.ll.bl(Zc))),
-        GzL.verified_at(level, B4.up(c), okc, bigA, Words.depth_for(((Tar.llen(Zc, 0) >> 2n) + 4 : U32)), TD.D4.e2(Zc, 29n, {==}, hB), TD.D4.m(Zc, 29n, {==}, hB)))
-      +g = GXZ(xv, W, Zc, R.all_bytes(B4.up(c)), hB, hV, hA, mok, big, sn, nl, Arr.C4.Nat.up(32n, 1n), {==})
-      +e0 = Equal.cong(U32, L, k => RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, k, bs, BL.len(XS))), crc, Crc32.list(0, R.all_bytes(B4.up(c))), hc2)
-      +e1 = Equal.cong(BL, L, l => RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(B4.up(c))), l, BL.len(XS))), bs, B4.up(c), Equal.sym(BL, B4.up(c), bs, ec))
-      +e2 = Equal.cong(List<&2, U32>, L, l => RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(B4.up(c))), B4.up(c), BL.len(l))), XS, R.all_bytes(B4.up(c)), Equal.sym(List<&2, U32>, R.all_bytes(B4.up(c)), XS, hA))
-      Equal.trans(L, RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, crc, bs, BL.len(XS))), RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(B4.up(c))), bs, BL.len(XS))), W, e0,
-        Equal.trans(L, RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(B4.up(c))), bs, BL.len(XS))), RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(B4.up(c))), B4.up(c), BL.len(XS))), W, e1,
-          Equal.trans(L, RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(B4.up(c))), B4.up(c), BL.len(XS))), RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(B4.up(c))), B4.up(c), BL.len(R.all_bytes(B4.up(c))))), W, e2, g)))
+        GzL.verified_at(level, Lk.up(c), okc, bigA, Words.depth_for(((Tar.llen(Zc, 0) >> 2n) + 4 : U32)), TD.D4.e2(Zc, 29n, {==}, hB), TD.D4.m(Zc, 29n, {==}, hB)))
+      +g = GXZ(xv, W, Zc, R.all_bytes(Lk.up(c)), hB, hV, hA, mok, big, sn, nl, Arr.C4.Nat.up(32n, 1n), {==})
+      +e0 = Equal.cong(U32, L, k => RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, k, bs, BL.len(XS))), crc, Crc32.list(0, R.all_bytes(Lk.up(c))), hc2)
+      +e1 = Equal.cong(BL, L, l => RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), l, BL.len(XS))), bs, Lk.up(c), Equal.sym(BL, Lk.up(c), bs, ec))
+      +e2 = Equal.cong(List<&2, U32>, L, l => RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(l))), XS, R.all_bytes(Lk.up(c)), Equal.sym(List<&2, U32>, R.all_bytes(Lk.up(c)), XS, hA))
+      Equal.trans(L, RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, crc, bs, BL.len(XS))), RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), bs, BL.len(XS))), W, e0,
+        Equal.trans(L, RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), bs, BL.len(XS))), RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(XS))), W, e1,
+          Equal.trans(L, RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(XS))), RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, Crc32.list(0, R.all_bytes(Lk.up(c))), Lk.up(c), BL.len(R.all_bytes(Lk.up(c))))), W, e2, g)))
 
 # Exported: tar x -z of tar's gzip stream gives the world back. For any
 # level and crc and batches bs whose bytes are the world's archive
@@ -141,4 +139,4 @@ def GXW(+xv: Bool, +W: List<&2, Tar.Wf>, +level: U32, +crc: U32, bs: List<&1, Li
     +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool},
     +nl: {Wo.nl_ok(Wo.members(W)) == True{} : Bool})
   -> {RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, crc, bs, BL.len(T.xarchive(Wo.members(W))))) == W : List<&2, Tar.Wf>}:
-  GXC(xv, W, level, crc, bs, B4.DUP(bs), hc, same, ok, mok, big, sn, nl)
+  GXC(xv, W, level, crc, bs, Lk.DUP(bs), hc, same, ok, mok, big, sn, nl)

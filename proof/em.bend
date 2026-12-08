@@ -7,7 +7,6 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/deflate/proof/concat.bend as Cn
 import ../../bend2-libs/gzip-frame/gzip.bend as Gz
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
@@ -175,7 +174,7 @@ def PSA(xs: List<&1, Words.Sink>, ys: List<&1, Words.Sink>, +out: List<&2, U32>)
     case Con{p, t}:
       PSA(t, ys, Lk.rev_onto(BL.sink_onto(p, []), out))
 
-def ro.app(+xs: List<&2, U32>, +ys: List<&2, U32>, +out: List<&2, U32>) -> {Lk.rev_onto(Cn.lapp(xs, ys), out) == Lk.rev_onto(ys, Lk.rev_onto(xs, out)) : List<&2, U32>}:
+def ro.app(+xs: List<&2, U32>, +ys: List<&2, U32>, +out: List<&2, U32>) -> {Lk.rev_onto(Lk.lapp(xs, ys), out) == Lk.rev_onto(ys, Lk.rev_onto(xs, out)) : List<&2, U32>}:
   match xs:
     case Nil{}:
       {==}
@@ -189,40 +188,40 @@ def rv(xs: List<&2, U32>, +a: List<&2, U32>) -> {List.reverse.go(&2, U32, Lk.rev
     case Con{+h, +t}:
       rv(t, Con{h, a})
 
-def BR.d(d: PL, +out: List<&2, U32>) -> {pso(up(d), out) == Lk.rev_onto(Cn.catb(up(d), []), out) : List<&2, U32>}:
+def BR.d(d: PL, +out: List<&2, U32>) -> {pso(up(d), out) == Lk.rev_onto(Lk.catb(up(d), []), out) : List<&2, U32>}:
   match d:
     case PNil{}:
       {==}
     case PCon{+x, +cap, +pos, +r}:
       -L = List<&2, U32>
       +SO = BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, [])
-      +C = Cn.catb(up(r), [])
+      +C = Lk.catb(up(r), [])
       +NO = Lk.rev_onto(SO, out)
       +e1 = BR.d(r, NO)
-      +e2 = Equal.sym(L, Lk.rev_onto(Cn.lapp(SO, C), out), Lk.rev_onto(C, NO), ro.app(SO, C, out))
-      +e3 = Equal.cong(L, L, z => Lk.rev_onto(z, out), Cn.lapp(SO, C), BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C),
-        Equal.sym(L, BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C), Cn.lapp(SO, C), Cn.so.split2(Words.Sink{Arr.AR.toArr(x), cap, pos}, [], C)))
+      +e2 = Equal.sym(L, Lk.rev_onto(Lk.lapp(SO, C), out), Lk.rev_onto(C, NO), ro.app(SO, C, out))
+      +e3 = Equal.cong(L, L, z => Lk.rev_onto(z, out), Lk.lapp(SO, C), BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C),
+        Equal.sym(L, BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C), Lk.lapp(SO, C), Lk.so.split2(Words.Sink{Arr.AR.toArr(x), cap, pos}, [], C)))
       +X0 = pso(up(r), NO)
       +X1 = Lk.rev_onto(C, NO)
-      +X2 = Lk.rev_onto(Cn.lapp(SO, C), out)
+      +X2 = Lk.rev_onto(Lk.lapp(SO, C), out)
       +X3 = Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C), out)
       Equal.trans(L, X0, X1, X3, e1, Equal.trans(L, X1, X2, X3, e2, e3))
 
 def SB.d(+d: PL) -> {List.reverse(&2, U32, pso(up(d), [])) == BL.sinks_bytes(up(d)) : List<&2, U32>}:
   -L = List<&2, U32>
-  +C = Cn.catb(up(d), [])
+  +C = Lk.catb(up(d), [])
   +e1 = Equal.cong(L, L, z => List.reverse(&2, U32, z), pso(up(d), []), Lk.rev_onto(C, []), BR.d(d, []))
   +e2 = rv(C, [])
-  +e3 = Equal.sym(L, BL.sinks_bytes(up(d)), C, Cn.sb.cat(up(d)))
+  +e3 = Equal.sym(L, BL.sinks_bytes(up(d)), C, Lk.sb.cat(up(d)))
   +X0 = List.reverse(&2, U32, pso(up(d), []))
   +X1 = List.reverse(&2, U32, Lk.rev_onto(C, []))
   +X3 = BL.sinks_bytes(up(d))
   Equal.trans(L, X0, X1, X3, e1, Equal.trans(L, X1, C, X3, e2, e3))
 
-def br.m(-l: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == l : List<&1, Words.Sink>}>, +out: List<&2, U32>) -> {pso(l, out) == Lk.rev_onto(Cn.catb(l, []), out) : List<&2, U32>}:
+def br.m(-l: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == l : List<&1, Words.Sink>}>, +out: List<&2, U32>) -> {pso(l, out) == Lk.rev_onto(Lk.catb(l, []), out) : List<&2, U32>}:
   match r:
     case (+d, +e):
-      %e : {pso(_, out) == Lk.rev_onto(Cn.catb(_, []), out) : List<&2, U32>}
+      %e : {pso(_, out) == Lk.rev_onto(Lk.catb(_, []), out) : List<&2, U32>}
       BR.d(d, out)
 
 def sb.m(-l: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == l : List<&1, Words.Sink>}>) -> {List.reverse(&2, U32, pso(l, [])) == BL.sinks_bytes(l) : List<&2, U32>}:
@@ -232,7 +231,7 @@ def sb.m(-l: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == l : List<
       SB.d(d)
 
 # pso is the parts' bytes (catb) reversed onto out
-def BR(l: List<&1, Words.Sink>, +out: List<&2, U32>) -> {pso(l, out) == Lk.rev_onto(Cn.catb(l, []), out) : List<&2, U32>}:
+def BR(l: List<&1, Words.Sink>, +out: List<&2, U32>) -> {pso(l, out) == Lk.rev_onto(Lk.catb(l, []), out) : List<&2, U32>}:
   br.m(l, MIRL(l), out)
 
 # from an empty output, the run's bytes are the model's

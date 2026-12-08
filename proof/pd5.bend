@@ -8,7 +8,6 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar
 import ./fm.bend as M
@@ -103,7 +102,7 @@ def PLI(n: Nat, b: Bool, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat, +hC
       +Md = Nat.mul(m, dl)
       +pg = B.P.prog(th, W, g, hg, dl, hd1, hd2, eb)
       +hm1 = Equal.trans(Bool, Nat.is_lt(G1, Md), Nat.is_lt(Nat.add(dl, G1), Nat.add(dl, Md)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(dl, G1), Nat.add(dl, Md)), Nat.is_lt(G1, Md), Arr.V.Lt.sh(dl, G1, Md)),
-        C2.lelt(Nat.add(dl, G1), G, Nat.add(dl, Md), pg, hm))
+        Nt.lelt(Nat.add(dl, G1), G, Nat.add(dl, Md), pg, hm))
       +ih = PLI(m, M.pf.done(PL.pr(g1, PC.pay(th), W)), g1, th, W, C, hC, dl, hd1, hd2, {==}, B.P.gok(th, W, g, hg), B.P.bg(th, W, g, hg, hbs), hm1)
       +R1 = Bool.and(v, Bool.and(dn, Nat.is_lt(t, 1n+Bm)))
       +R2 = Bool.and(dn, Nat.is_lt(t, 1n+Bm))
