@@ -142,8 +142,8 @@ condition is that the world's files are byte strings (`T.xmembers_ok`).
 
 gralha-crc32 and gralha-gzip-frame are reached only through their laws
 (their `LAWS.bend`, filled by their `PROOF.bend`): crc32's `fast`,
-`segment`, `append` and `keeps` give tar cz's CRC across its batches
-(`proof/crcb.bend`, `gxk.bend`, `gzb.bend`); gzip-frame's `member` gives
+`segment` and `append` give tar cz's CRC across its batches
+(`proof/crcb.bend`) and `keeps` the array it hands back (`gzb.bend`); gzip-frame's `member` gives
 the gzip stream tar cz writes (`gzl6.bend`), and `gzip`, `verified_at`,
 `rejected` and `size` the reading side (`tgz.bend`, `gx.bend`,
 `xb.bend`). gralha-deflate is reached only through its laws too:
@@ -154,8 +154,8 @@ batch by batch: `gzl4.bend`). gralha-ustar is reached only through its
 laws as well: `read_header`, `read_pax` and `read_end` (header_at_x and
 header_at read each member's header and the trailer back from the packed
 archive: `wkx.bend`, `wk1.bend`), `head_len`, `record_len`, `padding` and
-`padded` (a member's head and padding sizes: `wkx.bend`, `pd4.bend`,
-`lg.bend`), `head_bytes` (the head is bytes: `pd4.bend`), `head_magic`
+`padded` (a member's head and padding sizes: `wkx.bend`, `xm.bend`),
+`head_bytes` (the head is bytes: `pd4.bend`, `xm.bend`), `head_magic`
 (the archive does not start with gzip's magic: `xm.bend`), and `archive`
 and `archive_bytes` (the model's tgz round trip: `tgz.bend`). No proof
 here imports a library's `proof/` files. Generic Nat/list lemmas come from
@@ -173,7 +173,7 @@ Check:
 On BendHub the tool is `gralha-tar-tool`, published from `PACKAGE.bend` (the
 proofs plus the IO driver `tar.bend`) by bend2-libs'
 `tools/publish-proved.sh`, which rewrites the `../bend2-libs/<dir>/`
-imports into the gralha packages; `import gralha-tar-tool@0.1.0.0/core.bend as
+imports into the gralha packages; `import gralha-tar-tool@0.2.0.0/core.bend as
 Tar` gives the pure core. Its proofs need a Bend whose Base has
 `Nat.mod.go` (bendlang/bend#2173, 2026-11-18; `bend update`).
 
