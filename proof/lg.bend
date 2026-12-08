@@ -10,13 +10,11 @@ import ../../bend2-libs/deflate/proof/lz77.bend as Lz
 import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/proof/tar5.bend as T5
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./gl.bend as GL
-import ./gzd3.bend as G3
 import ./ck.bend as CK
 import ./sf.bend as Sf
 import ../../bend2-libs/ustar/proof/hx.bend as HX
@@ -253,7 +251,7 @@ def ARS(+n: String, +b: List<&2, U32>, +t: List<&2, Tar.Wf>, +hc: {T.nchars_ok(n
   +hu = UNb(b, Tar.under(b, 0), {==}, hs)
   +hl = Equal.trans(Bool, BL.large_go(b, 0), Tar.under(b, 0), True{}, Equal.sym(Bool, Tar.under(b, 0), BL.large_go(b, 0), UL(b, 0)), hu)
   +es = Equal.trans(U32, Tar.fsize(b), Tar.llen(b, 0), BL.len(b), Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(b, 0), 4294967295), Tar.under(b, 0), True{}, hu), GL.ll.len(b, 0))
-  +SL = Equal.trans(Nat, S, U32.to_nat(BL.len(b)), L, Equal.cong(U32, Nat, z => U32.to_nat(z), Tar.fsize(b), BL.len(b), es), G3.OUT.n(b, hl))
+  +SL = Equal.trans(Nat, S, U32.to_nat(BL.len(b)), L, Equal.cong(U32, Nat, z => U32.to_nat(z), Tar.fsize(b), BL.len(b), es), Lk.OUT.n(b, hl))
   +hp = T2.d512.lt((512 - s % 512 : U32))
   +k1 = KE1(E, Pd, hE, hp)
   # the member's cost, then the sum

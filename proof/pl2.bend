@@ -6,7 +6,6 @@ import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/proof/tar3.bend as T3
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar

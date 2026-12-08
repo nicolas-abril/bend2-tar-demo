@@ -106,14 +106,14 @@ def KEY(+G0: U32, +G1: U32, +c0: U32, +c1: U32, +h0: {U32.and(G0, 255) == c0 : U
   key.b(b, G0, G1, c0, c1, h0, h1, hm, {==})
 
 # byte P of the packed list, read through BV
-def BYT(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +X: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(X, [])), Lk.Bd(d)) == True{} : Bool}, +j: U32, +P: Nat, +hj: {U32.to_nat(j) == P : Nat}, +hp: {Nat.is_lt(P, Lk.Bd(d)) == True{} : Bool}) -> {S1.BV(Pk.packr(d, Lk.rev_onto(X, [])), j) == T3.at(X, P) : U32}:
+def BYT(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +X: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(X, [])), Lk.Bd(d)) == True{} : Bool}, +j: U32, +P: Nat, +hj: {U32.to_nat(j) == P : Nat}, +hp: {Nat.is_lt(P, Lk.Bd(d)) == True{} : Bool}) -> {S1.BV(Pk.packr(d, Lk.rev_onto(X, [])), j) == Lk.at(X, P) : U32}:
   +rs = Lk.rev_onto(X, [])
   +t = Pk.packr(d, rs)
   +e = Equal.trans(Array<U32> & U32, (Arr.AR.toArr(t), S1.BV(t, j)), Words.byte_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), Pk.Sp(rs, P)), Equal.sym(Array<U32> & U32, Words.byte_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), S1.BV(t, j)), S1.BA(t, j)), T4.RDB(d, hd, rs, hl, j, P, hj, hp))
-  Equal.trans(U32, S1.BV(t, j), Pk.Sp(rs, P), T3.at(X, P), Equal.cong(Array<U32> & U32, U32, snd, (Arr.AR.toArr(t), S1.BV(t, j)), (Arr.AR.toArr(t), Pk.Sp(rs, P)), e), T3.SPX([], X, P))
+  Equal.trans(U32, S1.BV(t, j), Pk.Sp(rs, P), Lk.at(X, P), Equal.cong(Array<U32> & U32, U32, snd, (Arr.AR.toArr(t), S1.BV(t, j)), (Arr.AR.toArr(t), Pk.Sp(rs, P)), e), T3.SPX([], X, P))
 
 # no gzip magic at the head of the packed archive
-def ISG(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +X: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(X, [])), Lk.Bd(d)) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(X, 0n), 31), U32.is_eq(T3.at(X, 1n), 139)) == False{} : Bool}) -> {Gz.is_gzip(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(X, [])))) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(X, []))), False{}) : Array<U32> & Bool}:
+def ISG(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +X: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(X, [])), Lk.Bd(d)) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(Lk.at(X, 0n), 31), U32.is_eq(Lk.at(X, 1n), 139)) == False{} : Bool}) -> {Gz.is_gzip(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(X, [])))) == (Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(X, []))), False{}) : Array<U32> & Bool}:
   +rs = Lk.rev_onto(X, [])
   +t = Pk.packr(d, rs)
   +G0 = Arr.D.bt.get(t, 0)
@@ -121,7 +121,7 @@ def ISG(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +X: List<&2, U32>, +
   +p0 = Arr.AR.p2.pos(d)
   +h0 = BYT(d, hd, X, hl, 0, 0n, {==}, bd0(Arr.AR.P2(d), p0))
   +h1 = BYT(d, hd, X, hl, 1, 1n, {==}, bd1(Arr.AR.P2(d), p0))
-  +k = KEY(G0, G1, T3.at(X, 0n), T3.at(X, 1n), h0, h1, hm)
+  +k = KEY(G0, G1, Lk.at(X, 0n), Lk.at(X, 1n), h0, h1, hm)
   +e1 = Equal.cong(Array<U32> & U32, Array<U32> & Bool, r => Gz.gz_magic(Words.w4_lo(r, 0, 0)), Array.get(U32, Arr.AR.toArr(t), 0), (Arr.AR.toArr(t), G0), S1.GG(t, 0))
   +e2 = Equal.cong(Array<U32> & U32, Array<U32> & Bool, r => Gz.gz_magic(Words.w4_hi(r, G0, 0)), Array.get(U32, Arr.AR.toArr(t), 1), (Arr.AR.toArr(t), G1), S1.GG(t, 1))
   +e3 = Equal.cong(Bool, Array<U32> & Bool, b => (Arr.AR.toArr(t), b), U32.is_eq(U32.and(U32.or(G0, U32.shln(U32.shln(G1, 24n), 8n)), 65535), 35615), False{}, k)
@@ -281,7 +281,7 @@ def RXN(+xv: Bool, F: Nat, +xs: List<&2, U32>, +n: U32) -> List<&2, Tar.Wf>:
 
 # tar x of tar c's archive gives the members back, for a fuel F = 2^32,
 # an archive N bytes long with N + 20 <= Bd(K), and no gzip magic in front
-def XPG(+xv: Bool, +c: List<&2, T5.Md>, +F: Nat, +K: Nat, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(T.xarchive(T5.mup(c))), 20n), 1n+Lk.Bd(K)) == True{} : Bool}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.xarchive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.xarchive(T5.mup(c)), 1n), 139)) == False{} : Bool}, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {RXF(xv, F, T.xarchive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+def XPG(+xv: Bool, +c: List<&2, T5.Md>, +F: Nat, +K: Nat, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(T.xarchive(T5.mup(c))), 20n), 1n+Lk.Bd(K)) == True{} : Bool}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(Lk.at(T.xarchive(T5.mup(c)), 0n), 31), U32.is_eq(Lk.at(T.xarchive(T5.mup(c)), 1n), 139)) == False{} : Bool}, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {RXF(xv, F, T.xarchive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
   +xs = T.xarchive(T5.mup(c))
   +n = BL.len(xs)
   +N = Pk.lenn(Lk.rev_onto(xs, []))
@@ -305,14 +305,14 @@ def XPG(+xv: Bool, +c: List<&2, T5.Md>, +F: Nat, +K: Nat, +hK2: {Nat.is_lt(2n+K,
       Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(Gz.is_gzip(Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, [])))), n, False{}, True{}, xv), [])), Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek((Arr.AR.toArr(Pk.packr(D, Lk.rev_onto(xs, []))), False{}), n, False{}, True{}, xv), [])), W1.wfs(T5.mup(c)), e2, w)))
 
 # the same for a large archive (K the bound's depth), any F = 2^32 - 1
-def XPD(+xv: Bool, +c: List<&2, T5.Md>, +K: Nat, +hK1: {Nat.is_lt(1n+K, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+K) : U32}, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+K)) == True{} : Bool}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +big: {BL.large(T.xarchive(T5.mup(c))) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.xarchive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.xarchive(T5.mup(c)), 1n), 139)) == False{} : Bool}, +F: Nat, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {RXF(xv, F, T.xarchive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+def XPD(+xv: Bool, +c: List<&2, T5.Md>, +K: Nat, +hK1: {Nat.is_lt(1n+K, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+K) : U32}, +hK2: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+K)) == True{} : Bool}, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +big: {BL.large(T.xarchive(T5.mup(c))) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(Lk.at(T.xarchive(T5.mup(c)), 0n), 31), U32.is_eq(Lk.at(T.xarchive(T5.mup(c)), 1n), 139)) == False{} : Bool}, +F: Nat, +hU: {F == Arr.C4.Nat.up(32n, 1n) : Nat}) -> {RXF(xv, F, T.xarchive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
   +xs = T.xarchive(T5.mup(c))
   +hM0 = Lk.M1024(K, Pk.lenn(xs), Lk.large.bd(K, hK1, hq, hK2, xs, big), h1023)
   +hB = Nt.WKN(Pk.lenn(xs), 20n, 1024n, Lk.Bd(K), {==}, hM0)
   XPG(xv, c, F, K, hK2, hB, ok, sn, nl, hm, hU)
 
 # at run_extract's fuel, 2^32
-def XPK(+xv: Bool, +c: List<&2, T5.Md>, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +big: {BL.large(T.xarchive(T5.mup(c))) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(T3.at(T.xarchive(T5.mup(c)), 0n), 31), U32.is_eq(T3.at(T.xarchive(T5.mup(c)), 1n), 139)) == False{} : Bool}) -> {RXF(xv, Arr.C4.Nat.up(32n, 1n), T.xarchive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
+def XPK(+xv: Bool, +c: List<&2, T5.Md>, +ok: {T.xmembers_ok(T5.mup(c)) == True{} : Bool}, +sn: {W1.nm_ok(T5.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(T5.mup(c)) == True{} : Bool}, +big: {BL.large(T.xarchive(T5.mup(c))) == True{} : Bool}, +hm: {Bool.and(U32.is_eq(Lk.at(T.xarchive(T5.mup(c)), 0n), 31), U32.is_eq(Lk.at(T.xarchive(T5.mup(c)), 1n), 139)) == False{} : Bool}) -> {RXF(xv, Arr.C4.Nat.up(32n, 1n), T.xarchive(T5.mup(c))) == W1.wfs(T5.mup(c)) : List<&2, Tar.Wf>}:
   XPD(xv, c, 29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}), ok, sn, nl, big, hm, Arr.C4.Nat.up(32n, 1n), {==})
 
 # The gzip case: the walk from the decoded archive

@@ -5,7 +5,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/proof/tar3.bend as T3
 import ../../bend2-libs/ustar/proof/tar5.bend as T5
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
@@ -16,6 +15,7 @@ import ./pl.bend as PL
 import ../../bend2-libs/ustar/proof/hx.bend as HX
 import ./wkx.bend as WX
 import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 
 def md(ws: List<&2, Tar.Wf>) -> List<&2, T5.Md>:
   match ws:
@@ -53,7 +53,7 @@ def notT(x: Bool, h: {Bool.not(x) == True{} : Bool}) -> {x == False{} : Bool}:
       {==}
 
 def mg(+t: List<&2, U32>) -> Bool:
-  Bool.and(U32.is_eq(T3.at(t, 0n), 31), U32.is_eq(T3.at(t, 1n), 139))
+  Bool.and(U32.is_eq(Lk.at(t, 0n), 31), U32.is_eq(Lk.at(t, 1n), 139))
 
 # a member's name decides the archive's first two bytes
 def HMN(n: String, +b: List<&2, U32>, +R: List<&2, U32>, +hs: {T.str_ok(n, 0) == True{} : Bool}, +nm: {Wo.unmagic(n) == True{} : Bool}) -> {mg(T.app(T.member_bytes(n, b), R)) == False{} : Bool}:

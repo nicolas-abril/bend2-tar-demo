@@ -785,32 +785,22 @@ def walk_start(r: Array<U32> & U32, +extract: Bool, +verbose: Bool) -> Go:
   +nn = n
   walk_next(U32.to_nat((nn / 512 + 1 : U32)), Ustar.header_at_x(a, 0, nn), nn, extract, verbose)
 
-# gzip'd input is checked whole before the walk: the decoded bytes' CRC-32
-# and count (mod 2^32) against the trailer's CRC32 and ISIZE
-def walk_ok(cok: Bool, lok: Bool, a: Array<U32>, +m: U32, extract: Bool, verbose: Bool) -> Go:
-  match cok, lok:
-    case False{}, l:
-      die("tar: gzip CRC mismatch")
-    case True{}, False{}:
-      die("tar: gzip length mismatch")
-    case True{}, True{}:
+# gzip'd input is decoded whole and verified before the walk
+# (Gzip.decode_verified: the decoded bytes' CRC-32 and count, mod 2^32,
+# against the trailer's CRC32 and ISIZE)
+def walk_check(g: Gzip.Gv, extract: Bool, verbose: Bool) -> Go:
+  match g:
+    case Gzip.GzOk{a, m}:
       walk_start((a, m), extract, verbose)
-
-def walk_crc(r: Array<U32> & U32, +m: U32, +crc: U32, +isize: U32, extract: Bool, verbose: Bool) -> Go:
-  (a, c) = r
-  +cc = c
-  walk_ok(U32.is_eq(cc, crc), U32.is_eq(m, isize), a, m, extract, verbose)
-
-def walk_check(d: Gzip.Dc, extract: Bool, verbose: Bool) -> Go:
-  match d:
-    case Gzip.Dc{a, m, crc, isize}:
-      +mm = m
-      walk_crc(Crc32.fast(a, 0, mm, 0), mm, crc, isize, extract, verbose)
+    case Gzip.GzBadCrc{}:
+      die("tar: gzip CRC mismatch")
+    case Gzip.GzBadSize{}:
+      die("tar: gzip length mismatch")
 
 def walk_gz(z: Bool, a: Array<U32>, +n: U32, extract: Bool, verbose: Bool) -> Go:
   match z:
     case True{}:
-      walk_check(Gzip.decode_checked(a, n), extract, verbose)
+      walk_check(Gzip.decode_verified(a, n), extract, verbose)
     case False{}:
       walk_start((a, n), extract, verbose)
 
