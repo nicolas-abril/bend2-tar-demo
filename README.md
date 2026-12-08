@@ -153,11 +153,12 @@ Check:
     # on the cluster, from ../bend2-libs:
     BEND2=<stock bend2> bun tools/rchk.ts ../bend2-tar-demo/PROOF.bend
 
-On BendHub the tool is `gralha-tar`, published from `PACKAGE.bend` (the
+On BendHub the tool is `gralha-tar-tool`, published from `PACKAGE.bend` (the
 proofs plus the IO driver `tar.bend`) by bend2-libs'
 `tools/publish-proved.sh`, which rewrites the `../bend2-libs/<dir>/`
-imports into the gralha packages; `import gralha-tar@0.1.0.0/core.bend as
-Tar` gives the pure core.
+imports into the gralha packages; `import gralha-tar-tool@0.1.0.0/core.bend as
+Tar` gives the pure core. Its proofs need a Bend whose Base has
+`Nat.mod.go` (bendlang/bend#2173, 2026-11-18; `bend update`).
 
 Tests: `make smoke` (above), `make integrity` (corrupted archives make
 tar x and tar t exit 1), and `tests/compare.sh TAR_BINARY`, which archives a
