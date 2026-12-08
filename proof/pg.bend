@@ -7,7 +7,7 @@
 # a batch makes at most 16384 + 63 + 2 requests.
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./pc.bend as PC

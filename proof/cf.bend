@@ -3,12 +3,11 @@
 # batch with room to spare.
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/chunks.bend as Ch
-import ../../bend2-libs/deflate/proof/hft.bend as Hf
 import ../core.bend as Tar
 import ./pc.bend as PC
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The U32 facts, for a depth d and a payload p
 # ---------------------------------------------
@@ -81,7 +80,7 @@ def g6(+d: U32, +p: U32, +h: {ok(d, p) == True{} : Bool}) -> {f6(d, p) == True{}
 
 # th is a small literal k
 def TK(+th: U32, +k: U32, +e: {U32.to_nat(th) == U32.to_nat(k) : Nat}, +hk: {ok(PC.dep(k), PC.pay(k)) == True{} : Bool}) -> {ok(PC.dep(th), PC.pay(th)) == True{} : Bool}:
-  +ek = Hf.uinj(th, k, e)
+  +ek = Nt.uinj(th, k, e)
   Equal.trans(Bool, ok(PC.dep(th), PC.pay(th)), ok(PC.dep(k), PC.pay(k)), True{}, Equal.cong(U32, Bool, t => ok(PC.dep(t), PC.pay(t)), th, k, ek), hk)
 
 def LO(n: Nat, +th: U32, +e: {U32.to_nat(th) == n : Nat}, +h: {Nat.is_lt(n, 16n) == True{} : Bool}) -> {ok(PC.dep(th), PC.pay(th)) == True{} : Bool}:
@@ -185,8 +184,8 @@ def ADD24(+a: U32, +b: U32, +A: Nat, +B: Nat, +ea: {U32.to_nat(a) == A : Nat}, +
   +hA = Equal.trans(Bool, Nat.is_lt(A, Arr.AR.P2(24n)), Nat.is_lt(U32.to_nat(a), Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(24n)), A, U32.to_nat(a), Equal.sym(Nat, U32.to_nat(a), A, ea)), BLW(a, 24n, {==}, ha))
   +hB = Equal.trans(Bool, Nat.is_lt(B, Arr.AR.P2(24n)), Nat.is_lt(U32.to_nat(b), Arr.AR.P2(24n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.P2(24n)), B, U32.to_nat(b), Equal.sym(Nat, U32.to_nat(b), B, eb)), BLW(b, 24n, {==}, hb))
   +hA1 = Arr.BP.lt.trans(A, Arr.AR.P2(24n), 1n+Arr.AR.P2(24n), hA, lts(Arr.AR.P2(24n)))
-  +hs = Ch.addlt(A, B, Arr.AR.P2(24n), hA1, hB)
-  +hu = Arr.BP.lt.trans(Nat.add(A, B), Arr.AR.P2(1n+24n), Arr.C4.Nat.up(32n, 1n), Ch.dbl.p2(24n, Nat.add(A, B), hs), Ch.p2up(1n+24n, 32n, {==}))
+  +hs = Nt.addlt(A, B, Arr.AR.P2(24n), hA1, hB)
+  +hu = Arr.BP.lt.trans(Nat.add(A, B), Arr.AR.P2(1n+24n), Arr.C4.Nat.up(32n, 1n), Nt.dbl.p2(24n, Nat.add(A, B), hs), Nt.p2up(1n+24n, 32n, {==}))
   +eAB = Equal.trans(Nat, Nat.add(U32.to_nat(a), U32.to_nat(b)), Nat.add(A, U32.to_nat(b)), Nat.add(A, B), Equal.cong(Nat, Nat, z => Nat.add(z, U32.to_nat(b)), U32.to_nat(a), A, ea), Equal.cong(Nat, Nat, z => Nat.add(A, z), U32.to_nat(b), B, eb))
   +hab = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(b)), Arr.C4.Nat.up(32n, 1n)), Nat.is_lt(Nat.add(A, B), Arr.C4.Nat.up(32n, 1n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.C4.Nat.up(32n, 1n)), Nat.add(U32.to_nat(a), U32.to_nat(b)), Nat.add(A, B), eAB), hu)
   Equal.trans(Nat, U32.to_nat((a + b : U32)), Nat.add(U32.to_nat(a), U32.to_nat(b)), Nat.add(A, B), Arr.BP.U.add(a, b, hab), eAB)

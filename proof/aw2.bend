@@ -6,11 +6,10 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
-import ../../bend2-libs/deflate/proof/sink.bend as Sk
-import ../../bend2-libs/deflate/roundtrip.bend as R
-import ../../bend2-libs/ustar/tar.bend as T
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/byte-words/words.bend as Words
+import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # the capacity 2^D as tar computes it
 def shl1(+d: Nat) -> {U32.shln(1, d) == Arr.AR.A.pow(d) : U32}:
@@ -26,9 +25,9 @@ def cap.val(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}) -> {U32.to_nat(U
 # put_byte at p = n finds its room in 2^d words
 def room.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +p: U32, +n: Nat, +hp: {U32.to_nat(p) == n : Nat}, +hB: {Nat.is_lt(Nat.add(16n, n), Lk.Bd(d)) == True{} : Bool}) -> {U32.is_ge(U32.shln(1, d), (((p + 1 : U32) >> 2n) + 4 : U32)) == True{} : Bool}:
   +C = U32.shln(1, d)
-  +N = Sk.room.N((p + 1 : U32))
-  +fit = Sk.need1.fit(p, n, hp, d, h2, hB)
-  Equal.trans(Bool, U32.is_ge(C, N), Bool.not(Nat.is_lt(U32.to_nat(C), U32.to_nat(N))), True{}, Sk.uge(C, N),
+  +N = Nt.room.N((p + 1 : U32))
+  +fit = Lk.need1.fit(p, n, hp, d, h2, hB)
+  Equal.trans(Bool, U32.is_ge(C, N), Bool.not(Nat.is_lt(U32.to_nat(C), U32.to_nat(N))), True{}, Nt.uge(C, N),
     Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(C), U32.to_nat(N))), Bool.not(Nat.is_lt(Arr.AR.P2(d), U32.to_nat(N))), True{},
       Equal.cong(Nat, Bool, z => Bool.not(Nat.is_lt(z, U32.to_nat(N))), U32.to_nat(C), Arr.AR.P2(d), cap.val(d, hd)),
       Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_lt(Arr.AR.P2(d), U32.to_nat(N)), False{}, fit)))
@@ -76,15 +75,15 @@ def pb.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
       Equal.cong(U32, Words.Sink, z => Words.Sink{Arr.AR.toArr(Pk.M.put(d, t, L, z)), C, (p + 1 : U32)}, c, U32.and(c, 255), Equal.sym(U32, U32.and(c, 255), c, hc))))
 
 # B2: put_str writes s's chars after acc, the capacity unchanged
-def ps.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, s: String, +acc: List<&2, U32>, +p: U32, +hP: {U32.to_nat(p) == Pk.lenn(acc) : Nat}, +hs: {R.bytes(T.str_bytes(s)) == T.str_bytes(s) : List<&2, U32>}, +hb: {Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(T.str_bytes(s), acc))), Lk.Bd(d)) == True{} : Bool}) -> {Words.put_str(s, Words.Sink{Arr.AR.toArr(Pk.packr(d, acc)), U32.shln(1, d), p}) == Words.Sink{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(T.str_bytes(s), acc))), U32.shln(1, d), Lk.posn(T.str_bytes(s), p)} : Words.Sink}:
+def ps.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, s: String, +acc: List<&2, U32>, +p: U32, +hP: {U32.to_nat(p) == Pk.lenn(acc) : Nat}, +hs: {BL.bytes(BL.str_bytes(s)) == BL.str_bytes(s) : List<&2, U32>}, +hb: {Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(BL.str_bytes(s), acc))), Lk.Bd(d)) == True{} : Bool}) -> {Words.put_str(s, Words.Sink{Arr.AR.toArr(Pk.packr(d, acc)), U32.shln(1, d), p}) == Words.Sink{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(BL.str_bytes(s), acc))), U32.shln(1, d), Lk.posn(BL.str_bytes(s), p)} : Words.Sink}:
   match s:
     case SNil{}:
       {==}
     case SCon{Chr{+c}, +t}:
       +C = U32.shln(1, d)
-      +xs = T.str_bytes(t)
-      +hc = Equal.cong(List<&2, U32>, U32, l => hd0(l), Con{U32.and(c, 255), R.bytes(xs)}, Con{c, xs}, hs)
-      +ht = Equal.cong(List<&2, U32>, List<&2, U32>, l => tl0(l), Con{U32.and(c, 255), R.bytes(xs)}, Con{c, xs}, hs)
+      +xs = BL.str_bytes(t)
+      +hc = Equal.cong(List<&2, U32>, U32, l => hd0(l), Con{U32.and(c, 255), BL.bytes(xs)}, Con{c, xs}, hs)
+      +ht = Equal.cong(List<&2, U32>, List<&2, U32>, l => tl0(l), Con{U32.and(c, 255), BL.bytes(xs)}, Con{c, xs}, hs)
       +h16 = RB16(xs, Con{c, acc}, Lk.Bd(d), hb)
       +hB = Pk.lt.pred(Nat.add(16n, Pk.lenn(acc)), Lk.Bd(d), h16)
       +h1 = lt.addl(16n, 1n+Pk.lenn(acc), Lk.Bd(d), h16)

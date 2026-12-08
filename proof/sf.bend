@@ -7,14 +7,13 @@
 # one only when the cleaned name is safe (WP, NOK, CLg).
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../../bend2-libs/gzip-frame/gzip.bend as Gzip
-import ../../bend2-libs/crc32/crc32.bend as Crc32
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./fu.bend as Fu
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The invariant
 # -------------
@@ -302,7 +301,7 @@ def IND(+n: Nat, t: Tar.Xt, +h: {ok(t, n) == True{} : Bool}) -> {fin(Fu.xst(n, t
           CONT(p, Tar.xt_turn(Tar.step(st, ans), files), STEP(p, st, ans, files, h), x => hx => IND(p, x, hx))
 
 def UB(+u: U32) -> {Nat.is_lt(U32.to_nat(u), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
-  T2.u.val(u)
+  Nt.u.val(u)
 
 def UB1(+u: U32) -> {Nat.is_lt(U32.to_nat(u), 1n+Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
   Arr.V.Lt.succ(U32.to_nat(u), Arr.C4.Nat.up(32n, 1n), UB(u))
@@ -314,33 +313,21 @@ def WST(r: Array<U32> & U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1
     case (a, +n):
       WN(U32.to_nat((n / 512 + 1 : U32)), Ustar.header_at_x(a, 0, n), n, True{}, [], P, {==}, hP((n / 512 + 1 : U32)))
 
-# gzip'd input is checked whole before the walk: a mismatch dies, having
-# written nothing
-def WOK(cok: Bool, lok: Bool, a: Array<U32>, +m: U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_ok(cok, lok, a, m, True{}, False{}), []), P):
-  match cok:
-    case False{}:
+# gzip'd input is decoded and verified whole before the walk
+# (Gzip.decode_verified): a mismatch dies, having written nothing
+def CHK(g: Gzip.Gv, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_check(g, True{}, False{}), []), P):
+  match g:
+    case Gzip.GzOk{a, +m}:
+      WST((a, m), P, hP)
+    case Gzip.GzBadCrc{}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, [], True{}}}, ({==}, {==}))
-    case True{}:
-      match lok:
-        case False{}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, [], True{}}}, ({==}, {==}))
-        case True{}:
-          WST((a, m), P, hP)
-
-def CRC(r: Array<U32> & U32, +m: U32, +crc: U32, +isize: U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_crc(r, m, crc, isize, True{}, False{}), []), P):
-  match r:
-    case (a, +c):
-      WOK(U32.is_eq(c, crc), U32.is_eq(m, isize), a, m, P, hP)
-
-def CHK(d: Gzip.Dc, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_check(d, True{}, False{}), []), P):
-  match d:
-    case Gzip.Dc{a, +m, +crc, +isize}:
-      CRC(Crc32.fast(a, 0, m, 0), m, crc, isize, P, hP)
+    case Gzip.GzBadSize{}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, [], True{}}}, ({==}, {==}))
 
 def GZ(z: Bool, a: Array<U32>, +n: U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_gz(z, a, n, True{}, False{}), []), P):
   match z:
     case True{}:
-      CHK(Gzip.decode_checked(a, n), P, hP)
+      CHK(Gzip.decode_verified(a, n), P, hP)
     case False{}:
       WST((a, n), P, hP)
 

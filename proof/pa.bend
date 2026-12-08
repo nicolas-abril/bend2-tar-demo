@@ -1,27 +1,26 @@
 # A fill's steps do not look at what the batch already holds: run from any
 # acc, it is the run from [] with acc behind (PFA).
 import Base
-import ../../bend2-libs/deflate/proof/link.bend as Lk
-import ../../bend2-libs/ustar/proof/tar1.bend as T1
-import ../../bend2-libs/ustar/tar.bend as T
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../core.bend as Tar
 import ./fm.bend as M
 import ./pl2.bend as PL2
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 def pfx(r: M.PfR, +acc: List<&2, U32>) -> M.PfR:
   match r:
     case M.PfR{g, a, p, d, k}:
-      M.PfR{g, T.app(a, acc), p, d, k}
+      M.PfR{g, BL.app(a, acc), p, d, k}
 
 def PX(r: M.PfR, +acc: List<&2, U32>) -> {M.pk(pfx(r, acc)) == pfx(M.pk(r), acc) : M.PfR}:
   match r:
     case M.PfR{g, a, p, d, k}:
       {==}
 
-def PXX(r: M.PfR, +x: List<&2, U32>, +y: List<&2, U32>) -> {pfx(pfx(r, x), y) == pfx(r, T.app(x, y)) : M.PfR}:
+def PXX(r: M.PfR, +x: List<&2, U32>, +y: List<&2, U32>) -> {pfx(pfx(r, x), y) == pfx(r, BL.app(x, y)) : M.PfR}:
   match r:
     case M.PfR{+g, +a, +p, +d, +k}:
-      Equal.cong(List<&2, U32>, M.PfR, z => M.PfR{g, z, p, d, k}, T.app(T.app(a, x), y), T.app(a, T.app(x, y)), T1.app.assoc(a, x, y))
+      Equal.cong(List<&2, U32>, M.PfR, z => M.PfR{g, z, p, d, k}, BL.app(BL.app(a, x), y), BL.app(a, BL.app(x, y)), Lk.app.assoc(a, x, y))
 
 # a step that puts xs: from acc, as from [] with acc behind
 def SA(+xs: List<&2, U32>, +acc: List<&2, U32>, +A: M.PfR, +B: M.PfR, +C: M.PfR,
@@ -29,10 +28,10 @@ def SA(+xs: List<&2, U32>, +acc: List<&2, U32>, +A: M.PfR, +B: M.PfR, +C: M.PfR,
     +e2: {C == pfx(B, Lk.rev_onto(xs, [])) : M.PfR})
     -> {A == pfx(C, acc) : M.PfR}:
   Equal.trans(M.PfR, A, pfx(B, Lk.rev_onto(xs, acc)), pfx(C, acc), e1,
-    Equal.trans(M.PfR, pfx(B, Lk.rev_onto(xs, acc)), pfx(B, T.app(Lk.rev_onto(xs, []), acc)), pfx(C, acc),
-      Equal.cong(List<&2, U32>, M.PfR, z => pfx(B, z), Lk.rev_onto(xs, acc), T.app(Lk.rev_onto(xs, []), acc), PL2.ro.app2(xs, [], acc)),
-      Equal.trans(M.PfR, pfx(B, T.app(Lk.rev_onto(xs, []), acc)), pfx(pfx(B, Lk.rev_onto(xs, [])), acc), pfx(C, acc),
-        Equal.sym(M.PfR, pfx(pfx(B, Lk.rev_onto(xs, [])), acc), pfx(B, T.app(Lk.rev_onto(xs, []), acc)), PXX(B, Lk.rev_onto(xs, []), acc)),
+    Equal.trans(M.PfR, pfx(B, Lk.rev_onto(xs, acc)), pfx(B, BL.app(Lk.rev_onto(xs, []), acc)), pfx(C, acc),
+      Equal.cong(List<&2, U32>, M.PfR, z => pfx(B, z), Lk.rev_onto(xs, acc), BL.app(Lk.rev_onto(xs, []), acc), PL2.ro.app2(xs, [], acc)),
+      Equal.trans(M.PfR, pfx(B, BL.app(Lk.rev_onto(xs, []), acc)), pfx(pfx(B, Lk.rev_onto(xs, [])), acc), pfx(C, acc),
+        Equal.sym(M.PfR, pfx(pfx(B, Lk.rev_onto(xs, [])), acc), pfx(B, BL.app(Lk.rev_onto(xs, []), acc)), PXX(B, Lk.rev_onto(xs, []), acc)),
         Equal.cong(M.PfR, M.PfR, z => pfx(z, acc), pfx(B, Lk.rev_onto(xs, [])), C, Equal.sym(M.PfR, C, pfx(B, Lk.rev_onto(xs, [])), e2)))))
 
 # a head step, written or not
@@ -115,7 +114,7 @@ def PFA(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
       +nl = (ll - take : U32)
       +npos = (pos + take : U32)
       +mo = U32.is_le((npos + 512 : U32), lim)
-      +zs = T.zeros(U32.to_nat(take))
+      +zs = BL.zeros(U32.to_nat(take))
       SA(zs, acc, M.pf(p, mo, M.pnext(rest, nl, U32.is_eq(nl, 0)), Lk.rev_onto(zs, acc), npos, lim, W), M.pf(p, mo, M.pnext(rest, nl, U32.is_eq(nl, 0)), [], npos, lim, W), M.pf(p, mo, M.pnext(rest, nl, U32.is_eq(nl, 0)), Lk.rev_onto(zs, []), npos, lim, W),
         PFA(p, mo, M.pnext(rest, nl, U32.is_eq(nl, 0)), Lk.rev_onto(zs, acc), npos, lim, W),
         PFA(p, mo, M.pnext(rest, nl, U32.is_eq(nl, 0)), Lk.rev_onto(zs, []), npos, lim, W))
@@ -124,7 +123,7 @@ def PFA(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
       +nl = (ll - take : U32)
       +npos = (pos + take : U32)
       +mo = U32.is_lt(npos, lim)
-      +zs = T.zeros(U32.to_nat(take))
+      +zs = BL.zeros(U32.to_nat(take))
       SA(zs, acc, M.pf(p, mo, M.znext(nl, U32.is_eq(nl, 0)), Lk.rev_onto(zs, acc), npos, lim, W), M.pf(p, mo, M.znext(nl, U32.is_eq(nl, 0)), [], npos, lim, W), M.pf(p, mo, M.znext(nl, U32.is_eq(nl, 0)), Lk.rev_onto(zs, []), npos, lim, W),
         PFA(p, mo, M.znext(nl, U32.is_eq(nl, 0)), Lk.rev_onto(zs, acc), npos, lim, W),
         PFA(p, mo, M.znext(nl, U32.is_eq(nl, 0)), Lk.rev_onto(zs, []), npos, lim, W))

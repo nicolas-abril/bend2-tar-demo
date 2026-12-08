@@ -4,9 +4,8 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/roundtrip.bend as R
-import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar
 import ./cc.bend as CC
 import ./cc3.bend as C3

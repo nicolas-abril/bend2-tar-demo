@@ -140,12 +140,29 @@ condition is that the world's files are byte strings (`T.xmembers_ok`).
   `{Tar.cli_extract(Tar.cli_create(world, Wo.c_args(z, cv, k, f, Wo.names(world)), threads), Wo.x_args(z, xv, f)) == world : List<&2, Tar.Wf>}`
   (F a file of its own, not `-` or `/dev/stdout`; tar_real's conditions).
 
-The proofs reach the libraries through their proofs: gralha-ustar's
-`proof/tar1..5`, `px`, `hx` (the archive read back), gralha-deflate's
-stream and decoder lemmas (`stl*`, `bln3`, `gzc`, `chunks*`, `top*`, ...),
-gralha-gzip-frame's `gzl`, `gzt`, `gzh`, `gzk`, gralha-crc32's `crcf`
-and gralha-proof-kit. `proof/tgz.bend` also proves the model's tgz round
-trip from gralha-gzip-frame's law `gzip`.
+gralha-crc32 and gralha-gzip-frame are reached only through their laws
+(their `LAWS.bend`, filled by their `PROOF.bend`): crc32's `fast`,
+`segment` and `append` give tar cz's CRC across its batches
+(`proof/crcb.bend`) and `keeps` the array it hands back (`gzb.bend`); gzip-frame's `member` gives
+the gzip stream tar cz writes (`gzl6.bend`), and `gzip`, `verified_at`,
+`rejected` and `size` the reading side (`tgz.bend`, `gx.bend`,
+`xb.bend`). gralha-deflate is reached only through its laws too:
+`compress_depth` (compress reads only the packed bytes, at any depth with
+room: `gzm.bend`), `compress_parts` (a batch of at most 60 chunks gives
+fewer than 64 parts: `pg5.bend`) and `stream_cons` (the stream's bytes,
+batch by batch: `gzl4.bend`). gralha-ustar is reached only through its
+laws as well: `read_header`, `read_pax` and `read_end` (header_at_x and
+header_at read each member's header and the trailer back from the packed
+archive: `wkx.bend`, `wk1.bend`), `head_len`, `record_len`, `padding` and
+`padded` (a member's head and padding sizes: `wkx.bend`, `xm.bend`),
+`head_bytes` (the head is bytes: `pd4.bend`, `xm.bend`), `head_magic`
+(the archive does not start with gzip's magic: `xm.bend`), and `archive`
+and `archive_bytes` (the model's tgz round trip: `tgz.bend`). No proof
+here imports a library's `proof/` files. Generic Nat/list lemmas come from
+gralha-proof-kit (a lemma library by design); `proof/md.bend` is the
+members as Data, for the walk's inductions.
+`proof/tgz.bend` also proves the model's tgz round trip from
+gralha-gzip-frame's law `gzip`.
 
 Check:
 
@@ -156,7 +173,7 @@ Check:
 On BendHub the tool is `gralha-tar-tool`, published from `PACKAGE.bend` (the
 proofs plus the IO driver `tar.bend`) by bend2-libs'
 `tools/publish-proved.sh`, which rewrites the `../bend2-libs/<dir>/`
-imports into the gralha packages; `import gralha-tar-tool@0.1.0.0/core.bend as
+imports into the gralha packages; `import gralha-tar-tool@0.2.0.0/core.bend as
 Tar` gives the pure core. Its proofs need a Bend whose Base has
 `Nat.mod.go` (bendlang/bend#2173, 2026-11-18; `bend update`).
 

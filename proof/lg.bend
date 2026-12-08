@@ -1,27 +1,21 @@
 # Passing tar c's check bounds the archive: the members' total (TW, as
 # totW over the files) is the archive's length (T.xarchive, a member's
 # head entry_len bytes) less its two zero blocks (AR), so room(total)
-# gives R.large of the archive (LARGE).
+# gives BL.large of the archive (LARGE).
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/lz77.bend as Lz
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
-import ../../bend2-libs/ustar/proof/tar1.bend as T1
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/proof/tar5.bend as T5
 import ../../bend2-libs/ustar/tar.bend as T
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./gl.bend as GL
-import ./gzd3.bend as G3
 import ./ck.bend as CK
 import ./sf.bend as Sf
-import ../../bend2-libs/ustar/proof/hx.bend as HX
 import ./wkx.bend as WX
+import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # Nats
 # ----
@@ -86,17 +80,17 @@ def ALG(X: Nat, +E: Nat, +A: Nat, +B: Nat) -> {Nat.add(Nat.add(X, Nat.add(Nat.ad
 # 2^30 and below
 # -------------
 
-def ev30() -> {U32.to_nat(R.pow2(30n)) == Arr.AR.P2(30n) : Nat}:
-  Equal.trans(Nat, U32.to_nat(R.pow2(30n)), U32.to_nat(Arr.AR.A.pow(30n)), Arr.AR.P2(30n), Equal.cong(U32, Nat, w => U32.to_nat(w), R.pow2(30n), Arr.AR.A.pow(30n), Lk.pw.eq(30n)), Arr.AR.pow.val(30n, {==}))
+def ev30() -> {U32.to_nat(BL.pow2(30n)) == Arr.AR.P2(30n) : Nat}:
+  Equal.trans(Nat, U32.to_nat(BL.pow2(30n)), U32.to_nat(Arr.AR.A.pow(30n)), Arr.AR.P2(30n), Equal.cong(U32, Nat, w => U32.to_nat(w), BL.pow2(30n), Arr.AR.A.pow(30n), Lk.pw.eq(30n)), Arr.AR.pow.val(30n, {==}))
 
-def LTN(+x: U32, +h: {U32.is_lt(R.pow2(30n), x) == False{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(30n), U32.to_nat(x)) == False{} : Bool}:
-  +n2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(R.pow2(30n)), U32.to_nat(x)), U32.is_lt(R.pow2(30n), x), False{}, Lk.u.lt(R.pow2(30n), x), h)
-  Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(30n), U32.to_nat(x)), Nat.is_lt(U32.to_nat(R.pow2(30n)), U32.to_nat(x)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(x)), Arr.AR.P2(30n), U32.to_nat(R.pow2(30n)), Equal.sym(Nat, U32.to_nat(R.pow2(30n)), Arr.AR.P2(30n), ev30())), n2)
+def LTN(+x: U32, +h: {U32.is_lt(BL.pow2(30n), x) == False{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(30n), U32.to_nat(x)) == False{} : Bool}:
+  +n2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(BL.pow2(30n)), U32.to_nat(x)), U32.is_lt(BL.pow2(30n), x), False{}, Lk.u.lt(BL.pow2(30n), x), h)
+  Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(30n), U32.to_nat(x)), Nat.is_lt(U32.to_nat(BL.pow2(30n)), U32.to_nat(x)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(x)), Arr.AR.P2(30n), U32.to_nat(BL.pow2(30n)), Equal.sym(Nat, U32.to_nat(BL.pow2(30n)), Arr.AR.P2(30n), ev30())), n2)
 
-def LEN(+x: U32, +h: {U32.is_le(x, R.pow2(30n)) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(30n), U32.to_nat(x)) == False{} : Bool}:
-  +n1 = Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(R.pow2(30n)), U32.to_nat(x))), U32.is_le(x, R.pow2(30n)), True{}, Equal.sym(Bool, U32.is_le(x, R.pow2(30n)), Bool.not(Nat.is_lt(U32.to_nat(R.pow2(30n)), U32.to_nat(x))), Arr.BP.U.le(x, R.pow2(30n))), h)
-  +n2 = GL.nott(Nat.is_lt(U32.to_nat(R.pow2(30n)), U32.to_nat(x)), n1)
-  Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(30n), U32.to_nat(x)), Nat.is_lt(U32.to_nat(R.pow2(30n)), U32.to_nat(x)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(x)), Arr.AR.P2(30n), U32.to_nat(R.pow2(30n)), Equal.sym(Nat, U32.to_nat(R.pow2(30n)), Arr.AR.P2(30n), ev30())), n2)
+def LEN(+x: U32, +h: {U32.is_le(x, BL.pow2(30n)) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(30n), U32.to_nat(x)) == False{} : Bool}:
+  +n1 = Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(BL.pow2(30n)), U32.to_nat(x))), U32.is_le(x, BL.pow2(30n)), True{}, Equal.sym(Bool, U32.is_le(x, BL.pow2(30n)), Bool.not(Nat.is_lt(U32.to_nat(BL.pow2(30n)), U32.to_nat(x))), Arr.BP.U.le(x, BL.pow2(30n))), h)
+  +n2 = GL.nott(Nat.is_lt(U32.to_nat(BL.pow2(30n)), U32.to_nat(x)), n1)
+  Equal.trans(Bool, Nat.is_lt(Arr.AR.P2(30n), U32.to_nat(x)), Nat.is_lt(U32.to_nat(BL.pow2(30n)), U32.to_nat(x)), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, U32.to_nat(x)), Arr.AR.P2(30n), U32.to_nat(BL.pow2(30n)), Equal.sym(Nat, U32.to_nat(BL.pow2(30n)), Arr.AR.P2(30n), ev30())), n2)
 
 def P31() -> {Nat.is_lt(Arr.AR.P2(30n), Arr.AR.P2(31n)) == True{} : Bool}:
   Arr.AR.p2.lt(30n, 31n, {==})
@@ -107,7 +101,7 @@ def LT31(+N: Nat, +h: {Nat.is_lt(Arr.AR.P2(30n), N) == False{} : Bool}) -> {Nat.
 
 # below 2^k plus at most 2^k: below 2^K = 2^(k+1)
 def UPSg(+k: Nat, +K: Nat, +A: Nat, +B: Nat, +hA: {Nat.is_lt(A, Arr.AR.P2(k)) == True{} : Bool}, +hB: {Nat.is_lt(B, 1n+Arr.AR.P2(k)) == True{} : Bool}, +he: {1n+k == K : Nat}) -> {Nat.is_lt(Nat.add(A, B), Arr.C4.Nat.up(K, 1n)) == True{} : Bool}:
-  +l = Lz.lt.add2(A, Arr.AR.P2(k), B, Arr.AR.P2(k), hA, hB)
+  +l = Nt.lt.add2(A, Arr.AR.P2(k), B, Arr.AR.P2(k), hA, hB)
   +l2 = Equal.trans(Bool, Nat.is_lt(Nat.add(A, B), Nat.double(Arr.AR.P2(k))), Nat.is_lt(Nat.add(A, B), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k))), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(A, B), z), Nat.double(Arr.AR.P2(k)), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k)), DBL(Arr.AR.P2(k))), l)
   Equal.trans(Bool, Nat.is_lt(Nat.add(A, B), Arr.C4.Nat.up(K, 1n)), Nat.is_lt(Nat.add(A, B), Arr.C4.Nat.up(1n+k, 1n)), True{},
@@ -118,7 +112,7 @@ def UPS(+A: Nat, +B: Nat, +hA: {Nat.is_lt(A, Arr.AR.P2(31n)) == True{} : Bool}, 
 
 # a + c < 2^(k+1) when a < 2^k and c <= 2^k
 def LTDg(+k: Nat, +a: Nat, +c: Nat, +ha: {Nat.is_lt(a, Arr.AR.P2(k)) == True{} : Bool}, +hc: {Nat.is_lt(Arr.AR.P2(k), c) == False{} : Bool}) -> {Nat.is_lt(Nat.add(a, c), Arr.AR.P2(1n+k)) == True{} : Bool}:
-  +l = Lz.lt.add2(a, Arr.AR.P2(k), c, Arr.AR.P2(k), ha, NL(c, Arr.AR.P2(k), hc))
+  +l = Nt.lt.add2(a, Arr.AR.P2(k), c, Arr.AR.P2(k), ha, NL(c, Arr.AR.P2(k), hc))
   Equal.trans(Bool, Nat.is_lt(Nat.add(a, c), Nat.double(Arr.AR.P2(k))), Nat.is_lt(Nat.add(a, c), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k))), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(a, c), z), Nat.double(Arr.AR.P2(k)), Nat.add(Arr.AR.P2(k), Arr.AR.P2(k)), DBL(Arr.AR.P2(k))), l)
 
@@ -141,7 +135,7 @@ def KE(+E: Nat, +hE: {Nat.is_lt(E, 10240n) == True{} : Bool}) -> {Nat.is_lt(E, A
 
 # a head plus a padding is below 2^30
 def KE1(+E: Nat, +Pd: Nat, +hE: {Nat.is_lt(E, 10240n) == True{} : Bool}, +hp: {Nat.is_lt(Pd, U32.to_nat(512)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(E, Pd), Arr.AR.P2(30n)) == True{} : Bool}:
-  +l = Lz.lt.add2(E, 10240n, Pd, 512n, hE, C2.lt.le(Pd, 512n, hp))
+  +l = Nt.lt.add2(E, 10240n, Pd, 512n, hE, Nt.lt.le1(Pd, 512n, hp))
   Arr.BP.lt.trans(Nat.add(E, Pd), Arr.AR.P2(14n), Arr.AR.P2(30n), Arr.BP.lt.trans(Nat.add(E, Pd), Nat.add(10240n, 512n), Arr.AR.P2(14n), l, {==}), K16())
 
 # Booleans
@@ -223,12 +217,12 @@ def UNb(+b: List<&2, U32>, u: Bool, +e: {Tar.under(b, 0) == u : Bool}, +hs: {U32
     case False{}:
       Arr.C1.Bool.clash.tf({Tar.under(b, 0) == True{} : Bool}, Equal.trans(Bool, True{}, U32.is_lt(1073741824, Tar.fsize(b)), False{}, Equal.cong(U32, Bool, z => U32.is_lt(1073741824, z), 4294967295, Tar.fsize(b), Equal.sym(U32, Tar.fsize(b), 4294967295, Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(b, 0), 4294967295), Tar.under(b, 0), False{}, e))), hs))
 
-def UL(xs: List<&2, U32>, +n: U32) -> {Tar.under(xs, n) == R.large_go(xs, n) : Bool}:
+def UL(xs: List<&2, U32>, +n: U32) -> {Tar.under(xs, n) == BL.large_go(xs, n) : Bool}:
   match xs:
     case Nil{}:
       {==}
     case Con{h, t}:
-      Equal.cong(Bool, Bool, z => Bool.and(U32.is_lt(n, 1073741824), z), Tar.under(t, (n + 1 : U32)), R.large_go(t, (n + 1 : U32)), UL(t, (n + 1 : U32)))
+      Equal.cong(Bool, Bool, z => Bool.and(U32.is_lt(n, 1073741824), z), Tar.under(t, (n + 1 : U32)), BL.large_go(t, (n + 1 : U32)), UL(t, (n + 1 : U32)))
 
 # one member: the total's step is the member's bytes
 def ARS(+n: String, +b: List<&2, U32>, +t: List<&2, Tar.Wf>, +hc: {T.nchars_ok(n) == True{} : Bool}, +hbn: {Nat.is_lt(String.length(n), 4097n) == True{} : Bool},
@@ -250,10 +244,10 @@ def ARS(+n: String, +b: List<&2, U32>, +t: List<&2, Tar.Wf>, +hc: {T.nchars_ok(n
   +XN = LTN(x, hx)
   +SN = LTN(s, hs)
   +hu = UNb(b, Tar.under(b, 0), {==}, hs)
-  +hl = Equal.trans(Bool, R.large_go(b, 0), Tar.under(b, 0), True{}, Equal.sym(Bool, Tar.under(b, 0), R.large_go(b, 0), UL(b, 0)), hu)
-  +es = Equal.trans(U32, Tar.fsize(b), Tar.llen(b, 0), R.len(b), Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(b, 0), 4294967295), Tar.under(b, 0), True{}, hu), GL.ll.len(b, 0))
-  +SL = Equal.trans(Nat, S, U32.to_nat(R.len(b)), L, Equal.cong(U32, Nat, z => U32.to_nat(z), Tar.fsize(b), R.len(b), es), G3.OUT.n(b, hl))
-  +hp = T2.d512.lt((512 - s % 512 : U32))
+  +hl = Equal.trans(Bool, BL.large_go(b, 0), Tar.under(b, 0), True{}, Equal.sym(Bool, Tar.under(b, 0), BL.large_go(b, 0), UL(b, 0)), hu)
+  +es = Equal.trans(U32, Tar.fsize(b), Tar.llen(b, 0), BL.len(b), Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(b, 0), 4294967295), Tar.under(b, 0), True{}, hu), GL.ll.len(b, 0))
+  +SL = Equal.trans(Nat, S, U32.to_nat(BL.len(b)), L, Equal.cong(U32, Nat, z => U32.to_nat(z), Tar.fsize(b), BL.len(b), es), Lk.OUT.n(b, hl))
+  +hp = Nt.d512.lt((512 - s % 512 : U32))
   +k1 = KE1(E, Pd, hE, hp)
   # the member's cost, then the sum
   +m1 = Arr.BP.U.add(e, s, UPS(E, S, Arr.BP.lt.trans(E, Arr.AR.P2(30n), Arr.AR.P2(31n), KE(E, hE), P31()), LT31(S, SN)))
@@ -281,17 +275,17 @@ def ARS(+n: String, +b: List<&2, U32>, +t: List<&2, Tar.Wf>, +hc: {T.nchars_ok(n
   +ex = Equal.cong(Bool, U32, c => Tar.pick(c, 1073741825, (x + Tar.member_cost(n, s) : U32)), Bool.or(U32.is_lt(1073741824, x), U32.is_lt(1073741824, s)), False{}, eor)
   +er = Equal.trans(Nat, U32.to_nat(Tar.tot_add(x, n, s)), U32.to_nat((x + Tar.member_cost(n, s) : U32)), Nat.add(X, M), Equal.cong(U32, Nat, z => U32.to_nat(z), Tar.tot_add(x, n, s), (x + Tar.member_cost(n, s) : U32), ex), m3)
   # the member's bytes
-  +zs = T.zeros(U32.to_nat(Ustar.padding(R.len(b))))
+  +zs = BL.zeros(U32.to_nat(Ustar.padding(BL.len(b))))
   +Z = Pk.lenn(zs)
-  +eP = Equal.trans(Nat, Pd, U32.to_nat(Ustar.padding(R.len(b))), Z, Equal.cong(U32, Nat, z => U32.to_nat(Ustar.padding(z)), Tar.fsize(b), R.len(b), es), Equal.sym(Nat, Z, U32.to_nat(Ustar.padding(R.len(b))), T1.lenn.zeros(U32.to_nat(Ustar.padding(R.len(b))))))
+  +eP = Equal.trans(Nat, Pd, U32.to_nat(Ustar.padding(BL.len(b))), Z, Equal.cong(U32, Nat, z => U32.to_nat(Ustar.padding(z)), Tar.fsize(b), BL.len(b), es), Equal.sym(Nat, Z, U32.to_nat(Ustar.padding(BL.len(b))), Lk.lenn.zeros(U32.to_nat(Ustar.padding(BL.len(b))))))
   +MB = T.xmember_bytes(n, b)
   +AT = T.xarchive(Wo.members(t))
-  +hb = T.str_bytes(Ustar.entry_head(n, R.len(b)))
-  +bz = T.app(b, zs)
-  +eMB = Equal.trans(Nat, Pk.lenn(MB), Nat.add(Pk.lenn(hb), Pk.lenn(bz)), Nat.add(E, Nat.add(L, Z)), T1.lenn.app(hb, bz),
+  +hb = BL.str_bytes(Ustar.entry_head(n, BL.len(b)))
+  +bz = BL.app(b, zs)
+  +eMB = Equal.trans(Nat, Pk.lenn(MB), Nat.add(Pk.lenn(hb), Pk.lenn(bz)), Nat.add(E, Nat.add(L, Z)), Lk.lenn.app(hb, bz),
     Equal.trans(Nat, Nat.add(Pk.lenn(hb), Pk.lenn(bz)), Nat.add(E, Pk.lenn(bz)), Nat.add(E, Nat.add(L, Z)),
-      Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(bz)), Pk.lenn(hb), E, HX.EHL(n, R.len(b), hc, hbn)),
-      Equal.cong(Nat, Nat, z => Nat.add(E, z), Pk.lenn(bz), Nat.add(L, Z), T1.lenn.app(b, zs))))
+      Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(bz)), Pk.lenn(hb), E, WX.EHL(n, BL.len(b), hc, hbn)),
+      Equal.cong(Nat, Nat, z => Nat.add(E, z), Pk.lenn(bz), Nat.add(L, Z), Lk.lenn.app(b, zs))))
   +q1 = Equal.cong(Nat, Nat, z => Nat.add(z, 1024n), U32.to_nat(Tar.tot_add(x, n, s)), Nat.add(X, Nat.add(Nat.add(E, L), Z)),
     Equal.trans(Nat, U32.to_nat(Tar.tot_add(x, n, s)), Nat.add(X, M), Nat.add(X, Nat.add(Nat.add(E, L), Z)), er,
       Equal.cong(Nat, Nat, z => Nat.add(X, z), M, Nat.add(Nat.add(E, L), Z),
@@ -303,11 +297,11 @@ def ARS(+n: String, +b: List<&2, U32>, +t: List<&2, Tar.Wf>, +hc: {T.nchars_ok(n
   +q2 = ALG(X, E, L, Z)
   +q3 = Equal.cong(Nat, Nat, z => Nat.add(z, Nat.add(X, 1024n)), Nat.add(E, Nat.add(L, Z)), Pk.lenn(MB), Equal.sym(Nat, Pk.lenn(MB), Nat.add(E, Nat.add(L, Z)), eMB))
   +q4 = Equal.cong(Nat, Nat, z => Nat.add(Pk.lenn(MB), z), Nat.add(X, 1024n), Pk.lenn(AT), ih)
-  +q5 = Equal.sym(Nat, Pk.lenn(T.app(MB, AT)), Nat.add(Pk.lenn(MB), Pk.lenn(AT)), T1.lenn.app(MB, AT))
-  Equal.trans(Nat, Nat.add(U32.to_nat(Tar.tot_add(x, n, s)), 1024n), Nat.add(Nat.add(X, Nat.add(Nat.add(E, L), Z)), 1024n), Pk.lenn(T.app(MB, AT)), q1,
-    Equal.trans(Nat, Nat.add(Nat.add(X, Nat.add(Nat.add(E, L), Z)), 1024n), Nat.add(Nat.add(E, Nat.add(L, Z)), Nat.add(X, 1024n)), Pk.lenn(T.app(MB, AT)), q2,
-      Equal.trans(Nat, Nat.add(Nat.add(E, Nat.add(L, Z)), Nat.add(X, 1024n)), Nat.add(Pk.lenn(MB), Nat.add(X, 1024n)), Pk.lenn(T.app(MB, AT)), q3,
-        Equal.trans(Nat, Nat.add(Pk.lenn(MB), Nat.add(X, 1024n)), Nat.add(Pk.lenn(MB), Pk.lenn(AT)), Pk.lenn(T.app(MB, AT)), q4, q5))))
+  +q5 = Equal.sym(Nat, Pk.lenn(BL.app(MB, AT)), Nat.add(Pk.lenn(MB), Pk.lenn(AT)), Lk.lenn.app(MB, AT))
+  Equal.trans(Nat, Nat.add(U32.to_nat(Tar.tot_add(x, n, s)), 1024n), Nat.add(Nat.add(X, Nat.add(Nat.add(E, L), Z)), 1024n), Pk.lenn(BL.app(MB, AT)), q1,
+    Equal.trans(Nat, Nat.add(Nat.add(X, Nat.add(Nat.add(E, L), Z)), 1024n), Nat.add(Nat.add(E, Nat.add(L, Z)), Nat.add(X, 1024n)), Pk.lenn(BL.app(MB, AT)), q2,
+      Equal.trans(Nat, Nat.add(Nat.add(E, Nat.add(L, Z)), Nat.add(X, 1024n)), Nat.add(Pk.lenn(MB), Nat.add(X, 1024n)), Pk.lenn(BL.app(MB, AT)), q3,
+        Equal.trans(Nat, Nat.add(Pk.lenn(MB), Nat.add(X, 1024n)), Nat.add(Pk.lenn(MB), Pk.lenn(AT)), Pk.lenn(BL.app(MB, AT)), q4, q5))))
 
 # the total, unsaturated, plus the two zero blocks is the archive's length
 def AR(V: List<&2, Tar.Wf>, +mo: {T.xmembers_ok(Wo.members(V)) == True{} : Bool}, +nl: {Wo.nl_ok(Wo.members(V)) == True{} : Bool}, +hS: {U32.is_le(totW(V), 1073741824) == True{} : Bool})
@@ -316,9 +310,9 @@ def AR(V: List<&2, Tar.Wf>, +mo: {T.xmembers_ok(Wo.members(V)) == True{} : Bool}
     case Nil{}:
       {==}
     case Con{Tar.Wf{+n, +b}, +t}:
-      +hm = Arr.BP.and.l(Bool.and(T.nchars_ok(n), T.bytes_ok(b)), T.xmembers_ok(Wo.members(t)), mo)
-      +mt = Arr.BP.and.r(Bool.and(T.nchars_ok(n), T.bytes_ok(b)), T.xmembers_ok(Wo.members(t)), mo)
-      +hc = Arr.BP.and.l(T.nchars_ok(n), T.bytes_ok(b), hm)
+      +hm = Arr.BP.and.l(Bool.and(T.nchars_ok(n), BL.bytes_ok(b)), T.xmembers_ok(Wo.members(t)), mo)
+      +mt = Arr.BP.and.r(Bool.and(T.nchars_ok(n), BL.bytes_ok(b)), T.xmembers_ok(Wo.members(t)), mo)
+      +hc = Arr.BP.and.l(T.nchars_ok(n), BL.bytes_ok(b), hm)
       +hbn = Arr.BP.and.l(Nat.is_lt(String.length(n), 4097n), Wo.nl_ok(Wo.members(t)), nl)
       +nt = Arr.BP.and.r(Nat.is_lt(String.length(n), 4097n), Wo.nl_ok(Wo.members(t)), nl)
       +eo = XF(totW(t), n, Tar.fsize(b), hS)
@@ -326,15 +320,15 @@ def AR(V: List<&2, Tar.Wf>, +mo: {T.xmembers_ok(Wo.members(V)) == True{} : Bool}
       ARS(n, b, t, hc, hbn, hS, AR(t, mt, nt, XN))
 
 def SB(+d: Nat, +N: Nat, +hN: {Nat.is_lt(N, Arr.AR.P2(1n+d)) == True{} : Bool}) -> {Nat.is_lt(1n+N, Lk.Bd(d)) == True{} : Bool}:
-  Lk.lt.s.dbl(1n+N, Arr.AR.P2(1n+d), hN, Arr.AR.p2.pos(1n+d))
+  Nt.lt.s.dbl(1n+N, Arr.AR.P2(1n+d), hN, Arr.AR.p2.pos(1n+d))
 
 # xs fits below 2^30 from n on
 def LG.hn(+L: Nat, +n: U32, +h: {Nat.is_lt(Arr.AR.P2(30n), 1n+Nat.add(L, U32.to_nat(n))) == False{} : Bool}) -> {Nat.is_lt(U32.to_nat(n), Arr.AR.P2(30n)) == True{} : Bool}:
   GP(L, U32.to_nat(n), Arr.AR.P2(30n), h)
 
-def LG.hl(+n: U32, +hN: {Nat.is_lt(U32.to_nat(n), Arr.AR.P2(30n)) == True{} : Bool}) -> {U32.is_lt(n, R.pow2(30n)) == True{} : Bool}:
-  Equal.trans(Bool, U32.is_lt(n, R.pow2(30n)), Nat.is_lt(U32.to_nat(n), U32.to_nat(R.pow2(30n))), True{}, Equal.sym(Bool, Nat.is_lt(U32.to_nat(n), U32.to_nat(R.pow2(30n))), U32.is_lt(n, R.pow2(30n)), Lk.u.lt(n, R.pow2(30n))),
-    Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), U32.to_nat(R.pow2(30n))), Nat.is_lt(U32.to_nat(n), Arr.AR.P2(30n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(n), z), U32.to_nat(R.pow2(30n)), Arr.AR.P2(30n), ev30()), hN))
+def LG.hl(+n: U32, +hN: {Nat.is_lt(U32.to_nat(n), Arr.AR.P2(30n)) == True{} : Bool}) -> {U32.is_lt(n, BL.pow2(30n)) == True{} : Bool}:
+  Equal.trans(Bool, U32.is_lt(n, BL.pow2(30n)), Nat.is_lt(U32.to_nat(n), U32.to_nat(BL.pow2(30n))), True{}, Equal.sym(Bool, Nat.is_lt(U32.to_nat(n), U32.to_nat(BL.pow2(30n))), U32.is_lt(n, BL.pow2(30n)), Lk.u.lt(n, BL.pow2(30n))),
+    Equal.trans(Bool, Nat.is_lt(U32.to_nat(n), U32.to_nat(BL.pow2(30n))), Nat.is_lt(U32.to_nat(n), Arr.AR.P2(30n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(n), z), U32.to_nat(BL.pow2(30n)), Arr.AR.P2(30n), ev30()), hN))
 
 def LG.n1(+n: U32, +hN: {Nat.is_lt(U32.to_nat(n), Arr.AR.P2(30n)) == True{} : Bool}) -> {U32.to_nat((n + 1 : U32)) == 1n+U32.to_nat(n) : Nat}:
   Lk.succ.ok(29n, {==}, n, U32.to_nat(n), {==}, SB(29n, U32.to_nat(n), hN))
@@ -344,11 +338,11 @@ def LG.h1(+P: Nat, +L: Nat, +n: U32, +n1: {U32.to_nat((n + 1 : U32)) == 1n+U32.t
     Equal.cong(Nat, Bool, z => Nat.is_lt(P, z), Nat.add(L, U32.to_nat((n + 1 : U32))), 1n+Nat.add(L, U32.to_nat(n)),
       Equal.trans(Nat, Nat.add(L, U32.to_nat((n + 1 : U32))), Nat.add(L, 1n+U32.to_nat(n)), 1n+Nat.add(L, U32.to_nat(n)), Equal.cong(Nat, Nat, z => Nat.add(L, z), U32.to_nat((n + 1 : U32)), 1n+U32.to_nat(n), n1), Arr.C4.Nat.add_succ(L, U32.to_nat(n)))), h)
 
-def LG.st(+n: U32, -t: List<&2, U32>, +hl: {U32.is_lt(n, R.pow2(30n)) == True{} : Bool}, +ih: {R.large_go(t, (n + 1 : U32)) == True{} : Bool}) -> {Bool.and(U32.is_lt(n, R.pow2(30n)), R.large_go(t, (n + 1 : U32))) == True{} : Bool}:
-  Sf.amk(U32.is_lt(n, R.pow2(30n)), R.large_go(t, (n + 1 : U32)), hl, ih)
+def LG.st(+n: U32, -t: List<&2, U32>, +hl: {U32.is_lt(n, BL.pow2(30n)) == True{} : Bool}, +ih: {BL.large_go(t, (n + 1 : U32)) == True{} : Bool}) -> {Bool.and(U32.is_lt(n, BL.pow2(30n)), BL.large_go(t, (n + 1 : U32))) == True{} : Bool}:
+  Sf.amk(U32.is_lt(n, BL.pow2(30n)), BL.large_go(t, (n + 1 : U32)), hl, ih)
 
 # xs fits below P = 2^30 from n on (P kept abstract: is_lt(P, _) is never unfolded)
-def LGN(xs: List<&2, U32>, +P: Nat, +e: {Arr.AR.P2(30n) == P : Nat}, +n: U32, +h: {Nat.is_lt(P, Nat.add(Pk.lenn(xs), U32.to_nat(n))) == False{} : Bool}) -> {R.large_go(xs, n) == True{} : Bool}:
+def LGN(xs: List<&2, U32>, +P: Nat, +e: {Arr.AR.P2(30n) == P : Nat}, +n: U32, +h: {Nat.is_lt(P, Nat.add(Pk.lenn(xs), U32.to_nat(n))) == False{} : Bool}) -> {BL.large_go(xs, n) == True{} : Bool}:
   match xs:
     case Nil{}:
       {==}
@@ -360,7 +354,7 @@ def LGN(xs: List<&2, U32>, +P: Nat, +e: {Arr.AR.P2(30n) == P : Nat}, +n: U32, +h
       LG.st(n, t, LG.hl(n, hN2), LGN(t, P, e, (n + 1 : U32), h1))
 
 # Exported: a world that passes tar c's check has an archive of at most 2^30 bytes
-def LARGE(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}, +mo: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}) -> {R.large(T.xarchive(Wo.members(W))) == True{} : Bool}:
+def LARGE(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}, +mo: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}) -> {BL.large(T.xarchive(Wo.members(W))) == True{} : Bool}:
   +N = Wo.names(W)
   +hg = Arr.BP.and.l(Wo.good(W, N), Tar.room(Wo.total(W, N)), h)
   +hr0 = Arr.BP.and.r(Wo.good(W, N), Tar.room(Wo.total(W, N)), h)

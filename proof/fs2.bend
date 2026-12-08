@@ -4,9 +4,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/tar.bend as T
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
@@ -15,6 +13,7 @@ import ./fm.bend as M
 import ./fs1.bend as F1
 import ./aw.bend as AW
 import ./aw2.bend as AW2
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # the machine from a fill, with pf's turns, then q more
 def FL(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +dict: U32, +crc: U32, +total: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat) -> List<&2, U32>:
@@ -38,8 +37,8 @@ def FS.h(ft: Bool, +nm: String, +sz: U32, +acc: List<&2, U32>, +pos: U32, +D: Na
   match ft:
     case True{}:
       +Q1 = Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(M.hbytes(nm, sz), acc))), Lk.Bd(D))
-      +Q2 = T2.cok(Ustar.entry_head(nm, sz))
-      AW2.ps.ok(D, hd, h2, Ustar.entry_head(nm, sz), acc, pos, hP, T2.bytes.sb(Ustar.entry_head(nm, sz), F1.andr(Q1, Q2, hr)), F1.andl(Q1, Q2, hr))
+      +Q2 = BL.chars_ok(Ustar.entry_head(nm, sz))
+      AW2.ps.ok(D, hd, h2, Ustar.entry_head(nm, sz), acc, pos, hP, Lk.bytes.sb(Ustar.entry_head(nm, sz), F1.andr(Q1, Q2, hr)), F1.andl(Q1, Q2, hr))
     case False{}:
       {==}
 
@@ -162,7 +161,7 @@ def FS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : 
       +take = M.ptake(ll, pos, lim)
       +nl = (ll - take : U32)
       +np = (pos + take : U32)
-      +Zt = T.zeros(U32.to_nat(take))
+      +Zt = BL.zeros(U32.to_nat(take))
       +a1 = Lk.rev_onto(Zt, acc)
       +b = U32.is_eq(nl, 0)
       +g1 = M.pnext(rest, nl, b)
@@ -189,7 +188,7 @@ def FS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : 
       +take = M.ptake(ll, pos, lim)
       +nl = (ll - take : U32)
       +np = (pos + take : U32)
-      +Zt = T.zeros(U32.to_nat(take))
+      +Zt = BL.zeros(U32.to_nat(take))
       +a1 = Lk.rev_onto(Zt, acc)
       +b = U32.is_eq(nl, 0)
       +g1 = M.znext(nl, b)

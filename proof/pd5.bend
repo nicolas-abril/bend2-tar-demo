@@ -8,8 +8,6 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
-import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar
 import ./fm.bend as M
 import ./fi.bend as I
@@ -18,6 +16,8 @@ import ./pl2.bend as PL2
 import ./pc.bend as PC
 import ./pd2.bend as A
 import ./pd3.bend as B
+import ../../bend2-libs/proof-kit/nat.bend as Nt
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 def pall(+n: Nat, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat) -> Bool:
   Bool.and(PL.plok(n, g, PC.dep(th), PC.pay(th), W), Bool.and(PL2.plv(n, g, PC.dep(th), PC.pay(th), W), Bool.and(PL.pldone(n, g, PC.pay(th), W), Nat.is_lt(PL.plt(n, g, PC.pay(th), W), 1n+Nat.mul(n, C)))))
@@ -26,13 +26,13 @@ def pall(+n: Nat, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat) -> Bool:
 def LT(+k: Nat, +P0: Nat, +C: Nat, +B: Nat, +eP: {P0 == 0n : Nat}, +hk: {Nat.is_lt(k, C) == True{} : Bool})
     -> {Nat.is_lt(Nat.add(k, 1n+P0), 1n+Nat.add(C, B)) == True{} : Bool}:
   +ex = Equal.trans(Nat, Nat.add(k, 1n+P0), Nat.add(k, 1n), 1n+k, Equal.cong(Nat, Nat, z => Nat.add(k, 1n+z), P0, 0n, eP), Arr.C4.Nat.add_comm(k, 1n))
-  +h1 = C2.le.trans(1n+k, C, Nat.add(C, B), A.ltS(k, C, hk), C2.le.addr(C, B))
+  +h1 = Nt.le.trans(1n+k, C, Nat.add(C, B), A.ltS(k, C, hk), Nt.le.addr(C, B))
   I.ltL(1n+k, Nat.add(k, 1n+P0), 1n+Nat.add(C, B), True{}, Equal.sym(Nat, Nat.add(k, 1n+P0), 1n+k, ex), h1)
 
 # not the last: k + 1 + t <= C + B, for t <= B
 def LF(+k: Nat, +P0: Nat, +t: Nat, +C: Nat, +B: Nat, +eP: {P0 == t : Nat}, +hk: {Nat.is_lt(k, C) == True{} : Bool}, +ht: {Nat.is_lt(t, 1n+B) == True{} : Bool})
     -> {Nat.is_lt(Nat.add(k, 1n+P0), 1n+Nat.add(C, B)) == True{} : Bool}:
-  +h1 = C2.add.le(1n+k, t, C, B, A.ltS(k, C, hk), ht)
+  +h1 = Nt.add.le(1n+k, t, C, B, A.ltS(k, C, hk), ht)
   +ex = Equal.trans(Nat, Nat.add(1n+k, t), Nat.add(k, 1n+t), Nat.add(k, 1n+P0), Equal.sym(Nat, Nat.add(k, 1n+t), 1n+Nat.add(k, t), Arr.C4.Nat.add_succ(k, t)),
     Equal.cong(Nat, Nat, z => Nat.add(k, 1n+z), t, P0, Equal.sym(Nat, P0, t, eP)))
   I.ltL(Nat.add(1n+k, t), Nat.add(k, 1n+P0), 1n+Nat.add(C, B), True{}, ex, h1)
@@ -58,7 +58,7 @@ def SA(+m: Nat, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat,
 # n batches, for a stream shorter than n dl
 def PLI(n: Nat, b: Bool, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat, +hC: {1n+16384n == C : Nat},
     +dl: Nat, +hd1: {Nat.is_lt(Nat.add(dl, 10240n), 1n+U32.to_nat(PC.pay(th))) == True{} : Bool}, +hd2: {Nat.is_lt(Nat.add(Nat.mul(3n, dl), 1537n), 1n+Nat.mul(16384n, 512n)) == True{} : Bool},
-    +eb: {M.pf.done(PL.pr(g, PC.pay(th), W)) == b : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hbs: {T.bytes_ok(M.gs(W, g)) == True{} : Bool},
+    +eb: {M.pf.done(PL.pr(g, PC.pay(th), W)) == b : Bool}, +hg: {I.gok(W, g) == True{} : Bool}, +hbs: {BL.bytes_ok(M.gs(W, g)) == True{} : Bool},
     +hm: {Nat.is_lt(Pk.lenn(M.gs(W, g)), Nat.mul(n, dl)) == True{} : Bool})
     -> {pall(n, g, th, W, C) == True{} : Bool}:
   match n, b:
@@ -102,7 +102,7 @@ def PLI(n: Nat, b: Bool, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat, +hC
       +Md = Nat.mul(m, dl)
       +pg = B.P.prog(th, W, g, hg, dl, hd1, hd2, eb)
       +hm1 = Equal.trans(Bool, Nat.is_lt(G1, Md), Nat.is_lt(Nat.add(dl, G1), Nat.add(dl, Md)), True{}, Equal.sym(Bool, Nat.is_lt(Nat.add(dl, G1), Nat.add(dl, Md)), Nat.is_lt(G1, Md), Arr.V.Lt.sh(dl, G1, Md)),
-        C2.lelt(Nat.add(dl, G1), G, Nat.add(dl, Md), pg, hm))
+        Nt.lelt(Nat.add(dl, G1), G, Nat.add(dl, Md), pg, hm))
       +ih = PLI(m, M.pf.done(PL.pr(g1, PC.pay(th), W)), g1, th, W, C, hC, dl, hd1, hd2, {==}, B.P.gok(th, W, g, hg), B.P.bg(th, W, g, hg, hbs), hm1)
       +R1 = Bool.and(v, Bool.and(dn, Nat.is_lt(t, 1n+Bm)))
       +R2 = Bool.and(dn, Nat.is_lt(t, 1n+Bm))

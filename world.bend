@@ -3,10 +3,10 @@
 import Base
 import ./core.bend as Tar
 import ../bend2-libs/ustar/tar.bend as T
-import ../bend2-libs/deflate/roundtrip.bend as R
 import ../bend2-libs/gzip-frame/gzip.bend as Gzip
 import ../bend2-libs/crc32/crc32.bend as Crc32
 import ../bend2-libs/byte-words/words.bend as Words
+import ../bend2-libs/byte-words/lists.bend as BL
 
 # the files' names, in order: what tar c is given
 def names(ws: List<&2, Tar.Wf>) -> List<&2, String>:
@@ -59,9 +59,9 @@ def nl_ok(ms: List<&1, T.Member>) -> Bool:
 
 # distinct names of at most 4096 bytes, no NUL, characters and data bytes
 # below 256 (T.xmembers_ok), and the archive tar c writes (a pax block
-# before a long or magic name) at most 2^30 bytes (R.large)
+# before a long or magic name) at most 2^30 bytes (BL.large)
 def world_ok(+ws: List<&2, Tar.Wf>) -> Bool:
-  Bool.and(distinct(ws), Bool.and(T.xmembers_ok(members(ws)), Bool.and(nl_ok(members(ws)), R.large(T.xarchive(members(ws))))))
+  Bool.and(distinct(ws), Bool.and(T.xmembers_ok(members(ws)), Bool.and(nl_ok(members(ws)), BL.large(T.xarchive(members(ws))))))
 
 # every file's name is one tar x writes as it is: relative, not empty, no
 # ".." component (Tar.name_ok)
