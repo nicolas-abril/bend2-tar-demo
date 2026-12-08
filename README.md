@@ -10,11 +10,11 @@ With a neighboring `bend2-core` checkout, use
 
 A bsdtar-style archiver in Bend: create, list and extract ustar archives,
 gzip'd or not, with a DEFLATE encoder (dynamic Huffman over LZ77) and
-decoder written in Bend. All of it is a pure step machine,
-[bend2-libs](https://github.com/nicolas-abril/bend2-libs)' `tar/core.bend`,
-which imports the byte, CRC, DEFLATE, gzip and ustar layers from the same
-checkout by relative path: build with `bend2-libs` next to this
-directory. `tar.bend` is only the driver: it performs each request of the
+decoder written in Bend. All of it is a pure step machine, `core.bend`,
+which imports the byte, CRC, DEFLATE, gzip and ustar layers of
+[bend2-libs](https://github.com/nicolas-abril/bend2-libs) by relative path:
+build with a `bend2-libs` checkout next to this directory.
+`tar.bend` is only the driver: it performs each request of the
 machine (a file's size, a fill of file bytes into an array, an append of
 array bytes to the output, a print, ...) as one effect and feeds the
 answer back. `Tar.run_create` and `Tar.run_extract` run the same step
@@ -78,3 +78,83 @@ are in [BENCHMARKS.md](BENCHMARKS.md): gzip's ratio, zlib's speed on one thread,
 
 `make` builds `tar`; `make smoke` builds both, archives two files with each,
 compares the archives byte for byte (the inputs fit one task), lists, extracts and compares the files.
+
+## The pure core
+
+`core.bend` imports only pure files (`byte-words/words.bend`,
+`crc32/crc32.bend`, `deflate/deflate.bend`, `gzip-frame/gzip.bend`,
+`ustar/ustar.bend`), so proofs may import it.
+
+- `step(st, ans) -> Go{q, st}`: the answer to the last request in, the next
+  request and state out. `boot()` is the first `Go`; a run at `depth()`
+  makes at most 2^32 requests (depth d + 1 is depth d twice).
+- Requests (`Req`), each one effect: `QArgs`, `QEnv`, `QThreads`, `QSize`,
+  `QRead` (a whole file), `QFill` (n bytes of a file at an offset into an
+  array), `QPut` (an array's bytes as a whole file), `QAppend` (an array's
+  bytes appended to the output), `QSay`/`QPrint` (a line to stderr/stdout),
+  `QDie`, `QDone`. Answers (`Ans`): `AGo`, `AArgs`, `AEnv`, `ANum`, `AData`,
+  `AArr` (the array handed back).
+- `run_create(world, names, gz, level, threads)`: the same step against a
+  pure world (a list of `Wf{name, bytes}`), answering the archive's bytes.
+- `run_extract(bytes, gz)`: tar x of an archive's bytes, answering the files
+  it writes, in order. `cli_create` and `cli_extract` run from a command
+  line instead.
+
+`world.bend` holds the pure world's checks the laws speak of (`create_ok`,
+`gz_bad`, `safe_all`, the command lines `c_args` and `x_args`).
+
+## Laws
+
+`LAWS.bend` states the tool's laws in full; `PROOF.bend` proves them from
+the files in `proof/`, over the real `core.bend` (not a model), with
+gralha-ustar's archive model (`T`) as the specification of the bytes.
+tar c checks the world before writing anything (`Wo.create_ok`: each name
+safe, relative, not empty, no `..`, at most 4096 bytes and named once; each
+file at most 2^30 bytes; the archive at most 1 GiB); the one remaining
+condition is that the world's files are byte strings (`T.xmembers_ok`).
+
+- `tar_real`: tar c (cf, or czf at any level and thread count) that did not
+  die, then tar x, gives the world back:
+  `{Tar.run_extract(Tar.run_create(world, Wo.names(world), gz, level, threads), gz) == world : List<&2, Tar.Wf>}`
+  given `T.xmembers_ok(Wo.members(world))` and
+  `Tar.create_died(world, Wo.names(world), gz, level, threads) == False{}`.
+- `tar_dies`: tar c dies exactly when the check fails:
+  `{Tar.create_died(world, Wo.names(world), gz, level, threads) == Bool.not(Wo.create_ok(world)) : Bool}`.
+- `tar_check`: when the check fails it dies, for any world:
+  `{Tar.create_died(world, Wo.names(world), gz, level, threads) == True{} : Bool}` given `Wo.create_ok(world) == False{}`.
+- `tar_dead_empty`: a tar c that died wrote nothing:
+  `{Tar.run_create(world, names, gz, level, threads) == [] : List<&2, U32>}`.
+- `tar_total`: tar x of any bytes stops within its 2^32 requests:
+  `{Tar.extract_done(bytes, gz) == True{} : Bool}`.
+- `tar_safe`: every file tar x writes has a safe relative name:
+  `{Wo.safe_all(Tar.run_extract(bytes, gz)) == True{} : Bool}`.
+- `tar_gz_bad`: gzip'd input whose decoded bytes' CRC-32 (the textbook
+  `Crc32.pure`) or count disagrees with the trailer makes tar x die having
+  written nothing: `{Tar.run_extract(bytes, gz) == [] : List<&2, Tar.Wf>}`
+  given `Wo.gz_bad(bytes, gz) == True{}`.
+- `tar_bad_header`: a member whose header checksum fails (read as kind
+  `Ustar.bad_kind()`) stops the walk there with the files written before it:
+  `{Tar.xt_go(fuel, Tar.xt_turn(Tar.walk_next(1n+f, Ustar.Hdr{a, name, size, Ustar.bad_kind(), off, False{}}, n, extract, verbose), files)) == List.reverse(&2, Tar.Wf, files) : List<&2, Tar.Wf>}`.
+- `tar_cli`: from the command line, `tar -c[z][v][0-9]f F names` then
+  `tar -x[z][v]f F` on that world gives the world back:
+  `{Tar.cli_extract(Tar.cli_create(world, Wo.c_args(z, cv, k, f, Wo.names(world)), threads), Wo.x_args(z, xv, f)) == world : List<&2, Tar.Wf>}`
+  (F a file of its own, not `-` or `/dev/stdout`; tar_real's conditions).
+
+The proofs reach the libraries through their proofs: gralha-ustar's
+`proof/tar1..5`, `px`, `hx` (the archive read back), gralha-deflate's
+stream and decoder lemmas (`stl*`, `bln3`, `gzc`, `chunks*`, `top*`, ...),
+gralha-gzip-frame's `gzl`, `gzt`, `gzh`, `gzk`, gralha-crc32's `crcf`
+and gralha-proof-kit. `proof/tgz.bend` also proves the model's tgz round
+trip from gralha-gzip-frame's law `gzip`.
+
+Check:
+
+    make proofs                      # bend PROOF.bend: ALL PROOFS CHECK
+    # on the cluster, from ../bend2-libs:
+    BEND2=<stock bend2> bun tools/rchk.ts ../bend2-tar-demo/PROOF.bend
+
+Tests: `make smoke` (above), `make integrity` (corrupted archives make
+tar x and tar t exit 1), and `tests/compare.sh TAR_BINARY`, which archives a
+three-file world (two gzip batches at one worker) with the binary and with
+`run_create` (`tests/check.bend`), compares the archives byte for byte, and
+checks that `run_extract` gives the world back.

@@ -12,13 +12,13 @@
 # the leading dash. There is no mkdir or readdir, so an archive holds the
 # files named on the command line and directory entries are skipped.
 #
-# All of tar is the pure step machine of ../bend2-libs/tar/core.bend: this
+# All of tar is the pure step machine of core.bend: this
 # file only performs its requests, one effect each, and feeds the answers
 # back. Proofs about Tar.step (and Tar.run_create, Tar.run_extract, which
 # run it against a pure world) are about the code this binary runs.
 import Base
 import ../bend2-libs/byte-words/io.bend as WIO
-import ../bend2-libs/tar/core.bend as Tar
+import ./core.bend as Tar
 
 # one request q, performed, and its answer fed to the machine, whose next
 # request goes to k; a finished run (QDie, QDone) ends here
