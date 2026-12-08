@@ -10,7 +10,6 @@ import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/LAWS.bend as DLaws
 import ../../bend2-libs/deflate/PROOF.bend as DP
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/gzip-frame/gzip.bend as Gz

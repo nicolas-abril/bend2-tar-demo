@@ -177,7 +177,7 @@ def KN(t: Tar.Wt, h: {ne(Tar.wc_out(t)) == True{} : Bool}) -> {Tar.wc_died(t) ==
     case Tar.Wt{st, Tar.Wr{ans, out, stop}}:
       KNB(Tar.ended(stop, st), out, h)
 
-def NA(xs: List<&2, U32>, -ys: List<&2, U32>, h: {ne(ys) == True{} : Bool}) -> {ne(T.app(xs, ys)) == True{} : Bool}:
+def NA(xs: List<&2, U32>, -ys: List<&2, U32>, h: {ne(ys) == True{} : Bool}) -> {ne(BL.app(xs, ys)) == True{} : Bool}:
   match xs:
     case Nil{}:
       h

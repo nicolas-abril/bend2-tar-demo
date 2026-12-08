@@ -9,10 +9,9 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # Data mirrors
 # ------------
@@ -103,7 +102,7 @@ def chunk(+W: List<&2, Tar.Wf>, +n: String, +at: U32, +take: U32) -> List<&2, U3
   List.take(&2, U32, List.drop(&2, U32, Tar.look(W, n), U32.to_nat(at)), U32.to_nat(take))
 
 def hbytes(+n: String, +s: U32) -> List<&2, U32>:
-  T.str_bytes(Ustar.entry_head(n, s))
+  BL.str_bytes(Ustar.entry_head(n, s))
 
 # a member's head: written when it fits before lim (Tar.head_src and
 # head_put), else the stream stays at the member
@@ -181,13 +180,13 @@ def pf(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W:
       +take = ptake(ll, pos, lim)
       +next_left = (ll - take : U32)
       +next_pos = (pos + take : U32)
-      pf(p, U32.is_le((next_pos + 512 : U32), lim), pnext(rest, next_left, U32.is_eq(next_left, 0)), Lk.rev_onto(T.zeros(U32.to_nat(take)), acc), next_pos, lim, W)
+      pf(p, U32.is_le((next_pos + 512 : U32), lim), pnext(rest, next_left, U32.is_eq(next_left, 0)), Lk.rev_onto(BL.zeros(U32.to_nat(take)), acc), next_pos, lim, W)
     case 1n+p, True{}, DZero{left}:
       +ll = left
       +take = ptake(ll, pos, lim)
       +next_left = (ll - take : U32)
       +next_pos = (pos + take : U32)
-      pf(p, U32.is_lt(next_pos, lim), znext(next_left, U32.is_eq(next_left, 0)), Lk.rev_onto(T.zeros(U32.to_nat(take)), acc), next_pos, lim, W)
+      pf(p, U32.is_lt(next_pos, lim), znext(next_left, U32.is_eq(next_left, 0)), Lk.rev_onto(BL.zeros(U32.to_nat(take)), acc), next_pos, lim, W)
 
 def pf.g(r: PfR) -> GsD:
   match r:
@@ -229,7 +228,7 @@ def room(+D: Nat, +xs: List<&2, U32>, +acc: List<&2, U32>) -> Bool:
 # a header's write: room past it for put_str's growth test, and its
 # characters bytes
 def hroom(+D: Nat, +n: String, +s: U32, +acc: List<&2, U32>) -> Bool:
-  Bool.and(Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(hbytes(n, s), acc))), Lk.Bd(D)), T2.cok(Ustar.entry_head(n, s)))
+  Bool.and(Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(hbytes(n, s), acc))), Lk.Bd(D)), BL.chars_ok(Ustar.entry_head(n, s)))
 
 # only a head that is written needs its room
 def hroomf(fits: Bool, +D: Nat, +n: String, +s: U32, +acc: List<&2, U32>) -> Bool:
@@ -273,14 +272,14 @@ def pok(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W
       +next_left = (ll - take : U32)
       +next_pos = (pos + take : U32)
       Bool.and(Nat.is_eq(U32.to_nat(ll), Nat.add(U32.to_nat(take), U32.to_nat(next_left))),
-        pok(p, U32.is_le((next_pos + 512 : U32), lim), pnext(rest, next_left, U32.is_eq(next_left, 0)), Lk.rev_onto(T.zeros(U32.to_nat(take)), acc), next_pos, lim, W, D))
+        pok(p, U32.is_le((next_pos + 512 : U32), lim), pnext(rest, next_left, U32.is_eq(next_left, 0)), Lk.rev_onto(BL.zeros(U32.to_nat(take)), acc), next_pos, lim, W, D))
     case 1n+p, True{}, DZero{left}:
       +ll = left
       +take = ptake(ll, pos, lim)
       +next_left = (ll - take : U32)
       +next_pos = (pos + take : U32)
       Bool.and(Nat.is_eq(U32.to_nat(ll), Nat.add(U32.to_nat(take), U32.to_nat(next_left))),
-        pok(p, U32.is_lt(next_pos, lim), znext(next_left, U32.is_eq(next_left, 0)), Lk.rev_onto(T.zeros(U32.to_nat(take)), acc), next_pos, lim, W, D))
+        pok(p, U32.is_lt(next_pos, lim), znext(next_left, U32.is_eq(next_left, 0)), Lk.rev_onto(BL.zeros(U32.to_nat(take)), acc), next_pos, lim, W, D))
 
 # The bytes to come
 # -----------------
@@ -288,22 +287,22 @@ def pok(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W
 def ms(+W: List<&2, Tar.Wf>, ts: List<&2, TmD>) -> List<&2, U32>:
   match ts:
     case Nil{}:
-      T.zeros(1024n)
+      BL.zeros(1024n)
     case Con{TmD{n, s}, t}:
       +nm = n
       +sz = s
-      T.app(hbytes(nm, sz), T.app(Tar.look(W, nm), T.app(T.zeros(U32.to_nat(Ustar.padding(sz))), ms(W, t))))
+      BL.app(hbytes(nm, sz), BL.app(Tar.look(W, nm), BL.app(BL.zeros(U32.to_nat(Ustar.padding(sz))), ms(W, t))))
 
 def gs(+W: List<&2, Tar.Wf>, g: GsD) -> List<&2, U32>:
   match g:
     case DFiles{ts}:
       ms(W, ts)
     case DData{n, s, at, rest}:
-      T.app(List.drop(&2, U32, Tar.look(W, n), U32.to_nat(at)), T.app(T.zeros(U32.to_nat(Ustar.padding(s))), ms(W, rest)))
+      BL.app(List.drop(&2, U32, Tar.look(W, n), U32.to_nat(at)), BL.app(BL.zeros(U32.to_nat(Ustar.padding(s))), ms(W, rest)))
     case DPad{rest, left}:
-      T.app(T.zeros(U32.to_nat(left)), ms(W, rest))
+      BL.app(BL.zeros(U32.to_nat(left)), ms(W, rest))
     case DZero{left}:
-      T.zeros(U32.to_nat(left))
+      BL.zeros(U32.to_nat(left))
     case DDone{}:
       []
 

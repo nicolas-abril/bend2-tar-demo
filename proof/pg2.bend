@@ -6,7 +6,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/byte-words/words.bend as Words
 import ./fi.bend as I
@@ -16,14 +15,14 @@ import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # the carry of bytes onto bytes is bytes
-def BCG(n: Nat, h: List<&2, U32>, +acc: List<&2, U32>, +hb: {T.bytes_ok(h) == True{} : Bool}, +ha: {T.bytes_ok(acc) == True{} : Bool}) -> {T.bytes_ok(R.carry_go(n, h, acc)) == True{} : Bool}:
+def BCG(n: Nat, h: List<&2, U32>, +acc: List<&2, U32>, +hb: {BL.bytes_ok(h) == True{} : Bool}, +ha: {BL.bytes_ok(acc) == True{} : Bool}) -> {BL.bytes_ok(R.carry_go(n, h, acc)) == True{} : Bool}:
   match n, h:
     case 0n, h:
       ha
     case 1n+p, Nil{}:
       ha
     case 1n+p, Con{+x, +t}:
-      BCG(p, t, Con{x, acc}, I.andr(U32.is_lt(x, 256), T.bytes_ok(t), hb), I.andI(U32.is_lt(x, 256), T.bytes_ok(acc), I.andl(U32.is_lt(x, 256), T.bytes_ok(t), hb), ha))
+      BCG(p, t, Con{x, acc}, I.andr(U32.is_lt(x, 256), BL.bytes_ok(t), hb), I.andI(U32.is_lt(x, 256), BL.bytes_ok(acc), I.andl(U32.is_lt(x, 256), BL.bytes_ok(t), hb), ha))
 
 def ups(+p: Nat, +v: Nat) -> {Arr.C4.Nat.up(1n+p, v) == Nat.double(Arr.C4.Nat.up(p, v)) : Nat}:
   {==}

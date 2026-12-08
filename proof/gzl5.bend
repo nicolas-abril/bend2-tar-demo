@@ -6,10 +6,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/proof/tar1.bend as T1
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/proof/tar5.bend as T5
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../core.bend as Tar
 import ./fm.bend as M
@@ -21,21 +17,22 @@ import ./gzm.bend as GZM
 import ./gzl1.bend as G1
 import ./gzl2.bend as G2
 import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # rev_onto onto w cancels
 def rcan2(+X: List<&2, U32>, +Y: List<&2, U32>, +w: List<&2, U32>, +e: {Lk.rev_onto(X, w) == Lk.rev_onto(Y, w) : List<&2, U32>}) -> {X == Y : List<&2, U32>}:
   -L = List<&2, U32>
-  +e1 = Equal.trans(L, Lk.rev_onto(w, T.app(X, [])), Lk.rev_onto(Lk.rev_onto(X, w), []), Lk.rev_onto(w, T.app(Y, [])),
-    Equal.sym(L, Lk.rev_onto(Lk.rev_onto(X, w), []), Lk.rev_onto(w, T.app(X, [])), W1.roro(X, w, [])),
-    Equal.trans(L, Lk.rev_onto(Lk.rev_onto(X, w), []), Lk.rev_onto(Lk.rev_onto(Y, w), []), Lk.rev_onto(w, T.app(Y, [])),
+  +e1 = Equal.trans(L, Lk.rev_onto(w, BL.app(X, [])), Lk.rev_onto(Lk.rev_onto(X, w), []), Lk.rev_onto(w, BL.app(Y, [])),
+    Equal.sym(L, Lk.rev_onto(Lk.rev_onto(X, w), []), Lk.rev_onto(w, BL.app(X, [])), W1.roro(X, w, [])),
+    Equal.trans(L, Lk.rev_onto(Lk.rev_onto(X, w), []), Lk.rev_onto(Lk.rev_onto(Y, w), []), Lk.rev_onto(w, BL.app(Y, [])),
       Equal.cong(L, L, z => Lk.rev_onto(z, []), Lk.rev_onto(X, w), Lk.rev_onto(Y, w), e),
       W1.roro(Y, w, [])))
-  +e2 = G1.rcan(w, T.app(X, []), T.app(Y, []), e1)
-  Equal.trans(L, X, T.app(X, []), Y, Equal.sym(L, T.app(X, []), X, T1.app.nil(X)), Equal.trans(L, T.app(X, []), T.app(Y, []), Y, e2, T1.app.nil(Y)))
+  +e2 = G1.rcan(w, BL.app(X, []), BL.app(Y, []), e1)
+  Equal.trans(L, X, BL.app(X, []), Y, Equal.sym(L, BL.app(X, []), X, Lk.app.nil(X)), Equal.trans(L, BL.app(X, []), BL.app(Y, []), Y, e2, Lk.app.nil(Y)))
 
 # a batch's stream: its payload, then the stream after it
 def GSB(+g: M.GsD, +H: List<&2, U32>, +dc: U32, +pay: U32, +W: List<&2, Tar.Wf>, +D: Nat, +hp: {M.pok(16384n, True{}, g, Lk.rev_onto(R.carry(H), []), dc, (dc + pay : U32), W, D) == True{} : Bool})
-    -> {M.gs(W, g) == T.app(G1.pb(g, dc, pay, W), M.gs(W, M.pf.g(G1.fr(g, H, dc, pay, W)))) : List<&2, U32>}:
+    -> {M.gs(W, g) == BL.app(G1.pb(g, dc, pay, W), M.gs(W, M.pf.g(G1.fr(g, H, dc, pay, W)))) : List<&2, U32>}:
   -L = List<&2, U32>
   +w = Lk.rev_onto(R.carry(H), [])
   +r = G1.fr(g, H, dc, pay, W)
@@ -43,8 +40,8 @@ def GSB(+g: M.GsD, +H: List<&2, U32>, +dc: U32, +pay: U32, +W: List<&2, Tar.Wf>,
   +G = M.gs(W, M.pf.g(r))
   +e1 = F1.ST(16384n, True{}, g, w, dc, (dc + pay : U32), W, D, hp)
   +e2 = Equal.cong(L, L, z => Lk.rev_onto(G, z), M.pf.acc(r), Lk.rev_onto(b, w), G1.FA(g, H, dc, pay, W))
-  +e3 = Equal.sym(L, Lk.rev_onto(T.app(b, G), w), Lk.rev_onto(G, Lk.rev_onto(b, w)), GZM.ROA(b, G, w))
-  rcan2(M.gs(W, g), T.app(b, G), w, Equal.trans(L, Lk.rev_onto(M.gs(W, g), w), Lk.rev_onto(G, M.pf.acc(r)), Lk.rev_onto(T.app(b, G), w), e1, Equal.trans(L, Lk.rev_onto(G, M.pf.acc(r)), Lk.rev_onto(G, Lk.rev_onto(b, w)), Lk.rev_onto(T.app(b, G), w), e2, e3)))
+  +e3 = Equal.sym(L, Lk.rev_onto(BL.app(b, G), w), Lk.rev_onto(G, Lk.rev_onto(b, w)), GZM.ROA(b, G, w))
+  rcan2(M.gs(W, g), BL.app(b, G), w, Equal.trans(L, Lk.rev_onto(M.gs(W, g), w), Lk.rev_onto(G, M.pf.acc(r)), Lk.rev_onto(BL.app(b, G), w), e1, Equal.trans(L, Lk.rev_onto(G, M.pf.acc(r)), Lk.rev_onto(G, Lk.rev_onto(b, w)), Lk.rev_onto(BL.app(b, G), w), e2, e3)))
 
 # The payloads are the stream
 # ---------------------------
@@ -67,13 +64,13 @@ def ALLB(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +k: U32, +dep
       +hg = PL2.ornt(d, PL2.gdn(g1), eb, G2.bf.c14(r, b, H, dc, k, D, B23, P24, B29, hb))
       +X0 = R.all_bytes(Con{b, G2.pick_bs(d, G2.bsF(n, g1, H1, 32768, pay, W))})
       +X1 = R.cat_bytes(b, [])
-      +X2 = T.app(b, [])
-      +X3 = T.app(b, M.gs(W, g1))
+      +X2 = BL.app(b, [])
+      +X3 = BL.app(b, M.gs(W, g1))
       +X4 = M.gs(W, g)
       +e1 = Equal.cong(Bool, L, z => R.all_bytes(Con{b, G2.pick_bs(z, G2.bsF(n, g1, H1, 32768, pay, W))}), d, True{}, eb)
       +e2 = G1.capp(b, [])
-      +e3 = Equal.cong(L, L, z => T.app(b, z), [], M.gs(W, g1), Equal.sym(L, M.gs(W, g1), [], PL2.GDN(W, g1, hg)))
-      +e4 = Equal.sym(L, M.gs(W, g), T.app(b, M.gs(W, g1)), GSB(g, H, dc, pay, W, D, G2.ok.pk(n, g, H, dc, k, dep, pay, W, B23, P24, B29, hk)))
+      +e3 = Equal.cong(L, L, z => BL.app(b, z), [], M.gs(W, g1), Equal.sym(L, M.gs(W, g1), [], PL2.GDN(W, g1, hg)))
+      +e4 = Equal.sym(L, M.gs(W, g), BL.app(b, M.gs(W, g1)), GSB(g, H, dc, pay, W, D, G2.ok.pk(n, g, H, dc, k, dep, pay, W, B23, P24, B29, hk)))
       Equal.trans(L, X0, X1, X4, e1, Equal.trans(L, X1, X2, X4, e2, Equal.trans(L, X2, X3, X4, e3, e4)))
     case 1n+(+n), False{}:
       -L = List<&2, U32>
@@ -87,13 +84,13 @@ def ALLB(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +k: U32, +dep
       +ih = ALLB(n, M.pf.done(G1.fr(g1, H1, 32768, pay, W)), g1, H1, 32768, (k + 1 : U32), dep, pay, W, B23, P24, B29, {==}, G2.ok.next(n, g, H, dc, k, dep, pay, W, B23, P24, B29, eb, hk))
       +X0 = R.all_bytes(Con{b, G2.pick_bs(d, G2.bsF(n, g1, H1, 32768, pay, W))})
       +X1 = R.cat_bytes(b, A1)
-      +X2 = T.app(b, A1)
-      +X3 = T.app(b, M.gs(W, g1))
+      +X2 = BL.app(b, A1)
+      +X3 = BL.app(b, M.gs(W, g1))
       +X4 = M.gs(W, g)
       +e1 = Equal.cong(Bool, L, z => R.all_bytes(Con{b, G2.pick_bs(z, G2.bsF(n, g1, H1, 32768, pay, W))}), d, False{}, eb)
       +e2 = G1.capp(b, A1)
-      +e3 = Equal.cong(L, L, z => T.app(b, z), A1, M.gs(W, g1), ih)
-      +e4 = Equal.sym(L, M.gs(W, g), T.app(b, M.gs(W, g1)), GSB(g, H, dc, pay, W, D, G2.ok.pk(n, g, H, dc, k, dep, pay, W, B23, P24, B29, hk)))
+      +e3 = Equal.cong(L, L, z => BL.app(b, z), A1, M.gs(W, g1), ih)
+      +e4 = Equal.sym(L, M.gs(W, g), BL.app(b, M.gs(W, g1)), GSB(g, H, dc, pay, W, D, G2.ok.pk(n, g, H, dc, k, dep, pay, W, B23, P24, B29, hk)))
       Equal.trans(L, X0, X1, X4, e1, Equal.trans(L, X1, X2, X4, e2, Equal.trans(L, X2, X3, X4, e3, e4)))
 
 # The size
@@ -102,7 +99,7 @@ def ALLB(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +k: U32, +dep
 # the last payload
 def LN1(+H: List<&2, U32>, +b: List<&2, U32>) -> {Nat.add(Pk.lenn(H), Pk.lenn(R.cat_bytes(b, []))) == Nat.add(Pk.lenn(H), Pk.lenn(b)) : Nat}:
   -L = List<&2, U32>
-  Equal.cong(L, Nat, z => Nat.add(Pk.lenn(H), Pk.lenn(z)), R.cat_bytes(b, []), b, Equal.trans(L, R.cat_bytes(b, []), T.app(b, []), b, G1.capp(b, []), T1.app.nil(b)))
+  Equal.cong(L, Nat, z => Nat.add(Pk.lenn(H), Pk.lenn(z)), R.cat_bytes(b, []), b, Equal.trans(L, R.cat_bytes(b, []), BL.app(b, []), b, G1.capp(b, []), Lk.app.nil(b)))
 
 # the history's length after a payload
 def LH(+H: List<&2, U32>, +b: List<&2, U32>) -> {Pk.lenn(R.push_bytes(b, H)) == Nat.add(Pk.lenn(b), Pk.lenn(H)) : Nat}:
@@ -114,13 +111,13 @@ def LNX(+H: List<&2, U32>, +b: List<&2, U32>, +A: List<&2, U32>) -> {Nat.add(Pk.
   +h = Pk.lenn(H)
   +l = Pk.lenn(b)
   +x = Pk.lenn(A)
-  +e1 = Equal.cong(L, Nat, z => Nat.add(h, Pk.lenn(z)), R.cat_bytes(b, A), T.app(b, A), G1.capp(b, A))
-  +e2 = Equal.cong(Nat, Nat, z => Nat.add(h, z), Pk.lenn(T.app(b, A)), Nat.add(l, x), G1.lnapp(b, A))
+  +e1 = Equal.cong(L, Nat, z => Nat.add(h, Pk.lenn(z)), R.cat_bytes(b, A), BL.app(b, A), G1.capp(b, A))
+  +e2 = Equal.cong(Nat, Nat, z => Nat.add(h, z), Pk.lenn(BL.app(b, A)), Nat.add(l, x), G1.lnapp(b, A))
   +e3 = Equal.sym(Nat, Nat.add(Nat.add(h, l), x), Nat.add(h, Nat.add(l, x)), Arr.C4.Nat.add_assoc(h, l, x))
   +e4 = Equal.cong(Nat, Nat, z => Nat.add(z, x), Nat.add(h, l), Nat.add(l, h), Arr.C4.Nat.add_comm(h, l))
   +e5 = Equal.cong(Nat, Nat, z => Nat.add(z, x), Nat.add(l, h), Pk.lenn(R.push_bytes(b, H)), Equal.sym(Nat, Pk.lenn(R.push_bytes(b, H)), Nat.add(l, h), LH(H, b)))
-  Equal.trans(Nat, Nat.add(h, Pk.lenn(R.cat_bytes(b, A))), Nat.add(h, Pk.lenn(T.app(b, A))), Nat.add(Pk.lenn(R.push_bytes(b, H)), x), e1,
-    Equal.trans(Nat, Nat.add(h, Pk.lenn(T.app(b, A))), Nat.add(h, Nat.add(l, x)), Nat.add(Pk.lenn(R.push_bytes(b, H)), x), e2,
+  Equal.trans(Nat, Nat.add(h, Pk.lenn(R.cat_bytes(b, A))), Nat.add(h, Pk.lenn(BL.app(b, A))), Nat.add(Pk.lenn(R.push_bytes(b, H)), x), e1,
+    Equal.trans(Nat, Nat.add(h, Pk.lenn(BL.app(b, A))), Nat.add(h, Nat.add(l, x)), Nat.add(Pk.lenn(R.push_bytes(b, H)), x), e2,
       Equal.trans(Nat, Nat.add(h, Nat.add(l, x)), Nat.add(Nat.add(h, l), x), Nat.add(Pk.lenn(R.push_bytes(b, H)), x), e3,
         Equal.trans(Nat, Nat.add(Nat.add(h, l), x), Nat.add(Nat.add(l, h), x), Nat.add(Pk.lenn(R.push_bytes(b, H)), x), e4, e5))))
 
@@ -132,7 +129,7 @@ def TT1(+g: M.GsD, +H: List<&2, U32>, +dc: U32, +total: U32, +k: U32, +pay: U32,
   +b = G1.pb(g, dc, pay, W)
   +n = (M.pf.pos(r) - dc : U32)
   +ep = Equal.trans(Nat, U32.to_nat(n), U32.to_nat(BL.len(b)), Pk.lenn(b), Equal.cong(U32, Nat, z => U32.to_nat(z), n, BL.len(b), G2.st.ep(g, H, dc, k, pay, W, D, B23, P24, B29, hb)), Pk.eq.true(U32.to_nat(BL.len(b)), Pk.lenn(b), G2.bf.c8(r, b, H, dc, k, D, B23, P24, B29, hb)))
-  T5.uadd(29n, {==}, total, n, Pk.lenn(H), Pk.lenn(b), e0, ep, T2.lt.sub2(Nat.add(Pk.lenn(H), Pk.lenn(b)), Lk.Bd(29n), B29, e29, G2.bf.c10(r, b, H, dc, k, D, B23, P24, B29, hb)))
+  Lk.uadd(29n, {==}, total, n, Pk.lenn(H), Pk.lenn(b), e0, ep, Nt.lt.sub2(Nat.add(Pk.lenn(H), Pk.lenn(b)), Lk.Bd(29n), B29, e29, G2.bf.c10(r, b, H, dc, k, D, B23, P24, B29, hb)))
 
 def TOT(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +total: U32, +k: U32, +dep: U32, +pay: U32, +W: List<&2, Tar.Wf>,+B23: Nat, +P24: Nat, +B29: Nat, 
     +eb: {M.pf.done(G1.fr(g, H, dc, pay, W)) == B : Bool}, +e0: {U32.to_nat(total) == Pk.lenn(H) : Nat}, +hk: {G2.gzok(nb, g, H, dc, k, dep, pay, W, B23, P24, B29) == True{} : Bool}, +e29: {Lk.Bd(29n) == B29 : Nat})
@@ -200,7 +197,7 @@ def TB(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +k: U32, +dep: 
       +X3 = Nat.add(Pk.lenn(H), Pk.lenn(R.cat_bytes(b, [])))
       +X2 = Nat.add(Pk.lenn(H), Pk.lenn(b))
       +e1 = Equal.cong(Bool, Nat, z => Nat.add(Pk.lenn(H), Pk.lenn(R.all_bytes(Con{b, G2.pick_bs(z, G2.bsF(n, g1, H1, 32768, pay, W))}))), d, True{}, eb)
-      T2.lt.sub(X4, X2, B29, Equal.trans(Nat, X4, X3, X2, e1, LN1(H, b)), G2.bf.c10(r, b, H, dc, k, D, B23, P24, B29, hb))
+      Nt.lt.sub(X4, X2, B29, Equal.trans(Nat, X4, X3, X2, e1, LN1(H, b)), G2.bf.c10(r, b, H, dc, k, D, B23, P24, B29, hb))
     case 1n+(+n), False{}:
       +r = G1.fr(g, H, dc, pay, W)
       +b = G1.pb(g, dc, pay, W)
@@ -213,7 +210,7 @@ def TB(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +k: U32, +dep: 
       +X3 = Nat.add(Pk.lenn(H), Pk.lenn(R.cat_bytes(b, A1)))
       +X2 = Nat.add(Pk.lenn(H1), Pk.lenn(A1))
       +e1 = Equal.cong(Bool, Nat, z => Nat.add(Pk.lenn(H), Pk.lenn(R.all_bytes(Con{b, G2.pick_bs(z, G2.bsF(n, g1, H1, 32768, pay, W))}))), d, False{}, eb)
-      T2.lt.sub(X4, X2, B29, Equal.trans(Nat, X4, X3, X2, e1, LNX(H, b, A1)), ih)
+      Nt.lt.sub(X4, X2, B29, Equal.trans(Nat, X4, X3, X2, e1, LNX(H, b, A1)), ih)
 
 # The batches are the law's
 # -------------------------

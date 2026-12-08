@@ -7,10 +7,6 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/proof/tar1.bend as T1
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/proof/tar4.bend as T4
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
 import ../../bend2-libs/byte-words/lists.bend as BL
@@ -132,7 +128,7 @@ def RBG(+t: Arr.D.BT, k: Nat, +P: Nat, +out: List<&2, U32>, +j: U32, +hj: {U32.t
       +c : List<&2, U32> = Con{BN(t, P), out}
       Equal.trans(Tar.Rb, Tar.rb_go(p, Tar.rb_cons(Words.byte_at(Arr.AR.toArr(t), j), out), (j + 1 : U32)), Tar.rb_go(p, Tar.rb_cons((Arr.AR.toArr(t), BN(t, P)), out), (j + 1 : U32)), Tar.Rb{Arr.AR.toArr(t), Lk.rev_onto(LA(t, p, 1n+P), c)},
         Equal.cong(Array<U32> & U32, Tar.Rb, r => Tar.rb_go(p, Tar.rb_cons(r, out), (j + 1 : U32)), Words.byte_at(Arr.AR.toArr(t), j), (Arr.AR.toArr(t), BN(t, P)), BAN(t, j, P, hj)),
-        RBG(t, p, 1n+P, c, (j + 1 : U32), suc(j, P, hj, T4.ab.s(P, p, Arr.C4.Nat.up(32n, 1n), hb)), bsh(P, p, Arr.C4.Nat.up(32n, 1n), T4.ab.lt(P, p, Arr.C4.Nat.up(32n, 1n), hb))))
+        RBG(t, p, 1n+P, c, (j + 1 : U32), suc(j, P, hj, Nt.ab.s(P, p, Arr.C4.Nat.up(32n, 1n), hb)), bsh(P, p, Arr.C4.Nat.up(32n, 1n), Nt.ab.lt(P, p, Arr.C4.Nat.up(32n, 1n), hb))))
 
 # unpack_go reads 1 + p bytes down from P + p
 def UGB(+t: Arr.D.BT, +P: Nat, p: Nat, +acc: List<&2, U32>, +j: U32, +hj: {U32.to_nat(j) == Nat.add(P, p) : Nat}) -> {BL.unpack_go(1n+p, (Arr.AR.toArr(t), acc), j) == (Arr.AR.toArr(t), UD(t, 1n+p, P, acc)) : Array<U32> & List<&2, U32>}:
@@ -148,24 +144,24 @@ def UGB(+t: Arr.D.BT, +P: Nat, p: Nat, +acc: List<&2, U32>, +j: U32, +hj: {U32.t
         UGB(t, P, q, c, (j - 1 : U32), Lk.dec.ok(j, Nat.add(P, q), hj2)))
 
 # the last of 1 + p bytes from P goes at the end
-def la.snoc(+t: Arr.D.BT, p: Nat, +P: Nat, +acc: List<&2, U32>) -> {T.app(LA(t, p, P), Con{BN(t, Nat.add(P, p)), acc}) == T.app(LA(t, 1n+p, P), acc) : List<&2, U32>}:
+def la.snoc(+t: Arr.D.BT, p: Nat, +P: Nat, +acc: List<&2, U32>) -> {BL.app(LA(t, p, P), Con{BN(t, Nat.add(P, p)), acc}) == BL.app(LA(t, 1n+p, P), acc) : List<&2, U32>}:
   match p:
     case 0n:
       Equal.cong(Nat, List<&2, U32>, z => Con{BN(t, z), acc}, Nat.add(P, 0n), P, Arr.C4.Nat.add_zero(P))
     case 1n+(+q):
-      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{BN(t, P), l}, T.app(LA(t, q, 1n+P), Con{BN(t, Nat.add(P, 1n+q)), acc}), T.app(LA(t, 1n+q, 1n+P), acc),
-        Equal.trans(List<&2, U32>, T.app(LA(t, q, 1n+P), Con{BN(t, Nat.add(P, 1n+q)), acc}), T.app(LA(t, q, 1n+P), Con{BN(t, 1n+Nat.add(P, q)), acc}), T.app(LA(t, 1n+q, 1n+P), acc),
-          Equal.cong(Nat, List<&2, U32>, z => T.app(LA(t, q, 1n+P), Con{BN(t, z), acc}), Nat.add(P, 1n+q), 1n+Nat.add(P, q), Arr.C4.Nat.add_succ(P, q)),
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{BN(t, P), l}, BL.app(LA(t, q, 1n+P), Con{BN(t, Nat.add(P, 1n+q)), acc}), BL.app(LA(t, 1n+q, 1n+P), acc),
+        Equal.trans(List<&2, U32>, BL.app(LA(t, q, 1n+P), Con{BN(t, Nat.add(P, 1n+q)), acc}), BL.app(LA(t, q, 1n+P), Con{BN(t, 1n+Nat.add(P, q)), acc}), BL.app(LA(t, 1n+q, 1n+P), acc),
+          Equal.cong(Nat, List<&2, U32>, z => BL.app(LA(t, q, 1n+P), Con{BN(t, z), acc}), Nat.add(P, 1n+q), 1n+Nat.add(P, q), Arr.C4.Nat.add_succ(P, q)),
           la.snoc(t, q, 1n+P, acc)))
 
 # the descending read is the ascending list
-def UDA(+t: Arr.D.BT, +P: Nat, k: Nat, +acc: List<&2, U32>) -> {UD(t, k, P, acc) == T.app(LA(t, k, P), acc) : List<&2, U32>}:
+def UDA(+t: Arr.D.BT, +P: Nat, k: Nat, +acc: List<&2, U32>) -> {UD(t, k, P, acc) == BL.app(LA(t, k, P), acc) : List<&2, U32>}:
   match k:
     case 0n:
       {==}
     case 1n+(+p):
       +c : List<&2, U32> = Con{BN(t, Nat.add(P, p)), acc}
-      Equal.trans(List<&2, U32>, UD(t, p, P, c), T.app(LA(t, p, P), c), T.app(LA(t, 1n+p, P), acc), UDA(t, P, p, c), la.snoc(t, p, P, acc))
+      Equal.trans(List<&2, U32>, UD(t, p, P, c), BL.app(LA(t, p, P), c), BL.app(LA(t, 1n+p, P), acc), UDA(t, P, p, c), la.snoc(t, p, P, acc))
 
 # sink_onto's list at pos, K = to_nat(pos)
 def RS(+t: Arr.D.BT, K: Nat, +pos: U32, +hK: {U32.to_nat(pos) == K : Nat}) -> {BL.unpack_list(BL.unpack_go(K, (Arr.AR.toArr(t), []), (pos - 1 : U32))) == LA(t, K, 0n) : List<&2, U32>}:
@@ -175,13 +171,13 @@ def RS(+t: Arr.D.BT, K: Nat, +pos: U32, +hK: {U32.to_nat(pos) == K : Nat}) -> {B
     case 1n+(+p):
       Equal.trans(List<&2, U32>, BL.unpack_list(BL.unpack_go(1n+p, (Arr.AR.toArr(t), []), (pos - 1 : U32))), UD(t, 1n+p, 0n, []), LA(t, 1n+p, 0n),
         Equal.cong(Array<U32> & List<&2, U32>, List<&2, U32>, r => BL.unpack_list(r), BL.unpack_go(1n+p, (Arr.AR.toArr(t), []), (pos - 1 : U32)), (Arr.AR.toArr(t), UD(t, 1n+p, 0n, [])), UGB(t, 0n, p, [], (pos - 1 : U32), Lk.dec.ok(pos, p, hK))),
-        Equal.trans(List<&2, U32>, UD(t, 1n+p, 0n, []), T.app(LA(t, 1n+p, 0n), []), LA(t, 1n+p, 0n), UDA(t, 0n, 1n+p, []), T1.app.nil(LA(t, 1n+p, 0n))))
+        Equal.trans(List<&2, U32>, UD(t, 1n+p, 0n, []), BL.app(LA(t, 1n+p, 0n), []), LA(t, 1n+p, 0n), UDA(t, 0n, 1n+p, []), Lk.app.nil(LA(t, 1n+p, 0n))))
 
 # The law
 # -------
 
 def sk.t(+t: Arr.D.BT, +cap: U32, +pos: U32, +out: List<&2, U32>, +K: Nat, +hK: {U32.to_nat(pos) == K : Nat}) -> {Tar.rb_go(U32.to_nat(pos), Tar.Rb{Arr.AR.toArr(t), out}, 0) == Tar.Rb{Arr.AR.toArr(t), Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(t), cap, pos}, []), out)} : Tar.Rb}:
-  +hb = add0l(K, Arr.C4.Nat.up(32n, 1n), T2.lt.sub(K, U32.to_nat(pos), Arr.C4.Nat.up(32n, 1n), Equal.sym(Nat, U32.to_nat(pos), K, hK), T2.u.val(pos)))
+  +hb = add0l(K, Arr.C4.Nat.up(32n, 1n), Nt.lt.sub(K, U32.to_nat(pos), Arr.C4.Nat.up(32n, 1n), Equal.sym(Nat, U32.to_nat(pos), K, hK), Nt.u.val(pos)))
   +eS = Equal.trans(List<&2, U32>, BL.unpack_list(BL.unpack_go(U32.to_nat(pos), (Arr.AR.toArr(t), []), (pos - 1 : U32))), BL.unpack_list(BL.unpack_go(K, (Arr.AR.toArr(t), []), (pos - 1 : U32))), LA(t, K, 0n),
     Equal.cong(Nat, List<&2, U32>, k => BL.unpack_list(BL.unpack_go(k, (Arr.AR.toArr(t), []), (pos - 1 : U32))), U32.to_nat(pos), K, hK), RS(t, K, pos, hK))
   Equal.trans(Tar.Rb, Tar.rb_go(U32.to_nat(pos), Tar.Rb{Arr.AR.toArr(t), out}, 0), Tar.Rb{Arr.AR.toArr(t), Lk.rev_onto(LA(t, K, 0n), out)}, Tar.Rb{Arr.AR.toArr(t), Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(t), cap, pos}, []), out)},

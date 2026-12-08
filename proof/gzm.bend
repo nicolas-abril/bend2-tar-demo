@@ -5,13 +5,11 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/byte-words/words.bend as Words
 import ./pl2.bend as PL2
 import ./wk1.bend as W1
-import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/deflate/LAWS.bend as DLaws
 import ../../bend2-libs/deflate/PROOF.bend as DP
 import ../../bend2-libs/byte-words/lists.bend as BL
@@ -43,7 +41,7 @@ def CGA(n: Nat, h: List<&2, U32>, +k: Nat, +acc: List<&2, U32>) -> {R.carry_go(n
     case 1n+p, Con{+b, t}:
       CGA(p, t, k, Con{b, acc})
 
-def CGX(x: List<&2, U32>, n: Nat, +h: List<&2, U32>, +k: Nat, +acc: List<&2, U32>) -> {R.carry_go(n, T.app(x, h), acc) == R.carry_go(n, T.app(x, List.take(&2, U32, h, Nat.add(n, k))), acc) : List<&2, U32>}:
+def CGX(x: List<&2, U32>, n: Nat, +h: List<&2, U32>, +k: Nat, +acc: List<&2, U32>) -> {R.carry_go(n, BL.app(x, h), acc) == R.carry_go(n, BL.app(x, List.take(&2, U32, h, Nat.add(n, k))), acc) : List<&2, U32>}:
   match x, n:
     case Nil{}, n:
       CGA(n, h, k, acc)
@@ -51,9 +49,9 @@ def CGX(x: List<&2, U32>, n: Nat, +h: List<&2, U32>, +k: Nat, +acc: List<&2, U32
       {==}
     case Con{+y, t}, 1n+(+p):
       -L = List<&2, U32>
-      Equal.trans(L, R.carry_go(p, T.app(t, h), Con{y, acc}), R.carry_go(p, T.app(t, List.take(&2, U32, h, Nat.add(p, 1n+k))), Con{y, acc}), R.carry_go(p, T.app(t, List.take(&2, U32, h, 1n+Nat.add(p, k))), Con{y, acc}),
+      Equal.trans(L, R.carry_go(p, BL.app(t, h), Con{y, acc}), R.carry_go(p, BL.app(t, List.take(&2, U32, h, Nat.add(p, 1n+k))), Con{y, acc}), R.carry_go(p, BL.app(t, List.take(&2, U32, h, 1n+Nat.add(p, k))), Con{y, acc}),
         CGX(t, p, h, 1n+k, Con{y, acc}),
-        Equal.cong(Nat, L, z => R.carry_go(p, T.app(t, List.take(&2, U32, h, z)), Con{y, acc}), Nat.add(p, 1n+k), 1n+Nat.add(p, k), Arr.C4.Nat.add_succ(p, k)))
+        Equal.cong(Nat, L, z => R.carry_go(p, BL.app(t, List.take(&2, U32, h, z)), Con{y, acc}), Nat.add(p, 1n+k), 1n+Nat.add(p, k), Arr.C4.Nat.add_succ(p, k)))
 
 # the next window: from the batch's buffer (b onto the window) as from the
 # whole history (b onto h)
@@ -63,18 +61,18 @@ def CWn(+n: Nat, +b: List<&2, U32>, +h: List<&2, U32>) -> {R.carry_go(n, Lk.rev_
   +w = List.take(&2, U32, h, n)
   +ew = Equal.trans(L, Lk.rev_onto(R.carry_go(n, h, []), []), Lk.rev_onto(Lk.rev_onto(w, []), []), w,
     Equal.cong(L, L, z => Lk.rev_onto(z, []), R.carry_go(n, h, []), Lk.rev_onto(w, []), CGT(n, h, [])),
-    Equal.trans(L, Lk.rev_onto(Lk.rev_onto(w, []), []), T.app(w, []), w, W1.roro(w, [], []), T1.app.nil(w)))
+    Equal.trans(L, Lk.rev_onto(Lk.rev_onto(w, []), []), BL.app(w, []), w, W1.roro(w, [], []), Lk.app.nil(w)))
   +X0 = R.carry_go(n, Lk.rev_onto(b, Lk.rev_onto(R.carry_go(n, h, []), [])), [])
   +X1 = R.carry_go(n, Lk.rev_onto(b, w), [])
-  +X2 = R.carry_go(n, T.app(x, w), [])
-  +X3 = R.carry_go(n, T.app(x, List.take(&2, U32, h, Nat.add(n, 0n))), [])
-  +X4 = R.carry_go(n, T.app(x, h), [])
+  +X2 = R.carry_go(n, BL.app(x, w), [])
+  +X3 = R.carry_go(n, BL.app(x, List.take(&2, U32, h, Nat.add(n, 0n))), [])
+  +X4 = R.carry_go(n, BL.app(x, h), [])
   +X5 = R.carry_go(n, Lk.rev_onto(b, h), [])
   +e1 = Equal.cong(L, L, z => R.carry_go(n, Lk.rev_onto(b, z), []), Lk.rev_onto(R.carry_go(n, h, []), []), w, ew)
-  +e2 = Equal.cong(L, L, z => R.carry_go(n, z, []), Lk.rev_onto(b, w), T.app(x, w), PL2.ro.app2(b, [], w))
-  +e3 = Equal.cong(Nat, L, z => R.carry_go(n, T.app(x, List.take(&2, U32, h, z)), []), n, Nat.add(n, 0n), Equal.sym(Nat, Nat.add(n, 0n), n, Arr.C4.Nat.add_zero(n)))
+  +e2 = Equal.cong(L, L, z => R.carry_go(n, z, []), Lk.rev_onto(b, w), BL.app(x, w), PL2.ro.app2(b, [], w))
+  +e3 = Equal.cong(Nat, L, z => R.carry_go(n, BL.app(x, List.take(&2, U32, h, z)), []), n, Nat.add(n, 0n), Equal.sym(Nat, Nat.add(n, 0n), n, Arr.C4.Nat.add_zero(n)))
   +e4 = Equal.sym(L, X4, X3, CGX(x, n, h, 0n, []))
-  +e5 = Equal.cong(L, L, z => R.carry_go(n, z, []), T.app(x, h), Lk.rev_onto(b, h), Equal.sym(L, Lk.rev_onto(b, h), T.app(x, h), PL2.ro.app2(b, [], h)))
+  +e5 = Equal.cong(L, L, z => R.carry_go(n, z, []), BL.app(x, h), Lk.rev_onto(b, h), Equal.sym(L, Lk.rev_onto(b, h), BL.app(x, h), PL2.ro.app2(b, [], h)))
   Equal.trans(L, X0, X1, X5, e1, Equal.trans(L, X1, X2, X5, e2, Equal.trans(L, X2, X3, X5, e3, Equal.trans(L, X3, X4, X5, e4, e5))))
 
 def CW(+b: List<&2, U32>, +h: List<&2, U32>) -> {R.carry(Lk.rev_onto(b, Lk.rev_onto(R.carry(h), []))) == R.carry(Lk.rev_onto(b, h)) : List<&2, U32>}:
@@ -87,7 +85,7 @@ def PB(xs: List<&2, U32>, +h: List<&2, U32>) -> {R.push_bytes(xs, h) == Lk.rev_o
     case Con{+x, t}:
       PB(t, Con{x, h})
 
-def ROA(x: List<&2, U32>, +y: List<&2, U32>, +a: List<&2, U32>) -> {Lk.rev_onto(T.app(x, y), a) == Lk.rev_onto(y, Lk.rev_onto(x, a)) : List<&2, U32>}:
+def ROA(x: List<&2, U32>, +y: List<&2, U32>, +a: List<&2, U32>) -> {Lk.rev_onto(BL.app(x, y), a) == Lk.rev_onto(y, Lk.rev_onto(x, a)) : List<&2, U32>}:
   match x:
     case Nil{}:
       {==}
@@ -100,10 +98,10 @@ def CAT(+c: List<&2, U32>, +b: List<&2, U32>) -> {Lk.rev_onto(R.cat_bytes(c, b),
   +e2 = Equal.trans(L, R.cat_bytes(c, b), R.push_bytes(Lk.rev_onto(c, []), b), Lk.rev_onto(Lk.rev_onto(c, []), b),
     Equal.cong(L, L, z => R.push_bytes(z, b), R.push_bytes(c, []), Lk.rev_onto(c, []), PB(c, [])),
     PB(Lk.rev_onto(c, []), b))
-  +e3 = Equal.trans(L, Lk.rev_onto(Lk.rev_onto(c, []), b), Lk.rev_onto([], T.app(c, b)), T.app(c, b), W1.roro(c, [], b), {==})
-  +e4 = Equal.trans(L, R.cat_bytes(c, b), Lk.rev_onto(Lk.rev_onto(c, []), b), T.app(c, b), e2, e3)
-  Equal.trans(L, Lk.rev_onto(R.cat_bytes(c, b), []), Lk.rev_onto(T.app(c, b), []), Lk.rev_onto(b, Lk.rev_onto(c, [])),
-    Equal.cong(L, L, z => Lk.rev_onto(z, []), R.cat_bytes(c, b), T.app(c, b), e4),
+  +e3 = Equal.trans(L, Lk.rev_onto(Lk.rev_onto(c, []), b), Lk.rev_onto([], BL.app(c, b)), BL.app(c, b), W1.roro(c, [], b), {==})
+  +e4 = Equal.trans(L, R.cat_bytes(c, b), Lk.rev_onto(Lk.rev_onto(c, []), b), BL.app(c, b), e2, e3)
+  Equal.trans(L, Lk.rev_onto(R.cat_bytes(c, b), []), Lk.rev_onto(BL.app(c, b), []), Lk.rev_onto(b, Lk.rev_onto(c, [])),
+    Equal.cong(L, L, z => Lk.rev_onto(z, []), R.cat_bytes(c, b), BL.app(c, b), e4),
     ROA(c, b, []))
 
 def PD(xs: List<&2, U32>, +h: {Nat.is_lt(0n, Pk.lenn(xs)) == True{} : Bool}) -> {BL.pack_depth(xs) == 23n : Nat}:

@@ -10,7 +10,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/proof/tar5.bend as T5
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/gzip-frame/roundtrip.bend as GR
@@ -28,6 +27,7 @@ import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/gzip-frame/LAWS.bend as GzL
 import ../../bend2-libs/gzip-frame/PROOF.bend as GzP
 import ./td.bend as TD
+import ./md.bend as MD
 
 # run_extract's body for gz = True, at any fuel F
 def RXF.gz(+xv: Bool, F: Nat, +xs: List<&2, U32>) -> List<&2, Tar.Wf>:
@@ -67,26 +67,26 @@ def GXZ(+xv: Bool, +W: List<&2, Tar.Wf>, +Z: List<&2, U32>, +A: List<&2, U32>,
   +MB = U32.is_eq(U32.and(U32.or(Arr.D.bt.get(t, 0), U32.shln(U32.shln(Arr.D.bt.get(t, 1), 24n), 8n)), 65535), 35615)
   +cm = XM.md(W)
   +mu = XM.MU(W)
-  +Y = T.xarchive(T5.mup(cm))
-  +hAY = Equal.trans(List<&2, U32>, A, XS, Y, hA, Equal.cong(M, List<&2, U32>, z => T.xarchive(z), Wo.members(W), T5.mup(cm), Equal.sym(M, T5.mup(cm), Wo.members(W), mu)))
-  +okY = Equal.trans(Bool, T.xmembers_ok(T5.mup(cm)), T.xmembers_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => T.xmembers_ok(z), T5.mup(cm), Wo.members(W), mu), mok)
-  +snY = Equal.trans(Bool, W1.nm_ok(T5.mup(cm)), W1.nm_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => W1.nm_ok(z), T5.mup(cm), Wo.members(W), mu), sn)
-  +nlY = Equal.trans(Bool, Wo.nl_ok(T5.mup(cm)), Wo.nl_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => Wo.nl_ok(z), T5.mup(cm), Wo.members(W), mu), nl)
-  +bigY = Equal.trans(Bool, BL.large(Y), BL.large(XS), True{}, Equal.cong(M, Bool, z => BL.large(T.xarchive(z)), T5.mup(cm), Wo.members(W), mu), big)
+  +Y = T.xarchive(MD.mup(cm))
+  +hAY = Equal.trans(List<&2, U32>, A, XS, Y, hA, Equal.cong(M, List<&2, U32>, z => T.xarchive(z), Wo.members(W), MD.mup(cm), Equal.sym(M, MD.mup(cm), Wo.members(W), mu)))
+  +okY = Equal.trans(Bool, T.xmembers_ok(MD.mup(cm)), T.xmembers_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => T.xmembers_ok(z), MD.mup(cm), Wo.members(W), mu), mok)
+  +snY = Equal.trans(Bool, W1.nm_ok(MD.mup(cm)), W1.nm_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => W1.nm_ok(z), MD.mup(cm), Wo.members(W), mu), sn)
+  +nlY = Equal.trans(Bool, Wo.nl_ok(MD.mup(cm)), Wo.nl_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => Wo.nl_ok(z), MD.mup(cm), Wo.members(W), mu), nl)
+  +bigY = Equal.trans(Bool, BL.large(Y), BL.large(XS), True{}, Equal.cong(M, Bool, z => BL.large(T.xarchive(z)), MD.mup(cm), Wo.members(W), mu), big)
   +E = Words.depth_for(((BL.len(Y) >> 2n) + 3 : U32))
   +X1 = Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{True{}, True{}, xv}, Tar.AData{(Tar.wb_go(Z, Array.new(U32, D, 0), 0), n)}), []))
   +X2 = Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(Gz.is_gzip(Arr.AR.toArr(t)), n, True{}, True{}, xv), []))
   +X3 = Tar.xt_go(F, Tar.xt_turn(Tar.walk_check(Gz.decode_verified(Arr.AR.toArr(t), n), True{}, xv), []))
   +X4 = Tar.xt_go(F, Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(A) >> 2n) + 3 : U32)), Lk.rev_onto(A, []))), BL.len(A)), True{}, xv), []))
   +X5 = Tar.xt_go(F, Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(E, Lk.rev_onto(Y, []))), BL.len(Y)), True{}, xv), []))
-  +X6 = W1.wfs(T5.mup(cm))
+  +X6 = W1.wfs(MD.mup(cm))
   +X7 = W1.wfs(Wo.members(W))
   +e1 = Equal.cong(Array<U32>, L, a => Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{True{}, True{}, xv}, Tar.AData{(a, n)}), [])), Tar.wb_go(Z, Array.new(U32, D, 0), 0), Arr.AR.toArr(t), Aw.wb.new(D, hd, h2, Z, hl))
   +e2 = Equal.cong(Array<U32> & Bool, L, r => Tar.xt_go(F, Tar.xt_turn(Tar.walk_peek(r, n, True{}, True{}, xv), [])), Gz.is_gzip(Arr.AR.toArr(t)), (Arr.AR.toArr(t), MB), ISM(t))
   +e3 = Equal.cong(Gz.Gv, L, g => Tar.xt_go(F, Tar.xt_turn(Tar.walk_check(g, True{}, xv), [])), Gz.decode_verified(Arr.AR.toArr(t), n), Gz.GzOk{Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(A) >> 2n) + 3 : U32)), Lk.rev_onto(A, []))), BL.len(A)}, hV)
   +e4 = Equal.cong(List<&2, U32>, L, l => Tar.xt_go(F, Tar.xt_turn(Tar.walk_start((Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(l) >> 2n) + 3 : U32)), Lk.rev_onto(l, []))), BL.len(l)), True{}, xv), [])), A, Y, hAY)
   +e5 = W2.GZF(xv, cm, E, Lk.OUT.e(Y, bigY), Lk.OUT.e2(Y, bigY), Lk.OUT.room(Y, bigY), okY, snY, nlY, F, hU)
-  +e6 = Equal.cong(M, L, z => W1.wfs(z), T5.mup(cm), Wo.members(W), mu)
+  +e6 = Equal.cong(M, L, z => W1.wfs(z), MD.mup(cm), Wo.members(W), mu)
   Equal.trans(L, X1, X2, W, e1,
     Equal.trans(L, X2, X3, W, e2,
       Equal.trans(L, X3, X4, W, e3,

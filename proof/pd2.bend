@@ -9,7 +9,6 @@ import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/bytes.bend as By
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../core.bend as Tar
 import ./fi.bend as I
 import ./pl.bend as PL

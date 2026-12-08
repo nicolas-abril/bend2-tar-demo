@@ -8,7 +8,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/gzip-frame/gzip.bend as Gz
@@ -47,7 +46,7 @@ def BTr(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
 
 def bf2(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, d: Bool, +g: M.GsD, +a: List<&2, U32>, +p: U32, +k: Nat, +level: U32, +dep: U32, +pay: U32, +dc: U32, +crc: U32, +total: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat,
     +hD: {Nat.is_lt(12n, U32.to_nat(dep)) == True{} : Bool}, +hd: {Nat.is_lt(U32.to_nat(dep), 30n) == True{} : Bool},
-    +hp: {U32.to_nat(p) == Pk.lenn(a) : Nat}, +h32: {Nat.is_lt(Pk.lenn(a), 32768n) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(a), 16n), Lk.Bd(U32.to_nat(dep))) == True{} : Bool}, +ok: {T.bytes_ok(a) == True{} : Bool},
+    +hp: {U32.to_nat(p) == Pk.lenn(a) : Nat}, +h32: {Nat.is_lt(Pk.lenn(a), 32768n) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(a), 16n), Lk.Bd(U32.to_nat(dep))) == True{} : Bool}, +ok: {BL.bytes_ok(a) == True{} : Bool},
     ed: {d == False{} : Bool})
     -> {F2.FR(vb, ot, hot, M.PfR{g, a, p, d, k}, True{}, level, dep, pay, dc, crc, total, out, W, th, Nat.add(EM.pn(GB.bps(dep, a, dc, p, level, False{})), q)) == Tar.wc_go(q, Tar.wc_turn(Tar.fill_start(M.gup(g), Words.Sink{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), Lk.rev_onto(R.carry(a), []))), Tar.batch_cap(dep), 32768}, 32768, GB.bcv(dep, a, dc, p, crc), (total + (p - dc : U32) : U32), CM.cfg(vb, ot, True{}, level, dep, pay)), EM.pso(GB.bps(dep, a, dc, p, level, False{}), out), W, th), W, th) : List<&2, U32>}:
   match d:
@@ -61,7 +60,7 @@ def bf2(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
 # a batch with another after it
 def BFr(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, r: M.PfR, +level: U32, +dep: U32, +pay: U32, +dc: U32, +crc: U32, +total: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat,
     +hD: {Nat.is_lt(12n, U32.to_nat(dep)) == True{} : Bool}, +hd: {Nat.is_lt(U32.to_nat(dep), 30n) == True{} : Bool},
-    +hp: {U32.to_nat(M.pf.pos(r)) == Pk.lenn(M.pf.acc(r)) : Nat}, +h32: {Nat.is_lt(Pk.lenn(M.pf.acc(r)), 32768n) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(M.pf.acc(r)), 16n), Lk.Bd(U32.to_nat(dep))) == True{} : Bool}, +ok: {T.bytes_ok(M.pf.acc(r)) == True{} : Bool},
+    +hp: {U32.to_nat(M.pf.pos(r)) == Pk.lenn(M.pf.acc(r)) : Nat}, +h32: {Nat.is_lt(Pk.lenn(M.pf.acc(r)), 32768n) == False{} : Bool}, +hb: {Nat.is_lt(Nat.add(Pk.lenn(M.pf.acc(r)), 16n), Lk.Bd(U32.to_nat(dep))) == True{} : Bool}, +ok: {BL.bytes_ok(M.pf.acc(r)) == True{} : Bool},
     +ed: {M.pf.done(r) == False{} : Bool})
     -> {F2.FR(vb, ot, hot, r, True{}, level, dep, pay, dc, crc, total, out, W, th, Nat.add(EM.pn(GB.bps(dep, M.pf.acc(r), dc, M.pf.pos(r), level, False{})), q)) == Tar.wc_go(q, Tar.wc_turn(Tar.fill_start(M.gup(M.pf.g(r)), Words.Sink{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), Lk.rev_onto(R.carry(M.pf.acc(r)), []))), Tar.batch_cap(dep), 32768}, 32768, GB.bcv(dep, M.pf.acc(r), dc, M.pf.pos(r), crc), (total + (M.pf.pos(r) - dc : U32) : U32), CM.cfg(vb, ot, True{}, level, dep, pay)), EM.pso(GB.bps(dep, M.pf.acc(r), dc, M.pf.pos(r), level, False{}), out), W, th), W, th) : List<&2, U32>}:
   match r:

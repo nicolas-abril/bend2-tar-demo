@@ -9,8 +9,8 @@ import ../../bend2-libs/proof-kit/bits.bend as Bits
 import ../../bend2-libs/proof-kit/bytes.bend as By
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # Clearing a zero lane
 # --------------------
@@ -227,9 +227,9 @@ def packr0(+d: Nat, +acc: List<&2, U32>) -> {Pk.packr(d, Con{0, acc}) == Pk.pack
       put.at(d, t, q)))
 
 # B3: zero bytes leave the packed tree as it is
-def zr(+d: Nat, k: Nat, +acc: List<&2, U32>) -> {Pk.packr(d, Lk.rev_onto(T.zeros(k), acc)) == Pk.packr(d, acc) : Arr.D.BT}:
+def zr(+d: Nat, k: Nat, +acc: List<&2, U32>) -> {Pk.packr(d, Lk.rev_onto(BL.zeros(k), acc)) == Pk.packr(d, acc) : Arr.D.BT}:
   match k:
     case 0n:
       {==}
     case 1n+(+p):
-      Equal.trans(Arr.D.BT, Pk.packr(d, Lk.rev_onto(T.zeros(p), Con{0, acc})), Pk.packr(d, Con{0, acc}), Pk.packr(d, acc), zr(d, p, Con{0, acc}), packr0(d, acc))
+      Equal.trans(Arr.D.BT, Pk.packr(d, Lk.rev_onto(BL.zeros(p), Con{0, acc})), Pk.packr(d, Con{0, acc}), Pk.packr(d, acc), zr(d, p, Con{0, acc}), packr0(d, acc))

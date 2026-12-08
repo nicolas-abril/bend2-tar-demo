@@ -8,8 +8,6 @@ import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/divmod.bend as DM
-import ../../bend2-libs/ustar/proof/tar1.bend as T1
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/crc32/crc32.bend as Crc32
 import ../../bend2-libs/crc32/LAWS.bend as CrcL
@@ -25,12 +23,12 @@ import ../../bend2-libs/byte-words/lists.bend as BL
 # The lists
 # ---------
 
-def APL(xs: List<&2, U32>, +ys: List<&2, U32>) -> {T.app(xs, ys) == List.append(&2, U32, xs, ys) : List<&2, U32>}:
+def APL(xs: List<&2, U32>, +ys: List<&2, U32>) -> {BL.app(xs, ys) == List.append(&2, U32, xs, ys) : List<&2, U32>}:
   match xs:
     case Nil{}:
       {==}
     case Con{+h, +t}:
-      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{h, l}, T.app(t, ys), List.append(&2, U32, t, ys), APL(t, ys))
+      Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{h, l}, BL.app(t, ys), List.append(&2, U32, t, ys), APL(t, ys))
 
 # a word-aligned position's 30 high bits
 def tl2(x: U32) -> Word(30n):
@@ -111,7 +109,7 @@ def CF(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +u: Word(30n), 
       +X4 = Crc32.list(crc, R.all_bytes(Con{b, G2.pick_bs(d, G2.bsF(n, g1, H1, 32768, pay, W))}))
       +e1 = Equal.cong(Bool, U32, z => G2.pick_u(z, BC, CN), d, True{}, eb)
       +e2 = BCV(g, H, dc, u, hu, crc, k, dep, pay, W, B23, P24, B29, hd, h2, hb)
-      +ecat = Equal.trans(LU, R.cat_bytes(b, []), T.app(b, []), b, G1.capp(b, []), T1.app.nil(b))
+      +ecat = Equal.trans(LU, R.cat_bytes(b, []), BL.app(b, []), b, G1.capp(b, []), Lk.app.nil(b))
       +e3 = Equal.cong(LU, U32, z => Crc32.list(crc, z), b, R.cat_bytes(b, []), Equal.sym(LU, R.cat_bytes(b, []), b, ecat))
       +e4 = Equal.cong(Bool, U32, z => Crc32.list(crc, R.all_bytes(Con{b, G2.pick_bs(z, G2.bsF(n, g1, H1, 32768, pay, W))})), True{}, d, Equal.sym(Bool, d, True{}, eb))
       Equal.trans(U32, X0, BC, X4, e1, Equal.trans(U32, BC, X2, X4, e2, Equal.trans(U32, X2, X3, X4, e3, e4)))
@@ -131,14 +129,14 @@ def CF(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +u: Word(30n), 
       +X2 = Crc32.list(BC, A1)
       +X3 = Crc32.list(Crc32.list(crc, b), A1)
       +X4 = Crc32.list(crc, List.append(&2, U32, b, A1))
-      +X5 = Crc32.list(crc, T.app(b, A1))
+      +X5 = Crc32.list(crc, BL.app(b, A1))
       +X6 = Crc32.list(crc, R.cat_bytes(b, A1))
       +X7 = Crc32.list(crc, R.all_bytes(Con{b, G2.pick_bs(d, G2.bsF(n, g1, H1, 32768, pay, W))}))
       +e1 = Equal.cong(Bool, U32, z => G2.pick_u(z, BC, CN), d, False{}, eb)
       +e3 = Equal.cong(U32, U32, z => Crc32.list(z, A1), BC, Crc32.list(crc, b), BCV(g, H, dc, u, hu, crc, k, dep, pay, W, B23, P24, B29, hd, h2, hb))
       +e4 = Equal.sym(U32, X4, X3, CrcL.append(crc, b, A1))
-      +e5 = Equal.cong(LU, U32, z => Crc32.list(crc, z), List.append(&2, U32, b, A1), T.app(b, A1), Equal.sym(LU, T.app(b, A1), List.append(&2, U32, b, A1), APL(b, A1)))
-      +e6 = Equal.cong(LU, U32, z => Crc32.list(crc, z), T.app(b, A1), R.cat_bytes(b, A1), Equal.sym(LU, R.cat_bytes(b, A1), T.app(b, A1), G1.capp(b, A1)))
+      +e5 = Equal.cong(LU, U32, z => Crc32.list(crc, z), List.append(&2, U32, b, A1), BL.app(b, A1), Equal.sym(LU, BL.app(b, A1), List.append(&2, U32, b, A1), APL(b, A1)))
+      +e6 = Equal.cong(LU, U32, z => Crc32.list(crc, z), BL.app(b, A1), R.cat_bytes(b, A1), Equal.sym(LU, R.cat_bytes(b, A1), BL.app(b, A1), G1.capp(b, A1)))
       +e7 = Equal.cong(Bool, U32, z => Crc32.list(crc, R.all_bytes(Con{b, G2.pick_bs(z, G2.bsF(n, g1, H1, 32768, pay, W))})), False{}, d, Equal.sym(Bool, d, False{}, eb))
       Equal.trans(U32, X0, CN, X7, e1, Equal.trans(U32, CN, X2, X7, ih, Equal.trans(U32, X2, X3, X7, e3, Equal.trans(U32, X3, X4, X7, e4, Equal.trans(U32, X4, X5, X7, e5, Equal.trans(U32, X5, X6, X7, e6, e7))))))
 

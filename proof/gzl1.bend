@@ -9,9 +9,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/proof/tar5.bend as T5
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/byte-words/words.bend as Words
@@ -123,20 +120,20 @@ def rcan(acc: List<&2, U32>, +X: List<&2, U32>, +Y: List<&2, U32>, e: {Lk.rev_on
     case Con{+h, t}:
       Equal.cong(List<&2, U32>, List<&2, U32>, z => tl(z), Con{h, X}, Con{h, Y}, rcan(t, Con{h, X}, Con{h, Y}, e))
 
-def capp(+x: List<&2, U32>, +y: List<&2, U32>) -> {R.cat_bytes(x, y) == T.app(x, y) : List<&2, U32>}:
+def capp(+x: List<&2, U32>, +y: List<&2, U32>) -> {R.cat_bytes(x, y) == BL.app(x, y) : List<&2, U32>}:
   -L = List<&2, U32>
-  Equal.trans(L, R.cat_bytes(x, y), Lk.rev_onto(Lk.rev_onto(x, []), y), T.app(x, y),
+  Equal.trans(L, R.cat_bytes(x, y), Lk.rev_onto(Lk.rev_onto(x, []), y), BL.app(x, y),
     Equal.trans(L, R.cat_bytes(x, y), R.push_bytes(Lk.rev_onto(x, []), y), Lk.rev_onto(Lk.rev_onto(x, []), y),
       Equal.cong(L, L, z => R.push_bytes(z, y), R.push_bytes(x, []), Lk.rev_onto(x, []), GZM.PB(x, [])),
       GZM.PB(Lk.rev_onto(x, []), y)),
     W1.roro(x, [], y))
 
-def lnapp(x: List<&2, U32>, +y: List<&2, U32>) -> {Pk.lenn(T.app(x, y)) == Nat.add(Pk.lenn(x), Pk.lenn(y)) : Nat}:
+def lnapp(x: List<&2, U32>, +y: List<&2, U32>) -> {Pk.lenn(BL.app(x, y)) == Nat.add(Pk.lenn(x), Pk.lenn(y)) : Nat}:
   match x:
     case Nil{}:
       {==}
     case Con{h, t}:
-      Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(T.app(t, y)), Nat.add(Pk.lenn(t), Pk.lenn(y)), lnapp(t, y))
+      Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(BL.app(t, y)), Nat.add(Pk.lenn(t), Pk.lenn(y)), lnapp(t, y))
 
 def tt(a: Bool, +b: Bool, ha: {a == True{} : Bool}, hb: {b == True{} : Bool}) -> {Bool.and(a, b) == True{} : Bool}:
   match a:
@@ -167,7 +164,7 @@ def f0(+g: M.GsD, +dc: U32, +pay: U32, +W: List<&2, Tar.Wf>) -> M.PfR:
 def pb(+g: M.GsD, +dc: U32, +pay: U32, +W: List<&2, Tar.Wf>) -> List<&2, U32>:
   Lk.rev_onto(M.pf.acc(f0(g, dc, pay, W)), [])
 
-def pfa(r: M.PfR, +acc: List<&2, U32>) -> {M.pf.acc(PA.pfx(r, acc)) == T.app(M.pf.acc(r), acc) : List<&2, U32>}:
+def pfa(r: M.PfR, +acc: List<&2, U32>) -> {M.pf.acc(PA.pfx(r, acc)) == BL.app(M.pf.acc(r), acc) : List<&2, U32>}:
   match r:
     case M.PfR{g, a, p, d, k}:
       {==}
@@ -180,9 +177,9 @@ def FA(+g: M.GsD, +H: List<&2, U32>, +dc: U32, +pay: U32, +W: List<&2, Tar.Wf>) 
   +A0 = M.pf.acc(f0(g, dc, pay, W))
   +e1 = Equal.cong(M.PfR, L, z => M.pf.acc(z), M.pf(16384n, True{}, g, w, dc, lim, W), PA.pfx(M.pf(16384n, True{}, g, [], dc, lim, W), w), PA.PFA(16384n, True{}, g, w, dc, lim, W))
   +e2 = pfa(M.pf(16384n, True{}, g, [], dc, lim, W), w)
-  +e3 = Equal.sym(L, Lk.rev_onto(Lk.rev_onto(A0, []), w), T.app(A0, w), W1.roro(A0, [], w))
+  +e3 = Equal.sym(L, Lk.rev_onto(Lk.rev_onto(A0, []), w), BL.app(A0, w), W1.roro(A0, [], w))
   Equal.trans(L, M.pf.acc(fr(g, H, dc, pay, W)), M.pf.acc(PA.pfx(f0(g, dc, pay, W), w)), Lk.rev_onto(pb(g, dc, pay, W), w), e1,
-    Equal.trans(L, M.pf.acc(PA.pfx(f0(g, dc, pay, W), w)), T.app(A0, w), Lk.rev_onto(pb(g, dc, pay, W), w), e2, e3))
+    Equal.trans(L, M.pf.acc(PA.pfx(f0(g, dc, pay, W), w)), BL.app(A0, w), Lk.rev_onto(pb(g, dc, pay, W), w), e2, e3))
 
 # Lengths
 # -------
@@ -199,7 +196,7 @@ def HL(+c: List<&2, U32>, +b: List<&2, U32>, +c8: {Nat.is_eq(U32.to_nat(BL.len(b
   +Lc = Pk.lenn(c)
   +Lb = Pk.lenn(b)
   +Lw = Pk.lenn(Lk.rev_onto(c, []))
-  +e1 = T5.uaeq(BL.len(c), BL.len(b), Lc, Lb, Pk.eq.true(U32.to_nat(BL.len(c)), Lc, c9), Pk.eq.true(U32.to_nat(BL.len(b)), Lb, c8))
+  +e1 = Nt.uaeq(BL.len(c), BL.len(b), Lc, Lb, Pk.eq.true(U32.to_nat(BL.len(c)), Lc, c9), Pk.eq.true(U32.to_nat(BL.len(b)), Lb, c8))
   +e2 = Arr.C4.Nat.add_comm(Lc, Lb)
   +e3 = Equal.cong(Nat, Nat, z => Nat.add(Lb, z), Lc, Lw, Equal.sym(Nat, Lw, Lc, GZM.lenro(c)))
   +e4 = Equal.sym(Nat, Pk.lenn(Lk.rev_onto(b, Lk.rev_onto(c, []))), Nat.add(Lb, Lw), GZM.lro(b, Lk.rev_onto(c, [])))
@@ -246,12 +243,12 @@ def MB(+level: U32, +H: List<&2, U32>, +b: List<&2, U32>, +fin: Bool, +dep: U32,
   +rs = Lk.rev_onto(b, Lk.rev_onto(c, []))
   +er = Equal.sym(L, a, rs, ea)
   +eln = Equal.cong(L, Nat, z => Pk.lenn(z), rs, a, er)
-  +hne = T2.lt.sub2(0n, Pk.lenn(rs), Pk.lenn(a), eln, c5)
-  +hDN = T2.lt.sub(Nat.add(U32.to_nat(BL.len(c)), U32.to_nat(BL.len(b))), Pk.lenn(a), 1n+Arr.AR.P2(24n), Equal.trans(Nat, Nat.add(U32.to_nat(BL.len(c)), U32.to_nat(BL.len(b))), Pk.lenn(rs), Pk.lenn(a), hL, eln), c6)
-  +hP = T2.lt.sub(Pk.lenn(rs), Pk.lenn(a), Lk.Bd(23n), eln, Arr.V.Lt.mono(Pk.lenn(a), 16n, Lk.Bd(23n), c3))
+  +hne = Nt.lt.sub2(0n, Pk.lenn(rs), Pk.lenn(a), eln, c5)
+  +hDN = Nt.lt.sub(Nat.add(U32.to_nat(BL.len(c)), U32.to_nat(BL.len(b))), Pk.lenn(a), 1n+Arr.AR.P2(24n), Equal.trans(Nat, Nat.add(U32.to_nat(BL.len(c)), U32.to_nat(BL.len(b))), Pk.lenn(rs), Pk.lenn(a), hL, eln), c6)
+  +hP = Nt.lt.sub(Pk.lenn(rs), Pk.lenn(a), Lk.Bd(23n), eln, Arr.V.Lt.mono(Pk.lenn(a), 16n, Lk.Bd(23n), c3))
   +e16 = Equal.cong(Nat, Nat, z => Nat.add(z, 16n), Pk.lenn(rs), Pk.lenn(a), eln)
-  +hB = T2.lt.sub(Nat.add(Pk.lenn(rs), 16n), Nat.add(Pk.lenn(a), 16n), Lk.Bd(Dp), e16, c2)
-  +hB23 = T2.lt.sub(Nat.add(Pk.lenn(rs), 16n), Nat.add(Pk.lenn(a), 16n), Lk.Bd(23n), e16, c3)
+  +hB = Nt.lt.sub(Nat.add(Pk.lenn(rs), 16n), Nat.add(Pk.lenn(a), 16n), Lk.Bd(Dp), e16, c2)
+  +hB23 = Nt.lt.sub(Nat.add(Pk.lenn(rs), 16n), Nat.add(Pk.lenn(a), 16n), Lk.Bd(23n), e16, c3)
   +e0 = GZM.BPM(level, c, b, fin, [], Dp, h31, hne, hL, hDN, hP, hB, hB23)
   -X0 = D.parts_list(R.batch_parts(level, c, b, fin), [])
   -X1 = D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(Dp, rs)), BL.len(c), BL.len(b), level, fin), [])

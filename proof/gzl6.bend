@@ -9,7 +9,6 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/gzip-frame/LAWS.bend as GzL
 import ../../bend2-libs/gzip-frame/PROOF.bend as GzP
 import ../../bend2-libs/ustar/tar.bend as T
@@ -79,8 +78,8 @@ def TOTEQ(+W: List<&2, Tar.Wf>, +th: U32, +nb: Nat, +hk: {G2.gzok(nb, PC.g0(W), 
   +el = Equal.cong(L, Nat, z => Pk.lenn(z), A, X, ea)
   +e1 = G4.TOT(nb, d0(W, th), PC.g0(W), [], 0, 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, Arr.BP.U.zero(), hk, {==})
   +AF = R.all_bytes(G2.bsF(nb, PC.g0(W), [], 0, PC.pay(th), W))
-  +hb = T2.lt.sub(Pk.lenn(X), Pk.lenn(AF), Lk.Bd(29n), Equal.sym(Nat, Pk.lenn(AF), Pk.lenn(X), el), tb0(AF, Lk.Bd(29n), G4.TB(nb, d0(W, th), PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, hk)))
-  +e2 = T2.len.v(X, 29n, {==}, hb)
+  +hb = Nt.lt.sub(Pk.lenn(X), Pk.lenn(AF), Lk.Bd(29n), Equal.sym(Nat, Pk.lenn(AF), Pk.lenn(X), el), tb0(AF, Lk.Bd(29n), G4.TB(nb, d0(W, th), PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, hk)))
+  +e2 = Lk.len.vd(X, 29n, {==}, hb)
   Nt.uinj(totT(nb, W, th), BL.len(X), Equal.trans(Nat, U32.to_nat(totT(nb, W, th)), Pk.lenn(A), U32.to_nat(BL.len(X)), e1,
     Equal.trans(Nat, Pk.lenn(A), Pk.lenn(X), U32.to_nat(BL.len(X)), el, Equal.sym(Nat, U32.to_nat(BL.len(X)), Pk.lenn(X), e2))))
 

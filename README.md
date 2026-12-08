@@ -150,9 +150,17 @@ the gzip stream tar cz writes (`gzl6.bend`), and `gzip`, `verified_at`,
 `compress_depth` (compress reads only the packed bytes, at any depth with
 room: `gzm.bend`), `compress_parts` (a batch of at most 60 chunks gives
 fewer than 64 parts: `pg5.bend`) and `stream_cons` (the stream's bytes,
-batch by batch: `gzl4.bend`). gralha-ustar is still reached through its
-proofs: `proof/tar1..5`, `px`, `hx` (the archive read back). Generic
-Nat/list lemmas come from gralha-proof-kit (a lemma library by design).
+batch by batch: `gzl4.bend`). gralha-ustar is reached only through its
+laws as well: `read_header`, `read_pax` and `read_end` (header_at_x and
+header_at read each member's header and the trailer back from the packed
+archive: `wkx.bend`, `wk1.bend`), `head_len`, `record_len`, `padding` and
+`padded` (a member's head and padding sizes: `wkx.bend`, `pd4.bend`,
+`lg.bend`), `head_bytes` (the head is bytes: `pd4.bend`), `head_magic`
+(the archive does not start with gzip's magic: `xm.bend`), and `archive`
+and `archive_bytes` (the model's tgz round trip: `tgz.bend`). No proof
+here imports a library's `proof/` files. Generic Nat/list lemmas come from
+gralha-proof-kit (a lemma library by design); `proof/md.bend` is the
+members as Data, for the walk's inductions.
 `proof/tgz.bend` also proves the model's tgz round trip from
 gralha-gzip-frame's law `gzip`.
 

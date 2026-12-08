@@ -7,13 +7,13 @@
 # one only when the cleaned name is safe (WP, NOK, CLg).
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../../bend2-libs/gzip-frame/gzip.bend as Gzip
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./fu.bend as Fu
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The invariant
 # -------------
@@ -301,7 +301,7 @@ def IND(+n: Nat, t: Tar.Xt, +h: {ok(t, n) == True{} : Bool}) -> {fin(Fu.xst(n, t
           CONT(p, Tar.xt_turn(Tar.step(st, ans), files), STEP(p, st, ans, files, h), x => hx => IND(p, x, hx))
 
 def UB(+u: U32) -> {Nat.is_lt(U32.to_nat(u), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
-  T2.u.val(u)
+  Nt.u.val(u)
 
 def UB1(+u: U32) -> {Nat.is_lt(U32.to_nat(u), 1n+Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
   Arr.V.Lt.succ(U32.to_nat(u), Arr.C4.Nat.up(32n, 1n), UB(u))

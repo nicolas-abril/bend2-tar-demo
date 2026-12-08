@@ -11,12 +11,11 @@ import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
-import ../../bend2-libs/ustar/proof/tar2.bend as T2
-import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ./fm.bend as M
 import ./fi.bend as I
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # the budget along the steps, for any more (hm: more False only where
 # the batch is full)
@@ -74,7 +73,7 @@ def PRG(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
       +np = M.hpos(ft, nm, sz, pos)
       +B1 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
       +B2 = I.hlok(nm, sz)
-      +B3 = T2.cok(Ustar.entry_head(nm, sz))
+      +B3 = BL.chars_ok(Ustar.entry_head(nm, sz))
       +B4 = I.mok(W, rest)
       +hs = I.andl(B1, Bool.and(B2, Bool.and(B3, B4)), hg)
       +g2 = I.andr(B1, Bool.and(B2, Bool.and(B3, B4)), hg)
@@ -119,7 +118,7 @@ def PRG(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
       +take = M.ptake(ll, pos, lim)
       +nl = (ll - take : U32)
       +np = (pos + take : U32)
-      +a1 = Lk.rev_onto(T.zeros(U32.to_nat(take)), acc)
+      +a1 = Lk.rev_onto(BL.zeros(U32.to_nat(take)), acc)
       +b = U32.is_eq(nl, 0)
       +m1 = U32.is_le((np + 512 : U32), lim)
       +g1 = M.pnext(rest, nl, b)
@@ -136,7 +135,7 @@ def PRG(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
       +take = M.ptake(ll, pos, lim)
       +nl = (ll - take : U32)
       +np = (pos + take : U32)
-      +a1 = Lk.rev_onto(T.zeros(U32.to_nat(take)), acc)
+      +a1 = Lk.rev_onto(BL.zeros(U32.to_nat(take)), acc)
       +b = U32.is_eq(nl, 0)
       +m1 = U32.is_lt(np, lim)
       +hP1 = I.Z.hP(ll, acc, pos, lim, hP, hPL)
