@@ -1,7 +1,7 @@
 # A fill's steps do not look at what the batch already holds: run from any
 # acc, it is the run from [] with acc behind (PFA).
 import Base
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar

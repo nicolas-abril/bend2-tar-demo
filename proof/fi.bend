@@ -6,7 +6,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/proof/tar3.bend as T3
@@ -15,6 +15,7 @@ import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ./fm.bend as M
 import ../../bend2-libs/deflate/proof/chunks2.bend as C2
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The invariants
 # --------------
@@ -456,7 +457,7 @@ def PE(+nm: String, +x: U32, +lim: U32, +D: Nat, +h2: {Nat.is_lt(2n+D, 32n) == T
   +L = U32.to_nat(lim)
   +X = U32.to_nat(x)
   +E = U32.to_nat(Ustar.entry_len(nm))
-  +g1 = C2.add.le(X, E, L, 10239n, C2.nlt.le(X, L, hx), hE)
+  +g1 = Nt.add.le(X, E, L, 10239n, Nt.nlt.le(X, L, hx), hE)
   +k = Arr.BP.le.lt.trans(Nat.add(L, 10239n), Nat.add(L, 10256n), Arr.C4.Nat.up(32n, 1n), ge.add.l(L, 10256n, 10239n, {==}), LU(L, D, h2, hR))
   Arr.BP.U.add(x, Ustar.entry_len(nm), C2.lelt(Nat.add(X, E), Nat.add(L, 10239n), Arr.C4.Nat.up(32n, 1n), g1, k))
 

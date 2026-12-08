@@ -6,11 +6,11 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/sink.bend as Sk
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/byte-words/words.bend as Words
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # the capacity 2^D as tar computes it
 def shl1(+d: Nat) -> {U32.shln(1, d) == Arr.AR.A.pow(d) : U32}:
@@ -76,15 +76,15 @@ def pb.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
       Equal.cong(U32, Words.Sink, z => Words.Sink{Arr.AR.toArr(Pk.M.put(d, t, L, z)), C, (p + 1 : U32)}, c, U32.and(c, 255), Equal.sym(U32, U32.and(c, 255), c, hc))))
 
 # B2: put_str writes s's chars after acc, the capacity unchanged
-def ps.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, s: String, +acc: List<&2, U32>, +p: U32, +hP: {U32.to_nat(p) == Pk.lenn(acc) : Nat}, +hs: {R.bytes(T.str_bytes(s)) == T.str_bytes(s) : List<&2, U32>}, +hb: {Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(T.str_bytes(s), acc))), Lk.Bd(d)) == True{} : Bool}) -> {Words.put_str(s, Words.Sink{Arr.AR.toArr(Pk.packr(d, acc)), U32.shln(1, d), p}) == Words.Sink{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(T.str_bytes(s), acc))), U32.shln(1, d), Lk.posn(T.str_bytes(s), p)} : Words.Sink}:
+def ps.ok(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, s: String, +acc: List<&2, U32>, +p: U32, +hP: {U32.to_nat(p) == Pk.lenn(acc) : Nat}, +hs: {BL.bytes(T.str_bytes(s)) == T.str_bytes(s) : List<&2, U32>}, +hb: {Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(T.str_bytes(s), acc))), Lk.Bd(d)) == True{} : Bool}) -> {Words.put_str(s, Words.Sink{Arr.AR.toArr(Pk.packr(d, acc)), U32.shln(1, d), p}) == Words.Sink{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(T.str_bytes(s), acc))), U32.shln(1, d), Lk.posn(T.str_bytes(s), p)} : Words.Sink}:
   match s:
     case SNil{}:
       {==}
     case SCon{Chr{+c}, +t}:
       +C = U32.shln(1, d)
       +xs = T.str_bytes(t)
-      +hc = Equal.cong(List<&2, U32>, U32, l => hd0(l), Con{U32.and(c, 255), R.bytes(xs)}, Con{c, xs}, hs)
-      +ht = Equal.cong(List<&2, U32>, List<&2, U32>, l => tl0(l), Con{U32.and(c, 255), R.bytes(xs)}, Con{c, xs}, hs)
+      +hc = Equal.cong(List<&2, U32>, U32, l => hd0(l), Con{U32.and(c, 255), BL.bytes(xs)}, Con{c, xs}, hs)
+      +ht = Equal.cong(List<&2, U32>, List<&2, U32>, l => tl0(l), Con{U32.and(c, 255), BL.bytes(xs)}, Con{c, xs}, hs)
       +h16 = RB16(xs, Con{c, acc}, Lk.Bd(d), hb)
       +hB = Pk.lt.pred(Nat.add(16n, Pk.lenn(acc)), Lk.Bd(d), h16)
       +h1 = lt.addl(16n, 1n+Pk.lenn(acc), Lk.Bd(d), h16)

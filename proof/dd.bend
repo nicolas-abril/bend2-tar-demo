@@ -13,6 +13,7 @@ import ../../bend2-libs/gzip-frame/gzip.bend as Gz
 import ./fm.bend as M
 import ./cm.bend as CM
 import ./fu.bend as FU
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 def wd(fuel: Nat, t: Tar.Wt, +W: List<&2, Tar.Wf>, +th: U32) -> Bool:
   match fuel, t:
@@ -192,15 +193,15 @@ def AN(ms: List<&1, T.Member>) -> {ne(T.xarchive(ms)) == True{} : Bool}:
       NA(T.xmember_bytes(n, d), T.xarchive(t), AN(t))
 
 # nor is a gzip stream: its header sink comes first
-def HQ(+level: U32, acc: List<&2, U32>) -> {ne(R.sink_onto(Gz.header(Words.sink_new(), level), acc)) == True{} : Bool}:
+def HQ(+level: U32, acc: List<&2, U32>) -> {ne(BL.sink_onto(Gz.header(Words.sink_new(), level), acc)) == True{} : Bool}:
   {==}
 
-def RQ(xs: List<&1, Words.Sink>, -ys: List<&1, Words.Sink>, acc: List<&2, U32>, h: @a: List<&2, U32> -> {ne(R.sinks_onto(ys, a)) == True{} : Bool}) -> {ne(R.sinks_onto(List.reverse.go(&1, Words.Sink, xs, ys), acc)) == True{} : Bool}:
+def RQ(xs: List<&1, Words.Sink>, -ys: List<&1, Words.Sink>, acc: List<&2, U32>, h: @a: List<&2, U32> -> {ne(BL.sinks_onto(ys, a)) == True{} : Bool}) -> {ne(BL.sinks_onto(List.reverse.go(&1, Words.Sink, xs, ys), acc)) == True{} : Bool}:
   match xs:
     case Nil{}:
       h(acc)
     case Con{x, t}:
-      RQ(t, Con{x, ys}, acc, a => h(R.sink_onto(x, a)))
+      RQ(t, Con{x, ys}, acc, a => h(BL.sink_onto(x, a)))
 
 def GN(+level: U32, +crc: U32, bs: List<&1, List<&2, U32>>, +n: U32) -> {ne(GR.gz_stream(level, crc, bs, n)) == True{} : Bool}:
   RQ(R.stream_parts(level, bs, [], [Gz.trailer(Words.sink_new(), crc, n)]), [Gz.header(Words.sink_new(), level)], [], a => HQ(level, a))

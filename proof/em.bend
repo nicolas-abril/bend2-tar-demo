@@ -6,15 +6,15 @@
 # model's catb and sinks_bytes.
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/concat.bend as Cn
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/gzip-frame/gzip.bend as Gz
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
 import ./cm.bend as CM
 import ./sk1.bend as SK
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # The parts' output
 # -----------------
@@ -40,7 +40,7 @@ def pso(ps: List<&1, Words.Sink>, out: List<&2, U32>) -> List<&2, U32>:
     case Nil{}:
       out
     case Con{p, t}:
-      pso(t, Lk.rev_onto(R.sink_onto(p, []), out))
+      pso(t, Lk.rev_onto(BL.sink_onto(p, []), out))
 
 # Parts as Data
 # -------------
@@ -90,7 +90,7 @@ def PN.d(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} 
     case PCon{+x, +cap, +pos, +r}:
       -L = List<&2, U32>
       +c = CM.cfg(vb, ot, True{}, level, dep, pay)
-      +NO = Lk.rev_onto(R.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, []), out)
+      +NO = Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, []), out)
       -X0 = Tar.wc_go(1n+Nat.add(plen(up(r)), q), Tar.Wt{Tar.SParts{up(r), k, c}, Tar.wr_app(Tar.rb_go(U32.to_nat(pos), Tar.Rb{Arr.AR.toArr(x), out}, 0))}, W, th)
       -X1 = Tar.wc_go(Nat.add(plen(up(r)), q), Tar.wc_turn(Tar.parts_next(up(r), k, c), NO, W, th), W, th)
       -X2 = Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, c), pso(up(r), NO), W, th), W, th)
@@ -107,7 +107,7 @@ def EM.d(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} 
     case PCon{+x, +cap, +pos, +r}:
       -L = List<&2, U32>
       +c = CM.cfg(vb, ot, True{}, level, dep, pay)
-      +NO = Lk.rev_onto(R.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, []), out)
+      +NO = Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, []), out)
       -X0 = Tar.wc_go(1n+Nat.add(plen(up(r)), q), Tar.Wt{Tar.SParts{up(r), k, c}, Tar.wr_app(Tar.rb_go(U32.to_nat(pos), Tar.Rb{Arr.AR.toArr(x), out}, 0))}, W, th)
       -X1 = Tar.wc_go(Nat.add(plen(up(r)), q), Tar.wc_turn(Tar.parts_next(up(r), k, c), NO, W, th), W, th)
       -X2 = Tar.wc_go(q, Tar.wc_turn(Tar.parts_next([], k, c), pso(up(r), NO), W, th), W, th)
@@ -141,27 +141,27 @@ def EM(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : 
   em.m(vb, ot, hot, ps, MIRL(ps), k, level, dep, pay, out, W, th, q)
 
 def trl.g(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, ob: Words.Sink, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(2n+q, Tar.wc_turn(Tar.trailer_go(ob, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(ob, []), out)) : List<&2, U32>}:
+    -> {Tar.wc_go(2n+q, Tar.wc_turn(Tar.trailer_go(ob, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(ob, []), out)) : List<&2, U32>}:
   match ob:
     case Words.Sink{a, +cap, +pos}:
       Equal.cong(Tar.Rb, List<&2, U32>, z => Tar.wc_go(2n+q, Tar.Wt{Tar.SEnd{}, Tar.wr_app(z)}, W, th),
-        Tar.rb_go(U32.to_nat(pos), Tar.Rb{a, out}, 0), Tar.Rb{a, Lk.rev_onto(R.sink_onto(Words.Sink{a, cap, pos}, []), out)}, SK.SK(a, cap, pos, out))
+        Tar.rb_go(U32.to_nat(pos), Tar.Rb{a, out}, 0), Tar.Rb{a, Lk.rev_onto(BL.sink_onto(Words.Sink{a, cap, pos}, []), out)}, SK.SK(a, cap, pos, out))
 
 # the last batch's parts done: the trailer, then the run stops
 def TRL(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +crc: U32, +total: U32, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(2n+q, Tar.wc_turn(Tar.parts_next([], Tar.KTrailer{crc, total}, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), crc, total), []), out)) : List<&2, U32>}:
+    -> {Tar.wc_go(2n+q, Tar.wc_turn(Tar.parts_next([], Tar.KTrailer{crc, total}, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), crc, total), []), out)) : List<&2, U32>}:
   trl.g(vb, ot, hot, Gz.trailer(Words.sink_new(), crc, total), level, dep, pay, out, W, th, q)
 
 def hd.g(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, ob: Words.Sink, ms: List<&1, Ustar.Tm>, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(1n+q, Tar.wc_turn(Tar.head_go(ob, ms, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.first_batch(ms, CM.cfg(vb, ot, True{}, level, dep, pay)), Lk.rev_onto(R.sink_onto(ob, []), out), W, th), W, th) : List<&2, U32>}:
+    -> {Tar.wc_go(1n+q, Tar.wc_turn(Tar.head_go(ob, ms, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.first_batch(ms, CM.cfg(vb, ot, True{}, level, dep, pay)), Lk.rev_onto(BL.sink_onto(ob, []), out), W, th), W, th) : List<&2, U32>}:
   match ob:
     case Words.Sink{a, +cap, +pos}:
       Equal.cong(Tar.Rb, List<&2, U32>, z => Tar.wc_go(1n+q, Tar.Wt{Tar.SHead{ms, CM.cfg(vb, ot, True{}, level, dep, pay)}, Tar.wr_app(z)}, W, th),
-        Tar.rb_go(U32.to_nat(pos), Tar.Rb{a, out}, 0), Tar.Rb{a, Lk.rev_onto(R.sink_onto(Words.Sink{a, cap, pos}, []), out)}, SK.SK(a, cap, pos, out))
+        Tar.rb_go(U32.to_nat(pos), Tar.Rb{a, out}, 0), Tar.Rb{a, Lk.rev_onto(BL.sink_onto(Words.Sink{a, cap, pos}, []), out)}, SK.SK(a, cap, pos, out))
 
 # the gzip header, then the first batch
 def HEAD(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, ms: List<&1, Ustar.Tm>, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {Tar.wc_go(1n+q, Tar.wc_turn(Tar.begin_body(True{}, ms, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.first_batch(ms, CM.cfg(vb, ot, True{}, level, dep, pay)), Lk.rev_onto(R.sink_onto(Gz.header(Words.sink_new(), level), []), out), W, th), W, th) : List<&2, U32>}:
+    -> {Tar.wc_go(1n+q, Tar.wc_turn(Tar.begin_body(True{}, ms, CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(q, Tar.wc_turn(Tar.first_batch(ms, CM.cfg(vb, ot, True{}, level, dep, pay)), Lk.rev_onto(BL.sink_onto(Gz.header(Words.sink_new(), level), []), out), W, th), W, th) : List<&2, U32>}:
   hd.g(vb, ot, hot, Gz.header(Words.sink_new(), level), ms, level, dep, pay, out, W, th, q)
 
 # The bridge to the model
@@ -173,7 +173,7 @@ def PSA(xs: List<&1, Words.Sink>, ys: List<&1, Words.Sink>, +out: List<&2, U32>)
     case Nil{}:
       {==}
     case Con{p, t}:
-      PSA(t, ys, Lk.rev_onto(R.sink_onto(p, []), out))
+      PSA(t, ys, Lk.rev_onto(BL.sink_onto(p, []), out))
 
 def ro.app(+xs: List<&2, U32>, +ys: List<&2, U32>, +out: List<&2, U32>) -> {Lk.rev_onto(Cn.lapp(xs, ys), out) == Lk.rev_onto(ys, Lk.rev_onto(xs, out)) : List<&2, U32>}:
   match xs:
@@ -195,28 +195,28 @@ def BR.d(d: PL, +out: List<&2, U32>) -> {pso(up(d), out) == Lk.rev_onto(Cn.catb(
       {==}
     case PCon{+x, +cap, +pos, +r}:
       -L = List<&2, U32>
-      +SO = R.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, [])
+      +SO = BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, [])
       +C = Cn.catb(up(r), [])
       +NO = Lk.rev_onto(SO, out)
       +e1 = BR.d(r, NO)
       +e2 = Equal.sym(L, Lk.rev_onto(Cn.lapp(SO, C), out), Lk.rev_onto(C, NO), ro.app(SO, C, out))
-      +e3 = Equal.cong(L, L, z => Lk.rev_onto(z, out), Cn.lapp(SO, C), R.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C),
-        Equal.sym(L, R.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C), Cn.lapp(SO, C), Cn.so.split2(Words.Sink{Arr.AR.toArr(x), cap, pos}, [], C)))
+      +e3 = Equal.cong(L, L, z => Lk.rev_onto(z, out), Cn.lapp(SO, C), BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C),
+        Equal.sym(L, BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C), Cn.lapp(SO, C), Cn.so.split2(Words.Sink{Arr.AR.toArr(x), cap, pos}, [], C)))
       +X0 = pso(up(r), NO)
       +X1 = Lk.rev_onto(C, NO)
       +X2 = Lk.rev_onto(Cn.lapp(SO, C), out)
-      +X3 = Lk.rev_onto(R.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C), out)
+      +X3 = Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(x), cap, pos}, C), out)
       Equal.trans(L, X0, X1, X3, e1, Equal.trans(L, X1, X2, X3, e2, e3))
 
-def SB.d(+d: PL) -> {List.reverse(&2, U32, pso(up(d), [])) == R.sinks_bytes(up(d)) : List<&2, U32>}:
+def SB.d(+d: PL) -> {List.reverse(&2, U32, pso(up(d), [])) == BL.sinks_bytes(up(d)) : List<&2, U32>}:
   -L = List<&2, U32>
   +C = Cn.catb(up(d), [])
   +e1 = Equal.cong(L, L, z => List.reverse(&2, U32, z), pso(up(d), []), Lk.rev_onto(C, []), BR.d(d, []))
   +e2 = rv(C, [])
-  +e3 = Equal.sym(L, R.sinks_bytes(up(d)), C, Cn.sb.cat(up(d)))
+  +e3 = Equal.sym(L, BL.sinks_bytes(up(d)), C, Cn.sb.cat(up(d)))
   +X0 = List.reverse(&2, U32, pso(up(d), []))
   +X1 = List.reverse(&2, U32, Lk.rev_onto(C, []))
-  +X3 = R.sinks_bytes(up(d))
+  +X3 = BL.sinks_bytes(up(d))
   Equal.trans(L, X0, X1, X3, e1, Equal.trans(L, X1, C, X3, e2, e3))
 
 def br.m(-l: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == l : List<&1, Words.Sink>}>, +out: List<&2, U32>) -> {pso(l, out) == Lk.rev_onto(Cn.catb(l, []), out) : List<&2, U32>}:
@@ -225,10 +225,10 @@ def br.m(-l: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == l : List<
       %e : {pso(_, out) == Lk.rev_onto(Cn.catb(_, []), out) : List<&2, U32>}
       BR.d(d, out)
 
-def sb.m(-l: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == l : List<&1, Words.Sink>}>) -> {List.reverse(&2, U32, pso(l, [])) == R.sinks_bytes(l) : List<&2, U32>}:
+def sb.m(-l: List<&1, Words.Sink>, r: Sigma<&2, &2, PL, d => {up(d) == l : List<&1, Words.Sink>}>) -> {List.reverse(&2, U32, pso(l, [])) == BL.sinks_bytes(l) : List<&2, U32>}:
   match r:
     case (+d, +e):
-      %e : {List.reverse(&2, U32, pso(_, [])) == R.sinks_bytes(_) : List<&2, U32>}
+      %e : {List.reverse(&2, U32, pso(_, [])) == BL.sinks_bytes(_) : List<&2, U32>}
       SB.d(d)
 
 # pso is the parts' bytes (catb) reversed onto out
@@ -236,5 +236,5 @@ def BR(l: List<&1, Words.Sink>, +out: List<&2, U32>) -> {pso(l, out) == Lk.rev_o
   br.m(l, MIRL(l), out)
 
 # from an empty output, the run's bytes are the model's
-def SB(l: List<&1, Words.Sink>) -> {List.reverse(&2, U32, pso(l, [])) == R.sinks_bytes(l) : List<&2, U32>}:
+def SB(l: List<&1, Words.Sink>) -> {List.reverse(&2, U32, pso(l, [])) == BL.sinks_bytes(l) : List<&2, U32>}:
   sb.m(l, MIRL(l))

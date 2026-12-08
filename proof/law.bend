@@ -2,7 +2,6 @@
 # fuel 2^32 (rc.bend), then the plain and gzip'd round trips.
 import Base
 import ../../bend2-libs/ustar/tar.bend as T
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/gzip-frame/roundtrip.bend as GR
 import ../core.bend as Tar
 import ../world.bend as Wo
@@ -12,7 +11,7 @@ import ./cf.bend as CF
 import ./pd.bend as PD
 import ./pd4.bend as PD4
 import ../../bend2-libs/proof-kit/array.bend as Arr
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ./cm.bend as CM
 import ./ck.bend as CK
 import ./lg.bend as LG
@@ -27,6 +26,7 @@ import ./gx.bend as GX
 import ./gxk.bend as GK
 import ./pg.bend as PG
 import ../../bend2-libs/byte-words/words.bend as Words
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # tar cf then tar xf
 def PLAINX(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool}, +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool}, +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool})
@@ -53,7 +53,7 @@ def GZX(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") =
   -L = List<&2, U32>
   -Wl = List<&2, Tar.Wf>
   +hW = PD4.hW(W, ok)
-  +N = R.len(T.xarchive(Wo.members(W)))
+  +N = BL.len(T.xarchive(Wo.members(W)))
   +cr = G6.crcT(4096n, W, th)
   +ec = Equal.trans(L, Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), Tar.wc_go(Arr.C4.Nat.up(32n, 1n), Tar.wc_turn(Tar.create_start(Wo.names(W), True{}, vb, ot, level), [], W, th), W, th), GR.gz_stream(level, cr, G6.bsT(4096n, W, th), N),
     RC.RC(vb, ot, hot, W, Wo.names(W), True{}, level, th),
@@ -84,7 +84,7 @@ def NEZ(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
     -> {DD.ne(Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th)) == True{} : Bool}:
   -L = List<&2, U32>
   +hk = PG.k(W, th, ok)
-  +N = R.len(T.xarchive(Wo.members(W)))
+  +N = BL.len(T.xarchive(Wo.members(W)))
   +cr = G6.crcT(4096n, W, th)
   +ec = Equal.trans(L, Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), Tar.wc_go(Arr.C4.Nat.up(32n, 1n), Tar.wc_turn(Tar.create_start(Wo.names(W), True{}, vb, ot, level), [], W, th), W, th), GR.gz_stream(level, cr, G6.bsT(4096n, W, th), N),
     RC.RC(vb, ot, hot, W, Wo.names(W), True{}, level, th),
@@ -107,7 +107,7 @@ def CO.g(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}) -> {Wo.go
   Arr.BP.and.l(Wo.good(W, Wo.names(W)), Tar.room(Wo.total(W, Wo.names(W))), h)
 
 def WOK(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}, +mo: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}) -> {Wo.world_ok(W) == True{} : Bool}:
-  +B = R.large(T.xarchive(Wo.members(W)))
+  +B = BL.large(T.xarchive(Wo.members(W)))
   +nl = Wo.nl_ok(Wo.members(W))
   Sf.amk(Wo.distinct(W), Bool.and(T.xmembers_ok(Wo.members(W)), Bool.and(nl, B)), CK.DG(W, W, CO.g(W, h)),
     Sf.amk(T.xmembers_ok(Wo.members(W)), Bool.and(nl, B), mo, Sf.amk(nl, B, CK.NL(W, W, CO.g(W, h)), LG.LARGE(W, h, mo))))

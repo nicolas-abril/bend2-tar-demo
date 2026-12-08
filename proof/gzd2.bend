@@ -9,20 +9,17 @@ import ../../bend2-libs/deflate/proof/stream.bend as St
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/bytes.bend as By
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
-import ../../bend2-libs/deflate/proof/reader.bend as Rd
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/outword.bend as Ow
 import ../../bend2-libs/deflate/proof/decoder.bend as Dc
 import ../../bend2-libs/deflate/proof/topa.bend as Ta
-import ../../bend2-libs/deflate/proof/dsz.bend as Z
-import ../../bend2-libs/deflate/proof/dsi.bend as Si
 import ../../bend2-libs/gzip-frame/proof/gzt.bend as Gt
 import ./gzd1.bend as G1
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/gzip-frame/gzip.bend as Gz
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 def GD8.j(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +s0: U32, +s1: U32, +s2: U32, +s3: U32, +r: List<&2, U32>, +hr: {Lk.rev_onto(z, []) == Con{s3, Con{s2, Con{s1, Con{s0, r}}}} : List<&2, U32>}, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(z, [])), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((Lk.posn(z, 0) - 4 : U32)) == Pk.lenn(r) : Nat}:
   +en = Equal.trans(Nat, U32.to_nat(Lk.posn(z, 0)), Pk.lenn(Lk.rev_onto(z, [])), 4n+Pk.lenn(r), Lk.posn.ok(d, h2, z, [], 0, {==}, hl), Gt.gl.eq(d, hd, h2, z, s0, s1, s2, s3, r, hr))
@@ -84,21 +81,21 @@ def IN4.v(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.
   +U = Arr.C4.Nat.up(32n, 1n)
   +T4 = U32.to_nat(4)
   +eq = Equal.trans(Nat, U32.to_nat(U32.shrn(n, 2n)), Pk.q4(U32.to_nat(n)), Pk.q4(N), Pk.idx.q(n), Equal.cong(Nat, Nat, z => Pk.q4(z), U32.to_nat(n), N, hn))
-  +h1 = Ta.ge.add2(N, 20n, Pk.q4(N), T4, Ta.q4.le(N), {==})
-  +hq = Arr.BP.le.lt.trans(Nat.add(Pk.q4(N), T4), Nat.add(N, 20n), U, h1, Z.bdu(Nat.add(N, 20n), K, hK, hB))
+  +h1 = Lk.ge.add2(N, 20n, Pk.q4(N), T4, Lk.q4.le(N), {==})
+  +hq = Arr.BP.le.lt.trans(Nat.add(Pk.q4(N), T4), Nat.add(N, 20n), U, h1, Lk.bdu(Nat.add(N, 20n), K, hK, hB))
   +h = Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(U32.shrn(n, 2n)), T4), U), Nat.is_lt(Nat.add(Pk.q4(N), T4), U), True{},
     Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, T4), U), U32.to_nat(U32.shrn(n, 2n)), Pk.q4(N), eq), hq)
   Equal.trans(Nat, U32.to_nat(U32.add(U32.shrn(n, 2n), 4)), Nat.add(U32.to_nat(U32.shrn(n, 2n)), T4), Nat.add(Pk.q4(N), 4n), Arr.BP.U.add(U32.shrn(n, 2n), 4, h),
     Equal.cong(Nat, Nat, z => Nat.add(z, 4n), U32.to_nat(U32.shrn(n, 2n)), Pk.q4(N), eq))
 
 def IN4.G(+N: Nat, +K: Nat, +hB: {Nat.is_lt(Nat.add(N, 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(K), Nat.add(Pk.q4(N), 4n)) == False{} : Bool}:
-  Z.dd.ge(Arr.AR.P2(K), Nat.add(Pk.q4(N), 4n), Ta.ge.trans(Lk.Bd(K), Nat.add(N, 20n), Nat.double(Nat.double(Nat.add(Pk.q4(N), 4n))), Arr.BP.lt.succ.flip(Nat.add(N, 20n), Lk.Bd(K), hB), q4.l4(N)))
+  Lk.dd.ge(Arr.AR.P2(K), Nat.add(Pk.q4(N), 4n), Lk.ge.trans(Lk.Bd(K), Nat.add(N, 20n), Nat.double(Nat.double(Nat.add(Pk.q4(N), 4n))), Arr.BP.lt.succ.flip(Nat.add(N, 20n), Lk.Bd(K), hB), q4.l4(N)))
 
 def IN4.le(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(K, Words.depth_for(((n >> 2n) + 4 : U32))) == False{} : Bool}:
-  Ta.DFB.le(((n >> 2n) + 4 : U32), Nat.add(Pk.q4(N), 4n), IN4.v(n, N, hn, K, hK, hB), K, Rd.lt.addr(2n, K, 32n, hK), IN4.G(N, K, hB))
+  Lk.DFB.le(((n >> 2n) + 4 : U32), Nat.add(Pk.q4(N), 4n), IN4.v(n, N, hn, K, hK, hB), K, Nt.lt.addr(2n, K, 32n, hK), IN4.G(N, K, hB))
 
 def IN4.e(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(Words.depth_for(((n >> 2n) + 4 : U32)), 32n) == True{} : Bool}:
-  Arr.BP.le.lt.trans(Words.depth_for(((n >> 2n) + 4 : U32)), K, 32n, IN4.le(n, N, hn, K, hK, hB), Rd.lt.addr(2n, K, 32n, hK))
+  Arr.BP.le.lt.trans(Words.depth_for(((n >> 2n) + 4 : U32)), K, 32n, IN4.le(n, N, hn, K, hK, hB), Nt.lt.addr(2n, K, 32n, hK))
 
 def IN4.e2(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(2n+Words.depth_for(((n >> 2n) + 4 : U32)), 32n) == True{} : Bool}:
   Arr.BP.le.lt.trans(2n+Words.depth_for(((n >> 2n) + 4 : U32)), 2n+K, 32n, IN4.le(n, N, hn, K, hK, hB), hK)
@@ -108,8 +105,8 @@ def IN4.room(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {N
   +need = ((n >> 2n) + 4 : U32)
   +G = Nat.add(Pk.q4(N), 4n)
   +P = Arr.AR.P2(Words.depth_for(need))
-  +g = Ta.DFB.ge(need, G, IN4.v(n, N, hn, K, hK, hB), K, Rd.lt.addr(2n, K, 32n, hK), IN4.G(N, K, hB))
-  Rd.lt.le(Nat.double(Nat.double(G)), Nat.add(N, 8n), Nat.double(Nat.double(P)), q4.g4(N), Rd.ge.lt(Nat.double(Nat.double(P)), Nat.double(Nat.double(G)), Z.dd.le(P, G, g)))
+  +g = Lk.DFB.ge(need, G, IN4.v(n, N, hn, K, hK, hB), K, Nt.lt.addr(2n, K, 32n, hK), IN4.G(N, K, hB))
+  Nt.lt.le(Nat.double(Nat.double(G)), Nat.add(N, 8n), Nat.double(Nat.double(P)), q4.g4(N), Nt.ge.lt(Nat.double(Nat.double(P)), Nat.double(Nat.double(G)), Lk.dd.le(P, G, g)))
 
 
 # Tar.llen is Lk.posn
@@ -123,19 +120,19 @@ def ll.eq(+xs: List<&2, U32>, +p: U32) -> {Tar.llen(xs, p) == Lk.posn(xs, p) : U
 # Tar.llen(z, 0) is z's length
 def ll.v(+z: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {U32.to_nat(Tar.llen(z, 0)) == Pk.lenn(Lk.rev_onto(z, [])) : Nat}:
   Equal.trans(Nat, U32.to_nat(Tar.llen(z, 0)), U32.to_nat(Lk.posn(z, 0)), Pk.lenn(Lk.rev_onto(z, [])), Equal.cong(U32, Nat, w => U32.to_nat(w), Tar.llen(z, 0), Lk.posn(z, 0), ll.eq(z, 0)),
-    Lk.posn.ok(K, hK, z, [], 0, {==}, Si.lb.lt(Pk.lenn(Lk.rev_onto(z, [])), K, Si.lb.ro(z, K, hB))))
+    Lk.posn.ok(K, hK, z, [], 0, {==}, Lk.lb.lt(Pk.lenn(Lk.rev_onto(z, [])), K, Lk.lb.ro(z, K, hB))))
 
 # Exported: the input side at tar's extract depth D4 = depth_for(n / 4 + 4),
 # n = Tar.llen(z, 0), for z + 20 <= Bd(K) bytes, 2 + K < 32
 def D4.e(+z: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(Words.depth_for(((Tar.llen(z, 0) >> 2n) + 4 : U32)), 32n) == True{} : Bool}:
-  IN4.e(Tar.llen(z, 0), Pk.lenn(Lk.rev_onto(z, [])), ll.v(z, K, hK, hB), K, hK, Si.lb.ro(z, K, hB))
+  IN4.e(Tar.llen(z, 0), Pk.lenn(Lk.rev_onto(z, [])), ll.v(z, K, hK, hB), K, hK, Lk.lb.ro(z, K, hB))
 
 def D4.e2(+z: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(2n+Words.depth_for(((Tar.llen(z, 0) >> 2n) + 4 : U32)), 32n) == True{} : Bool}:
-  IN4.e2(Tar.llen(z, 0), Pk.lenn(Lk.rev_onto(z, [])), ll.v(z, K, hK, hB), K, hK, Si.lb.ro(z, K, hB))
+  IN4.e2(Tar.llen(z, 0), Pk.lenn(Lk.rev_onto(z, [])), ll.v(z, K, hK, hB), K, hK, Lk.lb.ro(z, K, hB))
 
 # z and 8 bytes of zeros fit
 def D4.room(+z: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), 8n), Lk.Bd(Words.depth_for(((Tar.llen(z, 0) >> 2n) + 4 : U32)))) == True{} : Bool}:
-  IN4.room(Tar.llen(z, 0), Pk.lenn(Lk.rev_onto(z, [])), ll.v(z, K, hK, hB), K, hK, Si.lb.ro(z, K, hB))
+  IN4.room(Tar.llen(z, 0), Pk.lenn(Lk.rev_onto(z, [])), ll.v(z, K, hK, hB), K, hK, Lk.lb.ro(z, K, hB))
 
 # z fits
 def D4.lt(+z: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(2n+K, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(z), 20n), 1n+Lk.Bd(K)) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(Lk.rev_onto(z, [])), Lk.Bd(Words.depth_for(((Tar.llen(z, 0) >> 2n) + 4 : U32)))) == True{} : Bool}:

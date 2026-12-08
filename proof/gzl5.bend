@@ -5,7 +5,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/proof/tar5.bend as T5
@@ -20,6 +20,7 @@ import ./wk1.bend as W1
 import ./gzm.bend as GZM
 import ./gzl1.bend as G1
 import ./gzl2.bend as G2
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # rev_onto onto w cancels
 def rcan2(+X: List<&2, U32>, +Y: List<&2, U32>, +w: List<&2, U32>, +e: {Lk.rev_onto(X, w) == Lk.rev_onto(Y, w) : List<&2, U32>}) -> {X == Y : List<&2, U32>}:
@@ -130,7 +131,7 @@ def TT1(+g: M.GsD, +H: List<&2, U32>, +dc: U32, +total: U32, +k: U32, +pay: U32,
   +r = G1.fr(g, H, dc, pay, W)
   +b = G1.pb(g, dc, pay, W)
   +n = (M.pf.pos(r) - dc : U32)
-  +ep = Equal.trans(Nat, U32.to_nat(n), U32.to_nat(R.len(b)), Pk.lenn(b), Equal.cong(U32, Nat, z => U32.to_nat(z), n, R.len(b), G2.st.ep(g, H, dc, k, pay, W, D, B23, P24, B29, hb)), Pk.eq.true(U32.to_nat(R.len(b)), Pk.lenn(b), G2.bf.c8(r, b, H, dc, k, D, B23, P24, B29, hb)))
+  +ep = Equal.trans(Nat, U32.to_nat(n), U32.to_nat(BL.len(b)), Pk.lenn(b), Equal.cong(U32, Nat, z => U32.to_nat(z), n, BL.len(b), G2.st.ep(g, H, dc, k, pay, W, D, B23, P24, B29, hb)), Pk.eq.true(U32.to_nat(BL.len(b)), Pk.lenn(b), G2.bf.c8(r, b, H, dc, k, D, B23, P24, B29, hb)))
   T5.uadd(29n, {==}, total, n, Pk.lenn(H), Pk.lenn(b), e0, ep, T2.lt.sub2(Nat.add(Pk.lenn(H), Pk.lenn(b)), Lk.Bd(29n), B29, e29, G2.bf.c10(r, b, H, dc, k, D, B23, P24, B29, hb)))
 
 def TOT(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +total: U32, +k: U32, +dep: U32, +pay: U32, +W: List<&2, Tar.Wf>,+B23: Nat, +P24: Nat, +B29: Nat, 
@@ -252,9 +253,9 @@ def BOK(nb: Nat, B: Bool, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +k: U32, +dep:
       +H1 = R.push_bytes(b, H)
       +hb = G2.ok.bf(1n+m, g, H, dc, k, dep, pay, W, B23, P24, B29, hk)
       +ih = BOK(1n+m, M.pf.done(G1.fr(g1, H1, 32768, pay, W)), g1, H1, 32768, (k + 1 : U32), dep, pay, W, B23, P24, B29, {==}, G2.ok.next(1n+m, g, H, dc, k, dep, pay, W, B23, P24, B29, eb, hk))
-      +hc = PL.orf(d, U32.is_lt(k, R.pow2(13n)), eb, G2.bf.c13(r, b, H, dc, k, D, B23, P24, B29, hb))
-      +hr = G1.tt(U32.is_lt(k, R.pow2(13n)), R.batches_go(G2.bsF(1n+m, g1, H1, 32768, pay, W), (k + 1 : U32)), hc, ih)
-      +ha = G1.tt(R.batch_ok(b), Bool.and(U32.is_lt(k, R.pow2(13n)), R.batches_go(G2.bsF(1n+m, g1, H1, 32768, pay, W), (k + 1 : U32))), G2.bf.c11(r, b, H, dc, k, D, B23, P24, B29, hb), hr)
+      +hc = PL.orf(d, U32.is_lt(k, BL.pow2(13n)), eb, G2.bf.c13(r, b, H, dc, k, D, B23, P24, B29, hb))
+      +hr = G1.tt(U32.is_lt(k, BL.pow2(13n)), R.batches_go(G2.bsF(1n+m, g1, H1, 32768, pay, W), (k + 1 : U32)), hc, ih)
+      +ha = G1.tt(R.batch_ok(b), Bool.and(U32.is_lt(k, BL.pow2(13n)), R.batches_go(G2.bsF(1n+m, g1, H1, 32768, pay, W), (k + 1 : U32))), G2.bf.c11(r, b, H, dc, k, D, B23, P24, B29, hb), hr)
       Equal.trans(Bool, R.batches_go(Con{b, G2.pick_bs(d, G2.bsF(1n+m, g1, H1, 32768, pay, W))}, k), R.batches_go(Con{b, G2.bsF(1n+m, g1, H1, 32768, pay, W)}, k), True{},
         Equal.cong(Bool, Bool, z => R.batches_go(Con{b, G2.pick_bs(z, G2.bsF(1n+m, g1, H1, 32768, pay, W))}, k), d, False{}, eb),
         ha)

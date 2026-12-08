@@ -4,8 +4,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
-import ../../bend2-libs/deflate/roundtrip.bend as R
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/gzip-frame/gzip.bend as Gz
 import ../../bend2-libs/ustar/ustar.bend as Ustar
@@ -18,6 +17,7 @@ import ../../bend2-libs/crc32/proof/crc.bend as Crc
 import ../../bend2-libs/crc32/crc32.bend as Crc32
 import ./cc.bend as CC
 import ./em.bend as EM
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # the parts of a batch's buffer a at depth D, from dict on
 def bps(+dep: U32, +a: List<&2, U32>, +dict: U32, +p: U32, +level: U32, +fin: Bool) -> List<&1, Words.Sink>:
@@ -28,11 +28,11 @@ def bcv(+dep: U32, +a: List<&2, U32>, +dict: U32, +p: U32, +crc: U32) -> U32:
 
 # the last batch
 def GBT(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +g: M.GsD, +a: List<&2, U32>, +p: U32, k: Nat, +level: U32, +dep: U32, +pay: U32, +dict: U32, +crc: U32, +total: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
-    -> {F2.FR(vb, ot, hot, M.PfR{g, a, p, True{}, k}, True{}, level, dep, pay, dict, crc, total, out, W, th, Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q)) == List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)), []), EM.pso(bps(dep, a, dict, p, level, True{}), out))) : List<&2, U32>}:
+    -> {F2.FR(vb, ot, hot, M.PfR{g, a, p, True{}, k}, True{}, level, dep, pay, dict, crc, total, out, W, th, Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q)) == List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)), []), EM.pso(bps(dep, a, dict, p, level, True{}), out))) : List<&2, U32>}:
   -L = List<&2, U32>
-  Equal.trans(L, F2.FR(vb, ot, hot, M.PfR{g, a, p, True{}, k}, True{}, level, dep, pay, dict, crc, total, out, W, th, Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q)), Tar.wc_go(Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q), Tar.wc_turn(Tar.batch_gz((Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), bcv(dep, a, dict, p, crc)), M.gup(g), True{}, dict, (p - dict : U32), p, (total + (p - dict : U32) : U32), CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th), List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)), []), EM.pso(bps(dep, a, dict, p, level, True{}), out))),
+  Equal.trans(L, F2.FR(vb, ot, hot, M.PfR{g, a, p, True{}, k}, True{}, level, dep, pay, dict, crc, total, out, W, th, Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q)), Tar.wc_go(Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q), Tar.wc_turn(Tar.batch_gz((Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), bcv(dep, a, dict, p, crc)), M.gup(g), True{}, dict, (p - dict : U32), p, (total + (p - dict : U32) : U32), CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th), List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)), []), EM.pso(bps(dep, a, dict, p, level, True{}), out))),
     Equal.cong(Array<U32> & U32, L, z => Tar.wc_go(Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q), Tar.wc_turn(Tar.batch_gz(z, M.gup(g), True{}, dict, (p - dict : U32), p, (total + (p - dict : U32) : U32), CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th), Crc.fg_T(Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), Arr.AR.toArr(Crc.TT()), dict, Crc32.pick(U32.is_lt(((4 - (dict .&. 3)) .&. 3 : U32), (p - dict : U32)), ((4 - (dict .&. 3)) .&. 3 : U32), (p - dict : U32)), (p - dict : U32), crc), (Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), bcv(dep, a, dict, p, crc)), Crc.fast.fg(Pk.packr(U32.to_nat(dep), a), dict, (p - dict : U32), crc)),
-    Equal.trans(L, Tar.wc_go(Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q), Tar.wc_turn(Tar.batch_gz((Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), bcv(dep, a, dict, p, crc)), M.gup(g), True{}, dict, (p - dict : U32), p, (total + (p - dict : U32) : U32), CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th), Tar.wc_go(2n+q, Tar.wc_turn(Tar.parts_next([], Tar.KTrailer{bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)}, CM.cfg(vb, ot, True{}, level, dep, pay)), EM.pso(bps(dep, a, dict, p, level, True{}), out), W, th), W, th), List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)), []), EM.pso(bps(dep, a, dict, p, level, True{}), out))),
+    Equal.trans(L, Tar.wc_go(Nat.add(EM.pn(bps(dep, a, dict, p, level, True{})), 2n+q), Tar.wc_turn(Tar.batch_gz((Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), bcv(dep, a, dict, p, crc)), M.gup(g), True{}, dict, (p - dict : U32), p, (total + (p - dict : U32) : U32), CM.cfg(vb, ot, True{}, level, dep, pay)), out, W, th), W, th), Tar.wc_go(2n+q, Tar.wc_turn(Tar.parts_next([], Tar.KTrailer{bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)}, CM.cfg(vb, ot, True{}, level, dep, pay)), EM.pso(bps(dep, a, dict, p, level, True{}), out), W, th), W, th), List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)), []), EM.pso(bps(dep, a, dict, p, level, True{}), out))),
       EM.EM(vb, ot, hot, bps(dep, a, dict, p, level, True{}), Tar.KTrailer{bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32)}, level, dep, pay, out, W, th, 2n+q),
       EM.TRL(vb, ot, hot, bcv(dep, a, dict, p, crc), (total + (p - dict : U32) : U32), level, dep, pay, EM.pso(bps(dep, a, dict, p, level, True{}), out), W, th, q)))
 

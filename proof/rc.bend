@@ -4,7 +4,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/byte-words/words.bend as Words
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar
 import ../world.bend as Wo
@@ -13,12 +13,12 @@ import ./gl.bend as GL
 import ./pl.bend as PL
 import ./pl2.bend as PL2
 import ./pc.bend as PC
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/ustar/proof/tar5.bend as T5
 import ./wk1.bend as W1
 import ./wk2.bend as W2
 import ./xm.bend as XM
 import ./fu.bend as FU
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 def RC0(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +ns: List<&2, String>, +gz: Bool, +level: U32, +th: U32) -> {Tar.run_create_v(W, ns, gz, vb, ot, level, th) == Tar.wc_out(Tar.wc_run(32n, Tar.wc_turn(Tar.create_start(ns, gz, vb, ot, level), [], W, th), W, th)) : List<&2, U32>}:
   {==}
@@ -68,7 +68,7 @@ def TOUP(+X: Nat, +h: {Nat.is_lt(X, U32.to_nat(4294967295)) == True{} : Bool}) -
     Arr.BP.lt.trans(X, U32.to_nat(4294967295), 1n+U32.to_nat(4294967295), h, Lk.lt.self(U32.to_nat(4294967295))))
 
 # tar x of the world's plain archive gives the world back
-def XPW(+xv: Bool, +W: List<&2, Tar.Wf>, +ok: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}, +big: {R.large(T.xarchive(Wo.members(W))) == True{} : Bool}, +nl: {Wo.nl_ok(Wo.members(W)) == True{} : Bool}, +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool})
+def XPW(+xv: Bool, +W: List<&2, Tar.Wf>, +ok: {T.xmembers_ok(Wo.members(W)) == True{} : Bool}, +big: {BL.large(T.xarchive(Wo.members(W))) == True{} : Bool}, +nl: {Wo.nl_ok(Wo.members(W)) == True{} : Bool}, +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool})
     -> {Tar.run_extract_v(T.xarchive(Wo.members(W)), False{}, xv) == W : List<&2, Tar.Wf>}:
   -L = List<&2, Tar.Wf>
   -M = List<&1, T.Member>
@@ -77,7 +77,7 @@ def XPW(+xv: Bool, +W: List<&2, Tar.Wf>, +ok: {T.xmembers_ok(Wo.members(W)) == T
   +okc = Equal.trans(Bool, T.xmembers_ok(T5.mup(c)), T.xmembers_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => T.xmembers_ok(z), T5.mup(c), Wo.members(W), mu), ok)
   +snc = Equal.trans(Bool, W1.nm_ok(T5.mup(c)), W1.nm_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => W1.nm_ok(z), T5.mup(c), Wo.members(W), mu), sn)
   +nlc = Equal.trans(Bool, Wo.nl_ok(T5.mup(c)), Wo.nl_ok(Wo.members(W)), True{}, Equal.cong(M, Bool, z => Wo.nl_ok(z), T5.mup(c), Wo.members(W), mu), nl)
-  +bigc = Equal.trans(Bool, R.large(T.xarchive(T5.mup(c))), R.large(T.xarchive(Wo.members(W))), True{}, Equal.cong(M, Bool, z => R.large(T.xarchive(z)), T5.mup(c), Wo.members(W), mu), big)
+  +bigc = Equal.trans(Bool, BL.large(T.xarchive(T5.mup(c))), BL.large(T.xarchive(Wo.members(W))), True{}, Equal.cong(M, Bool, z => BL.large(T.xarchive(z)), T5.mup(c), Wo.members(W), mu), big)
   +hmc = Equal.trans(Bool, XM.mg(T.xarchive(T5.mup(c))), XM.mg(T.xarchive(Wo.members(W))), False{}, Equal.cong(M, Bool, z => XM.mg(T.xarchive(z)), T5.mup(c), Wo.members(W), mu), XM.HMXW(W, ok, nl))
   +X0 = Tar.run_extract_v(T.xarchive(Wo.members(W)), False{}, xv)
   +X1 = W2.RXF(xv, Arr.C4.Nat.up(32n, 1n), T.xarchive(Wo.members(W)))

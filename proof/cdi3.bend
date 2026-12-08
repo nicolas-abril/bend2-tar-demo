@@ -6,7 +6,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/divmod.bend as DM
 import ../../bend2-libs/deflate/proof/sink.bend as Sk
 import ../../bend2-libs/deflate/proof/writer.bend as Wr
@@ -18,6 +18,7 @@ import ./cdi1.bend as I1
 import ./cdi2.bend as I2
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/byte-words/words.bend as Words
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # Bounds
 # ------
@@ -60,8 +61,8 @@ def sbw(+Dp: Nat, +rs: List<&2, U32>, -X: D.Bw) -> {D.OLeaf{D.bw_fin(D.stored_bw
 # sbany's OUTG.ok for the batch
 def L0.o(+rs: List<&2, U32>, +dict: U32, +n: U32, +level: U32, +final: Bool, +Dp: Nat, +h31: {Nat.is_lt(2n+Dp, 31n) == True{} : Bool}, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 15n), Lk.Bd(Dp)) == True{} : Bool}, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(Dp)) == True{} : Bool}) -> {D.stored_out(Arr.AR.toArr(Pk.packr(Dp, rs)), Wr.real(16n, Wr.AW{[], 65536, 0, 0, 0}, False{}), dict, n, final) == (Arr.AR.toArr(Pk.packr(Dp, rs)), Wr.real(16n, ASO(dict, n, final, rs), False{})) : Array<U32> & D.Bw}:
   +hSN = Arr.V.Lt.mono(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 15n, Lk.Bd(Dp), hB)
-  +hNd = C2.lelt(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Lk.Bd(Dp), C2.le.addl(U32.to_nat(dict), U32.to_nat(n)), hSN)
-  +hN0 = C2.le.trans(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Arr.AR.P2(24n), C2.le.addl(U32.to_nat(dict), U32.to_nat(n)), hDN)
+  +hNd = C2.lelt(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Lk.Bd(Dp), Nt.le.addl(U32.to_nat(dict), U32.to_nat(n)), hSN)
+  +hN0 = Nt.le.trans(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Arr.AR.P2(24n), Nt.le.addl(U32.to_nat(dict), U32.to_nat(n)), hDN)
   SB.OUTG.ok(U32.to_nat(65535), {==}, L0l.c.pos65(), n, Dp, h2of(Dp, h31), hNd, dict, U32.to_nat(dict), {==}, hSN, 16n, Wr.AW{[], 65536, 0, 0, 0}, False{}, 1n+23n, Wr.INIT.wi(1n+23n, {==}), {==}, 4n, HS(n, hN0), final, rs, hdof(Dp, h31), h31, hl)
 
 def L0.e0(+rs: List<&2, U32>, +dict: U32, +n: U32, +level: U32, +final: Bool, +Dp: Nat) -> {D.deflate_batch_go(Arr.AR.toArr(Pk.packr(Dp, rs)), dict, n, level, final, True{}) == D.OLeaf{D.bw_fin(D.stored_bw(D.stored_out(Arr.AR.toArr(Pk.packr(Dp, rs)), D.Bw{Words.sink_new(), 0, 0, False{}}, dict, n, final)))} : D.Parts}:

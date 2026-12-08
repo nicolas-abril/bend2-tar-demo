@@ -7,17 +7,18 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/proof/tar5.bend as T5
 import ../../bend2-libs/ustar/tar.bend as T
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ../../bend2-libs/ustar/proof/px.bend as PX
 import ../../bend2-libs/ustar/proof/hx.bend as HX
+import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # the member's own header: past its pax block, if it has one
 def xoff(b: Bool, +name: String, +off: U32) -> U32:
@@ -55,7 +56,7 @@ def NPL(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : B
   +a = HX.ORL(U32.is_lt(100, Ustar.slen(name, 0)), Ustar.starts_magic(name), hp)
   +a2 = Equal.trans(Bool, Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), U32.is_lt(100, Ustar.slen(name, 0)), False{}, Equal.sym(Bool, U32.is_lt(100, Ustar.slen(name, 0)), Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), Arr.AR.u32.lt(100, Ustar.slen(name, 0))), a)
   +a3 = Equal.trans(Bool, Nat.is_lt(100n, L), Nat.is_lt(100n, U32.to_nat(Ustar.slen(name, 0))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(100n, z), L, U32.to_nat(Ustar.slen(name, 0)), Equal.sym(Nat, U32.to_nat(Ustar.slen(name, 0)), L, HX.NLN(name, hb))), a2)
-  C2.nlt.le(L, 100n, a3)
+  Nt.nlt.le(L, 100n, a3)
 
 def NPS(+name: String, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hp: {Ustar.needs_pax(name) == False{} : Bool}) -> {T.str_ok(name, 0) == True{} : Bool}:
   Equal.trans(Bool, T.str_ok(name, 0), T.str_ok(Ustar.cut(100n, name), 0), True{}, Equal.cong(String, Bool, s => T.str_ok(s, 0), name, Ustar.cut(100n, name), Equal.sym(String, Ustar.cut(100n, name), name, CUTID(100n, name, NPL(name, hb, hp)))), HX.CUT100(name, hc))
@@ -85,10 +86,10 @@ def EV(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bo
   +hr = Equal.trans(Bool, Nat.is_lt(Nat.add(String.length(r), 0n), Lk.Bd(11n)), Nat.is_lt(String.length(r), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(11n)), Nat.add(String.length(r), 0n), String.length(r), Arr.C4.Nat.add_zero(String.length(r))), PX.REC.el(name, hb))
   +hk = Equal.trans(Nat, NR, Nat.add(String.length(r), 0n), String.length(r), PX.SLN(r, 0, 0n, {==}, hr), Arr.C4.Nat.add_zero(String.length(r)))
   +h8 = Equal.trans(Bool, Nat.is_lt(NR, Lk.Bd(11n)), Nat.is_lt(String.length(r), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(11n)), NR, String.length(r), hk), PX.REC.el(name, hb))
-  +g1 = C2.add.le(1024n, NR, 1024n, 8191n, C2.le.refl(1024n), h8)
-  +g2 = C2.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, HX.PDL(nr))
+  +g1 = Nt.add.le(1024n, NR, 1024n, 8191n, Nt.le.refl(1024n), h8)
+  +g2 = Nt.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, HX.PDL(nr))
   +b2 = T5.ltB(Nat.add(Nat.add(1024n, NR), PD), 9726n, Lk.Bd(12n), g2, {==})
-  +b1 = T5.ltB(Nat.add(1024n, NR), Nat.add(Nat.add(1024n, NR), PD), Lk.Bd(12n), C2.le.addr(Nat.add(1024n, NR), PD), b2)
+  +b1 = T5.ltB(Nat.add(1024n, NR), Nat.add(Nat.add(1024n, NR), PD), Lk.Bd(12n), Nt.le.addr(Nat.add(1024n, NR), PD), b2)
   +u1 = T5.uadd(12n, {==}, 1024, nr, 1024n, NR, {==}, {==}, b1)
   T5.uadd(12n, {==}, (1024 + nr : U32), Ustar.padding(nr), Nat.add(1024n, NR), PD, u1, {==}, b2)
 
@@ -157,9 +158,9 @@ def XST(b: Bool, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +name: S
 
 # its head, then its data, its padding and what follows
 def XB(+pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +Rt: List<&2, U32>)
-    -> {T.app(pre, T.app(T.xmember_bytes(name, data), Rt)) == T.app(T.app(pre, T.str_bytes(Ustar.entry_head(name, R.len(data)))), T.app(data, T.app(T.zeros(U32.to_nat(Ustar.padding(R.len(data)))), Rt))) : List<&2, U32>}:
-  +HB = T.str_bytes(Ustar.entry_head(name, R.len(data)))
-  +PD = T.zeros(U32.to_nat(Ustar.padding(R.len(data))))
+    -> {T.app(pre, T.app(T.xmember_bytes(name, data), Rt)) == T.app(T.app(pre, T.str_bytes(Ustar.entry_head(name, BL.len(data)))), T.app(data, T.app(T.zeros(U32.to_nat(Ustar.padding(BL.len(data)))), Rt))) : List<&2, U32>}:
+  +HB = T.str_bytes(Ustar.entry_head(name, BL.len(data)))
+  +PD = T.zeros(U32.to_nat(Ustar.padding(BL.len(data))))
   +e1 = Equal.trans(List<&2, U32>, T.app(T.app(HB, T.app(data, PD)), Rt), T.app(HB, T.app(T.app(data, PD), Rt)), T.app(HB, T.app(data, T.app(PD, Rt))), T1.app.assoc(HB, T.app(data, PD), Rt), Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(HB, l), T.app(T.app(data, PD), Rt), T.app(data, T.app(PD, Rt)), T1.app.assoc(data, PD, Rt)))
   Equal.trans(List<&2, U32>, T.app(pre, T.app(T.app(HB, T.app(data, PD)), Rt)), T.app(pre, T.app(HB, T.app(data, T.app(PD, Rt)))), T.app(T.app(pre, HB), T.app(data, T.app(PD, Rt))),
     Equal.cong(List<&2, U32>, List<&2, U32>, l => T.app(pre, l), T.app(T.app(HB, T.app(data, PD)), Rt), T.app(HB, T.app(data, T.app(PD, Rt))), e1),
@@ -172,16 +173,16 @@ def XLP2(+pre: List<&2, U32>, +name: String, +sz: U32, +hc: {T.nchars_ok(name) =
 
 # the bytes up to the next member
 def XLP(+pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool})
-    -> {Pk.lenn(T.app(pre, T.xmember_bytes(name, data))) == Nat.add(Nat.add(Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len(name))), Pk.lenn(data)), Pk.lenn(T.zeros(U32.to_nat(Ustar.padding(R.len(data)))))) : Nat}:
-  +HB = T.str_bytes(Ustar.entry_head(name, R.len(data)))
-  +PD = T.zeros(U32.to_nat(Ustar.padding(R.len(data))))
+    -> {Pk.lenn(T.app(pre, T.xmember_bytes(name, data))) == Nat.add(Nat.add(Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len(name))), Pk.lenn(data)), Pk.lenn(T.zeros(U32.to_nat(Ustar.padding(BL.len(data)))))) : Nat}:
+  +HB = T.str_bytes(Ustar.entry_head(name, BL.len(data)))
+  +PD = T.zeros(U32.to_nat(Ustar.padding(BL.len(data))))
   +L = Pk.lenn(pre)
   +E = U32.to_nat(Ustar.entry_len(name))
   +ld = Pk.lenn(data)
   +lp = Pk.lenn(PD)
   +e0 = Equal.sym(List<&2, U32>, T.app(T.app(pre, HB), T.app(data, PD)), T.app(pre, T.app(HB, T.app(data, PD))), T1.app.assoc(pre, HB, T.app(data, PD)))
   +e1 = Equal.trans(Nat, Pk.lenn(T.app(T.app(pre, HB), T.app(data, PD))), Nat.add(Pk.lenn(T.app(pre, HB)), Pk.lenn(T.app(data, PD))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), T1.lenn.app(T.app(pre, HB), T.app(data, PD)),
-    Equal.trans(Nat, Nat.add(Pk.lenn(T.app(pre, HB)), Pk.lenn(T.app(data, PD))), Nat.add(Nat.add(L, E), Pk.lenn(T.app(data, PD))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(T.app(data, PD))), Pk.lenn(T.app(pre, HB)), Nat.add(L, E), XLP2(pre, name, R.len(data), hc, hb)),
+    Equal.trans(Nat, Nat.add(Pk.lenn(T.app(pre, HB)), Pk.lenn(T.app(data, PD))), Nat.add(Nat.add(L, E), Pk.lenn(T.app(data, PD))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(T.app(data, PD))), Pk.lenn(T.app(pre, HB)), Nat.add(L, E), XLP2(pre, name, BL.len(data), hc, hb)),
       Equal.cong(Nat, Nat, z => Nat.add(Nat.add(L, E), z), Pk.lenn(T.app(data, PD)), Nat.add(ld, lp), T1.lenn.app(data, PD))))
   Equal.trans(Nat, Pk.lenn(T.app(pre, T.xmember_bytes(name, data))), Pk.lenn(T.app(T.app(pre, HB), T.app(data, PD))), Nat.add(Nat.add(Nat.add(L, E), ld), lp), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), T.app(pre, T.xmember_bytes(name, data)), T.app(T.app(pre, HB), T.app(data, PD)), e0),
     Equal.trans(Nat, Pk.lenn(T.app(T.app(pre, HB), T.app(data, PD))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Nat.add(Nat.add(Nat.add(L, E), ld), lp), e1, Equal.sym(Nat, Nat.add(Nat.add(Nat.add(L, E), ld), lp), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Arr.C4.Nat.add_assoc(Nat.add(L, E), ld, lp))))
@@ -193,10 +194,10 @@ def XEH(b: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.i
     +hx: {xs == T.app(pre, T.app(T.xmember_bytes(name, data), Rt)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool},
     +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hne: {String.eq(name, SNil{}) == False{} : Bool}, +hp: {Ustar.needs_pax(name) == b : Bool},
     +hM: {Nat.is_lt(Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len_if(b, name))), 1n+Pk.lenn(xs)) == True{} : Bool})
-    -> {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, R.len(data), 48, xoff(b, name, off), False{}} : Ustar.Hdr}:
+    -> {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, xoff(b, name, off), False{}} : Ustar.Hdr}:
   match b:
     case False{}:
-      +sz = R.len(data)
+      +sz = BL.len(data)
       +hs = NPS(name, hc, hb, hp)
       +hln = T1.name.len(name, hs)
       +Hb = T.str_bytes(Ustar.header(name, sz))
@@ -252,11 +253,11 @@ def XF(+name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +p: Nat, +hc: {T
   +MB = T.xmember_bytes(name, data)
   +E = U32.to_nat(Ustar.entry_len(name))
   +lr = Pk.lenn(Rt)
-  +lp = Pk.lenn(T.zeros(U32.to_nat(Ustar.padding(R.len(data)))))
+  +lp = Pk.lenn(T.zeros(U32.to_nat(Ustar.padding(BL.len(data)))))
   +Y = Nat.add(Pk.lenn(data), lp)
   +eM = Equal.trans(Nat, Pk.lenn(MB), Nat.add(Nat.add(Nat.add(0n, E), Pk.lenn(data)), lp), Nat.add(E, Y), XLP([], name, data, hc, hb), Arr.C4.Nat.add_assoc(E, Pk.lenn(data), lp))
-  +h1 = C2.le.trans(512n, E, Pk.lenn(MB), C2.nlt.le(512n, E, XEL(Ustar.needs_pax(name), name, hb)), Equal.trans(Bool, Nat.is_lt(E, 1n+Pk.lenn(MB)), Nat.is_lt(E, 1n+Nat.add(E, Y)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(E, 1n+z), Pk.lenn(MB), Nat.add(E, Y), eM), C2.le.addr(E, Y)))
-  +h2 = C2.add.le.l(512n, Pk.lenn(MB), lr, h1)
+  +h1 = Nt.le.trans(512n, E, Pk.lenn(MB), Nt.nlt.le(512n, E, XEL(Ustar.needs_pax(name), name, hb)), Equal.trans(Bool, Nat.is_lt(E, 1n+Pk.lenn(MB)), Nat.is_lt(E, 1n+Nat.add(E, Y)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(E, 1n+z), Pk.lenn(MB), Nat.add(E, Y), eM), Nt.le.addr(E, Y)))
+  +h2 = Nt.add.le.l(512n, Pk.lenn(MB), lr, h1)
   +hf2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n))), Nat.is_lt(Pk.lenn(T.app(MB, Rt)), Nat.add(512n, Nat.mul(p, 512n))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(512n, Nat.mul(p, 512n))), Nat.add(Pk.lenn(MB), lr), Pk.lenn(T.app(MB, Rt)), Equal.sym(Nat, Pk.lenn(T.app(MB, Rt)), Nat.add(Pk.lenn(MB), lr), T1.lenn.app(MB, Rt))), hf)
   T5.lt.addl.inv(512n, lr, Nat.mul(p, 512n), C2.lelt(Nat.add(512n, lr), Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n)), h2, hf2))
 
@@ -274,6 +275,6 @@ def XEU(b: Bool, +name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == T
       +hr = Equal.trans(Bool, Nat.is_lt(Nat.add(String.length(r), 0n), Lk.Bd(11n)), Nat.is_lt(String.length(r), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(11n)), Nat.add(String.length(r), 0n), String.length(r), Arr.C4.Nat.add_zero(String.length(r))), PX.REC.el(name, hb))
       +hk = Equal.trans(Nat, NR, Nat.add(String.length(r), 0n), String.length(r), PX.SLN(r, 0, 0n, {==}, hr), Arr.C4.Nat.add_zero(String.length(r)))
       +h8 = Equal.trans(Bool, Nat.is_lt(NR, Lk.Bd(11n)), Nat.is_lt(String.length(r), Lk.Bd(11n)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(11n)), NR, String.length(r), hk), PX.REC.el(name, hb))
-      +g1 = C2.add.le(1024n, NR, 1024n, 8191n, C2.le.refl(1024n), h8)
-      +g2 = C2.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, HX.PDL(nr))
+      +g1 = Nt.add.le(1024n, NR, 1024n, 8191n, Nt.le.refl(1024n), h8)
+      +g2 = Nt.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, HX.PDL(nr))
       Equal.trans(Bool, Nat.is_lt(U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), 10240n), Nat.is_lt(X, 10240n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 10240n), U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), X, EV(name, hb)), T5.ltB(X, 9726n, 10240n, g2, {==}))

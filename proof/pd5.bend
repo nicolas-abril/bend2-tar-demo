@@ -18,6 +18,7 @@ import ./pl2.bend as PL2
 import ./pc.bend as PC
 import ./pd2.bend as A
 import ./pd3.bend as B
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 def pall(+n: Nat, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat) -> Bool:
   Bool.and(PL.plok(n, g, PC.dep(th), PC.pay(th), W), Bool.and(PL2.plv(n, g, PC.dep(th), PC.pay(th), W), Bool.and(PL.pldone(n, g, PC.pay(th), W), Nat.is_lt(PL.plt(n, g, PC.pay(th), W), 1n+Nat.mul(n, C)))))
@@ -26,13 +27,13 @@ def pall(+n: Nat, +g: M.GsD, +th: U32, +W: List<&2, Tar.Wf>, +C: Nat) -> Bool:
 def LT(+k: Nat, +P0: Nat, +C: Nat, +B: Nat, +eP: {P0 == 0n : Nat}, +hk: {Nat.is_lt(k, C) == True{} : Bool})
     -> {Nat.is_lt(Nat.add(k, 1n+P0), 1n+Nat.add(C, B)) == True{} : Bool}:
   +ex = Equal.trans(Nat, Nat.add(k, 1n+P0), Nat.add(k, 1n), 1n+k, Equal.cong(Nat, Nat, z => Nat.add(k, 1n+z), P0, 0n, eP), Arr.C4.Nat.add_comm(k, 1n))
-  +h1 = C2.le.trans(1n+k, C, Nat.add(C, B), A.ltS(k, C, hk), C2.le.addr(C, B))
+  +h1 = Nt.le.trans(1n+k, C, Nat.add(C, B), A.ltS(k, C, hk), Nt.le.addr(C, B))
   I.ltL(1n+k, Nat.add(k, 1n+P0), 1n+Nat.add(C, B), True{}, Equal.sym(Nat, Nat.add(k, 1n+P0), 1n+k, ex), h1)
 
 # not the last: k + 1 + t <= C + B, for t <= B
 def LF(+k: Nat, +P0: Nat, +t: Nat, +C: Nat, +B: Nat, +eP: {P0 == t : Nat}, +hk: {Nat.is_lt(k, C) == True{} : Bool}, +ht: {Nat.is_lt(t, 1n+B) == True{} : Bool})
     -> {Nat.is_lt(Nat.add(k, 1n+P0), 1n+Nat.add(C, B)) == True{} : Bool}:
-  +h1 = C2.add.le(1n+k, t, C, B, A.ltS(k, C, hk), ht)
+  +h1 = Nt.add.le(1n+k, t, C, B, A.ltS(k, C, hk), ht)
   +ex = Equal.trans(Nat, Nat.add(1n+k, t), Nat.add(k, 1n+t), Nat.add(k, 1n+P0), Equal.sym(Nat, Nat.add(k, 1n+t), 1n+Nat.add(k, t), Arr.C4.Nat.add_succ(k, t)),
     Equal.cong(Nat, Nat, z => Nat.add(k, 1n+z), t, P0, Equal.sym(Nat, P0, t, eP)))
   I.ltL(Nat.add(1n+k, t), Nat.add(k, 1n+P0), 1n+Nat.add(C, B), True{}, ex, h1)

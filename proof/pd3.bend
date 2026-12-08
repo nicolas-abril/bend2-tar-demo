@@ -9,7 +9,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/ustar/proof/tar3.bend as T3
 import ../../bend2-libs/ustar/tar.bend as T
@@ -24,6 +24,7 @@ import ./pl2.bend as PL2
 import ./pc.bend as PC
 import ./cf.bend as CF
 import ./pd2.bend as A
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The batch's hypotheses
 # ----------------------
@@ -32,8 +33,8 @@ import ./pd2.bend as A
 def H.U(+th: U32, +acc0: List<&2, U32>, +hA: {Nat.is_lt(Pk.lenn(acc0), 1n+32768n) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(acc0), U32.to_nat(PC.pay(th))), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
   +A0 = Pk.lenn(acc0)
   +PN = U32.to_nat(PC.pay(th))
-  +h0 = C2.add.le.l(A0, 32768n, PN, hA)
-  +h1 = C2.le.trans(Nat.add(A0, PN), Nat.add(32768n, PN), Arr.AR.P2(24n), h0, CF.p24(th))
+  +h0 = Nt.add.le.l(A0, 32768n, PN, hA)
+  +h1 = Nt.le.trans(Nat.add(A0, PN), Nat.add(32768n, PN), Arr.AR.P2(24n), h0, CF.p24(th))
   +h2 = I.ltR(Arr.AR.P2(24n), Arr.AR.P2(32n), Arr.C4.Nat.up(32n, 1n), True{}, A.p2u(32n), Arr.AR.p2.lt(24n, 32n, {==}))
   C2.lelt(Nat.add(A0, PN), Arr.AR.P2(24n), Arr.C4.Nat.up(32n, 1n), h1, h2)
 
@@ -53,7 +54,7 @@ def H.PL(+th: U32, +acc0: List<&2, U32>, +pos0: U32, +hP: {U32.to_nat(pos0) == P
   +A0 = Pk.lenn(acc0)
   +PN = U32.to_nat(PC.pay(th))
   +Lm = U32.to_nat((pos0 + PC.pay(th) : U32))
-  I.ltL(Nat.add(A0, PN), Lm, A0, False{}, Equal.sym(Nat, Lm, Nat.add(A0, PN), H.L(th, acc0, pos0, hP, hA)), C2.le.flip(A0, Nat.add(A0, PN), C2.le.addr(A0, PN)))
+  I.ltL(Nat.add(A0, PN), Lm, A0, False{}, Equal.sym(Nat, Lm, Nat.add(A0, PN), H.L(th, acc0, pos0, hP, hA)), Nt.le.flip(A0, Nat.add(A0, PN), Nt.le.addr(A0, PN)))
 
 # lim + 10256 < Bd(D)
 def H.R(+th: U32, +acc0: List<&2, U32>, +pos0: U32, +hP: {U32.to_nat(pos0) == Pk.lenn(acc0) : Nat}, +hA: {Nat.is_lt(Pk.lenn(acc0), 1n+32768n) == True{} : Bool})
@@ -63,7 +64,7 @@ def H.R(+th: U32, +acc0: List<&2, U32>, +pos0: U32, +hP: {U32.to_nat(pos0) == Pk
   +X = Nat.add(A0, PN)
   +Lm = U32.to_nat((pos0 + PC.pay(th) : U32))
   +D = U32.to_nat(PC.dep(th))
-  +h1 = C2.add.le(X, 10256n, Nat.add(32768n, PN), 16384n, C2.add.le.l(A0, 32768n, PN, hA), {==})
+  +h1 = Nt.add.le(X, 10256n, Nat.add(32768n, PN), 16384n, Nt.add.le.l(A0, 32768n, PN, hA), {==})
   +h2 = C2.lelt(Nat.add(X, 10256n), Nat.add(Nat.add(32768n, PN), 16384n), Lk.Bd(D), h1, CF.room(th))
   I.ltL(Nat.add(X, 10256n), Nat.add(Lm, 10256n), Lk.Bd(D), True{}, Equal.cong(Nat, Nat, z => Nat.add(z, 10256n), X, Lm, Equal.sym(Nat, Lm, X, H.L(th, acc0, pos0, hP, hA))), h2)
 
@@ -90,8 +91,8 @@ def H.h(+th: U32, +g: M.GsD, +acc0: List<&2, U32>, +pos0: U32, +hP: {U32.to_nat(
   +Lm = U32.to_nat(lim)
   +p5 = (pos0 + 512 : U32)
   +h512 = A.P512(th)
-  +hge = I.ge.add.l(A0, PN, 512n, C2.le.flip(512n, PN, h512))
-  +hb0 = C2.lelt(Nat.add(A0, 512n), Nat.add(A0, PN), Arr.C4.Nat.up(32n, 1n), C2.add.le.r(A0, 512n, PN, h512), H.U(th, acc0, hA))
+  +hge = I.ge.add.l(A0, PN, 512n, Nt.le.flip(512n, PN, h512))
+  +hb0 = C2.lelt(Nat.add(A0, 512n), Nat.add(A0, PN), Arr.C4.Nat.up(32n, 1n), Nt.add.le.r(A0, 512n, PN, h512), H.U(th, acc0, hA))
   +e = Equal.trans(Nat, Nat.add(A0, 512n), Nat.add(Np, 512n), Nat.add(Np, U32.to_nat(512)),
     Equal.cong(Nat, Nat, z => Nat.add(z, 512n), A0, Np, Equal.sym(Nat, Np, A0, hP)),
     Equal.cong(Nat, Nat, z => Nat.add(Np, z), 512n, U32.to_nat(512), Equal.sym(Nat, U32.to_nat(512), 512n, I.n512())))
@@ -150,7 +151,7 @@ def B.pok(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +acc0: List<&2, U32>, +pos0
 def B.k(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +acc0: List<&2, U32>, +pos0: U32)
     -> {Nat.is_lt(M.pf.k(M.pf(16384n, True{}, g, acc0, pos0, (pos0 + PC.pay(th) : U32), W)), 1n+16384n) == True{} : Bool}:
   +R = M.pf(16384n, True{}, g, acc0, pos0, (pos0 + PC.pay(th) : U32), W)
-  C2.nlt.le(M.pf.k(R), 16384n, I2.PK(16384n, True{}, g, acc0, pos0, (pos0 + PC.pay(th) : U32), W))
+  Nt.nlt.le(M.pf.k(R), 16384n, I2.PK(16384n, True{}, g, acc0, pos0, (pos0 + PC.pay(th) : U32), W))
 
 # the stream after it keeps its facts
 def B.gok(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +acc0: List<&2, U32>, +pos0: U32, +hP: {U32.to_nat(pos0) == Pk.lenn(acc0) : Nat}, +hA: {Nat.is_lt(Pk.lenn(acc0), 1n+32768n) == True{} : Bool}, +hg: {I.gok(W, g) == True{} : Bool})
@@ -204,7 +205,7 @@ def B.bf(+th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +acc0: List<&2, U32>, +pos0:
   +hR = H.R(th, acc0, pos0, hP, hA)
   +hh = H.h(th, g, acc0, pos0, hP, hA)
   +hp = I2.PO.pos(16384n, True{}, g, acc0, pos0, lim, W, D, CF.h2(th), hP, hPL, hR, hg, hh)
-  +hle = C2.nlt.le(Pk.lenn(M.pf.acc(R)), U32.to_nat(lim), I2.PO.le(16384n, True{}, g, acc0, pos0, lim, W, D, CF.h2(th), hP, hPL, hR, hg, hh))
+  +hle = Nt.nlt.le(Pk.lenn(M.pf.acc(R)), U32.to_nat(lim), I2.PO.le(16384n, True{}, g, acc0, pos0, lim, W, D, CF.h2(th), hP, hPL, hR, hg, hh))
   +hl = C2.lelt(Pk.lenn(M.pf.acc(R)), U32.to_nat(lim), Lk.Bd(D), hle, I.LB(U32.to_nat(lim), D, hR))
   +hd = B.dn(M.pf.done(R), th, W, g, acc0, pos0, hP, hA, hg, {==})
   BFM(R, D, hp, hl, B.ba(th, W, g, acc0, pos0, hP, hA, hg, hb0, hbs), hd)

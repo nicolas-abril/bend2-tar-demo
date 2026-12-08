@@ -7,7 +7,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/concat.bend as Cn
 import ../../bend2-libs/deflate/proof/stl1.bend as F
 import ../../bend2-libs/ustar/tar.bend as T
@@ -25,6 +25,7 @@ import ./cc2.bend as CC2
 import ./gzl1.bend as G1
 import ./gzl2.bend as G2
 import ./gzl3.bend as G3
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # a batch with another after it, given the run from the next
 def GZS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +m: Nat, +g: M.GsD, +H: List<&2, U32>, +dc: U32, +crc: U32, +total: U32, +k: U32, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat,+B23: Nat, +P24: Nat, +B29: Nat, 
@@ -55,7 +56,7 @@ def GZS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
   +Pb = Cn.catb(GB.bps(dep, a, dc, p, level, False{}), [])
   +O1 = EM.pso(GB.bps(dep, a, dc, p, level, False{}), out)
   +Y1 = Cn.catb(R.stream_parts(level, G2.bsF(1n+m, g1, H1, 32768, pay, W), H1, []), [])
-  +TR = R.sink_onto(Gz.trailer(Words.sink_new(), CN, TN), [])
+  +TR = BL.sink_onto(Gz.trailer(Words.sink_new(), CN, TN), [])
   +hb = G2.ok.bf(1n+m, g, H, dc, k, dep, pay, W, B23, P24, B29, hk)
   +c = G1.pb(g1, 32768, pay, W)
   -u = G2.pick_bs(M.pf.done(G1.fr(g1, H1, 32768, pay, W)), G2.bsF(m, M.pf.g(G1.fr(g1, H1, 32768, pay, W)), R.push_bytes(c, H1), 32768, pay, W))
@@ -87,7 +88,7 @@ def GZS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
   +e10 = Equal.cong(L, L, z => List.reverse(&2, U32, Lk.rev_onto(TR, Lk.rev_onto(Cn.lapp(z, Y1), out))), Pb, F.PC(R.batch_parts(level, R.carry(H), b, False{}), []), ePb)
   +e11 = Equal.cong(L, L, z => List.reverse(&2, U32, Lk.rev_onto(TR, Lk.rev_onto(z, out))), Cn.lapp(F.PC(R.batch_parts(level, R.carry(H), b, False{}), []), Y1), Cn.catb(R.stream_parts(level, Con{b, G2.bsF(1n+m, g1, H1, 32768, pay, W)}, H, []), []),
     Equal.sym(L, Cn.catb(R.stream_parts(level, Con{b, G2.bsF(1n+m, g1, H1, 32768, pay, W)}, H, []), []), Cn.lapp(F.PC(R.batch_parts(level, R.carry(H), b, False{}), []), Y1), F.EZ(level, b, c, u, H)))
-  +e12 = Equal.cong(Bool, L, z => List.reverse(&2, U32, Lk.rev_onto(R.sink_onto(Gz.trailer(Words.sink_new(), G2.pick_u(z, BC, CN), G2.pick_u(z, TT, TN)), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, Con{b, G2.pick_bs(z, G2.bsF(1n+m, g1, H1, 32768, pay, W))}, H, []), []), out))), False{}, d, Equal.sym(Bool, d, False{}, eb))
+  +e12 = Equal.cong(Bool, L, z => List.reverse(&2, U32, Lk.rev_onto(BL.sink_onto(Gz.trailer(Words.sink_new(), G2.pick_u(z, BC, CN), G2.pick_u(z, TT, TN)), []), Lk.rev_onto(Cn.catb(R.stream_parts(level, Con{b, G2.pick_bs(z, G2.bsF(1n+m, g1, H1, 32768, pay, W))}, H, []), []), out))), False{}, d, Equal.sym(Bool, d, False{}, eb))
   Equal.trans(L, X0, X1, X12, e1, Equal.trans(L, X1, X2, X12, e2, Equal.trans(L, X2, X3, X12, e3, Equal.trans(L, X3, X4, X12, e4,
     Equal.trans(L, X4, X5, X12, e5, Equal.trans(L, X5, X6, X12, e6, Equal.trans(L, X6, X7, X12, ih, Equal.trans(L, X7, X8, X12, e8,
       Equal.trans(L, X8, X9, X12, e9, Equal.trans(L, X9, X10, X12, e10, Equal.trans(L, X10, X11, X12, e11, e12)))))))))))

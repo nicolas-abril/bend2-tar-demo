@@ -6,7 +6,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/divmod.bend as DM
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar3.bend as T3
@@ -24,6 +24,7 @@ import ./gzm.bend as GZM
 import ./gzl1.bend as G1
 import ./gzl2.bend as G2
 import ./gzb.bend as GB
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # The fold
 # --------
@@ -57,7 +58,7 @@ def CLA(xs: List<&2, U32>, +ys: List<&2, U32>, +c: U32) -> {clm(c, T.app(xs, ys)
     case Con{+x, +t}:
       CLA(t, ys, Crc32.byte(c, U32.and(x, 255)))
 
-def CLB(xs: List<&2, U32>, +c: U32) -> {cl(c, R.bytes(xs)) == clm(c, xs) : U32}:
+def CLB(xs: List<&2, U32>, +c: U32) -> {cl(c, BL.bytes(xs)) == clm(c, xs) : U32}:
   match xs:
     case Nil{}:
       {==}
@@ -82,14 +83,14 @@ def SUBC(n: Nat, +z: U32, +t: List<&2, U32>, +i: Nat) -> {sub(Con{z, t}, 1n+i, n
     case 1n+(+k):
       Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{T3.at(t, i), l}, sub(Con{z, t}, 2n+i, k), sub(t, 1n+i, k), SUBC(k, z, t, 1n+i))
 
-def SUBB(zs: List<&2, U32>) -> {sub(zs, 0n, Pk.lenn(zs)) == R.bytes(zs) : List<&2, U32>}:
+def SUBB(zs: List<&2, U32>) -> {sub(zs, 0n, Pk.lenn(zs)) == BL.bytes(zs) : List<&2, U32>}:
   match zs:
     case Nil{}:
       {==}
     case Con{+z, +t}:
-      Equal.trans(List<&2, U32>, Con{U32.and(z, 255), sub(Con{z, t}, 1n, Pk.lenn(t))}, Con{U32.and(z, 255), sub(t, 0n, Pk.lenn(t))}, Con{U32.and(z, 255), R.bytes(t)},
+      Equal.trans(List<&2, U32>, Con{U32.and(z, 255), sub(Con{z, t}, 1n, Pk.lenn(t))}, Con{U32.and(z, 255), sub(t, 0n, Pk.lenn(t))}, Con{U32.and(z, 255), BL.bytes(t)},
         Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{U32.and(z, 255), l}, sub(Con{z, t}, 1n, Pk.lenn(t)), sub(t, 0n, Pk.lenn(t)), SUBC(Pk.lenn(t), z, t, 0n)),
-        Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{U32.and(z, 255), l}, sub(t, 0n, Pk.lenn(t)), R.bytes(t), SUBB(t)))
+        Equal.cong(List<&2, U32>, List<&2, U32>, l => Con{U32.and(z, 255), l}, sub(t, 0n, Pk.lenn(t)), BL.bytes(t), SUBB(t)))
 
 def XX(+x: U32) -> {U32.xor(U32.xor(x, 4294967295), 4294967295) == x : U32}:
   Equal.trans(U32, U32.xor(U32.xor(x, 4294967295), 4294967295), U32.xor(x, U32.xor(4294967295, 4294967295)), x, L.u.xa(x, 4294967295, 4294967295), L.u.x0(x))
@@ -174,7 +175,7 @@ def BCV(+g: M.GsD, +H: List<&2, U32>, +dc: U32, +u: Word(30n), +hu: {dc == U32{W
   +ra = Lk.rev_onto(b, w)
   +t1 = Pk.packr(D, ra)
   +FA = G1.FA(g, H, dc, pay, W)
-  +ep = Equal.trans(Nat, U32.to_nat(n), U32.to_nat(R.len(b)), Pk.lenn(b), Equal.cong(U32, Nat, z => U32.to_nat(z), n, R.len(b), G2.st.ep(g, H, dc, k, pay, W, D, B23, P24, B29, hb)), Pk.eq.true(U32.to_nat(R.len(b)), Pk.lenn(b), G2.bf.c8(r, b, H, dc, k, D, B23, P24, B29, hb)))
+  +ep = Equal.trans(Nat, U32.to_nat(n), U32.to_nat(BL.len(b)), Pk.lenn(b), Equal.cong(U32, Nat, z => U32.to_nat(z), n, BL.len(b), G2.st.ep(g, H, dc, k, pay, W, D, B23, P24, B29, hb)), Pk.eq.true(U32.to_nat(BL.len(b)), Pk.lenn(b), G2.bf.c8(r, b, H, dc, k, D, B23, P24, B29, hb)))
   +e7 = Pk.eq.true(U32.to_nat(dc), Pk.lenn(w), G2.bf.c7(r, b, H, dc, k, D, B23, P24, B29, hb))
   +hjS = Equal.trans(Nat, U32.to_nat(S), U32.to_nat(dc), Pk.lenn(w), Equal.cong(U32, Nat, z => U32.to_nat(z), S, dc, Equal.sym(U32, dc, S, hu)), e7)
   +c2 = G2.bf.c2(r, b, H, dc, k, D, B23, P24, B29, hb)
@@ -199,9 +200,9 @@ def BCV(+g: M.GsD, +H: List<&2, U32>, +dc: U32, +u: Word(30n), +hu: {dc == U32{W
           Equal.cong(Nat, U32, z => U32.xor(Crc.m2.c(L.pm(z, t1, Crc.mm(cc, S))), 4294967295), U32.to_nat(n), Pk.lenn(b), ep),
           Equal.trans(U32, U32.xor(Crc.m2.c(L.pm(Pk.lenn(b), t1, Crc.mm(cc, S))), 4294967295), U32.xor(cl(cc, sub(b, 0n, Pk.lenn(b))), 4294967295), U32.xor(clm(cc, b), 4294967295),
             Equal.cong(U32, U32, z => U32.xor(z, 4294967295), Crc.m2.c(L.pm(Pk.lenn(b), t1, Crc.mm(cc, S))), cl(cc, sub(b, 0n, Pk.lenn(b))), pma),
-            Equal.trans(U32, U32.xor(cl(cc, sub(b, 0n, Pk.lenn(b))), 4294967295), U32.xor(cl(cc, R.bytes(b)), 4294967295), U32.xor(clm(cc, b), 4294967295),
-              Equal.cong(LU, U32, z => U32.xor(cl(cc, z), 4294967295), sub(b, 0n, Pk.lenn(b)), R.bytes(b), SUBB(b)),
-              Equal.cong(U32, U32, z => U32.xor(z, 4294967295), cl(cc, R.bytes(b)), clm(cc, b), CLB(b, cc))))))))
+            Equal.trans(U32, U32.xor(cl(cc, sub(b, 0n, Pk.lenn(b))), 4294967295), U32.xor(cl(cc, BL.bytes(b)), 4294967295), U32.xor(clm(cc, b), 4294967295),
+              Equal.cong(LU, U32, z => U32.xor(cl(cc, z), 4294967295), sub(b, 0n, Pk.lenn(b)), BL.bytes(b), SUBB(b)),
+              Equal.cong(U32, U32, z => U32.xor(z, 4294967295), cl(cc, BL.bytes(b)), clm(cc, b), CLB(b, cc))))))))
 
 # The batches
 # -----------
@@ -282,11 +283,11 @@ def EXT(+E: Nat, +hd: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+E
   +V0 = U32.xor(Crc.m2.c(L.pm(U32.to_nat(n), t, Crc.mm(cc, S))), 4294967295)
   +V1 = U32.xor(Crc.m2.c(L.pm(Pk.lenn(A), t, Crc.mm(cc, S))), 4294967295)
   +V2 = U32.xor(cl(cc, sub(A, 0n, Pk.lenn(A))), 4294967295)
-  +V3 = U32.xor(cl(cc, R.bytes(A)), 4294967295)
+  +V3 = U32.xor(cl(cc, BL.bytes(A)), 4294967295)
   +V4 = U32.xor(clm(cc, A), 4294967295)
   +ev = Equal.trans(U32, Crc.CV(t, S, n, 0), V0, V4, F.FASTA(t, Word.zero(30n), n, 0),
     Equal.trans(U32, V0, V1, V4, Equal.cong(Nat, U32, z => U32.xor(Crc.m2.c(L.pm(z, t, Crc.mm(cc, S))), 4294967295), U32.to_nat(n), Pk.lenn(A), hn),
       Equal.trans(U32, V1, V2, V4, Equal.cong(U32, U32, z => U32.xor(z, 4294967295), Crc.m2.c(L.pm(Pk.lenn(A), t, Crc.mm(cc, S))), cl(cc, sub(A, 0n, Pk.lenn(A))), pma),
-        Equal.trans(U32, V2, V3, V4, Equal.cong(List<&2, U32>, U32, z => U32.xor(cl(cc, z), 4294967295), sub(A, 0n, Pk.lenn(A)), R.bytes(A), SUBB(A)),
-          Equal.cong(U32, U32, z => U32.xor(z, 4294967295), cl(cc, R.bytes(A)), clm(cc, A), CLB(A, cc))))))
+        Equal.trans(U32, V2, V3, V4, Equal.cong(List<&2, U32>, U32, z => U32.xor(cl(cc, z), 4294967295), sub(A, 0n, Pk.lenn(A)), BL.bytes(A), SUBB(A)),
+          Equal.cong(U32, U32, z => U32.xor(z, 4294967295), cl(cc, BL.bytes(A)), clm(cc, A), CLB(A, cc))))))
   Equal.trans(P, Crc32.fast(Arr.AR.toArr(t), S, n, 0), (Arr.AR.toArr(t), Crc.CV(t, S, n, 0)), (Arr.AR.toArr(t), V4), Crc.fast.ok(t, S, n, 0), Equal.cong(U32, P, z => (Arr.AR.toArr(t), z), Crc.CV(t, S, n, 0), V4, ev))

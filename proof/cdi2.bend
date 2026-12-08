@@ -5,7 +5,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/divmod.bend as DM
 import ../../bend2-libs/deflate/proof/stored.bend as Sd
 import ../../bend2-libs/deflate/proof/chunks.bend as C
@@ -14,6 +14,7 @@ import ../../bend2-libs/deflate/proof/bgeo.bend as Gm
 import ../../bend2-libs/deflate/proof/bgeok.bend as Bk
 import ../../bend2-libs/deflate/proof/bchunk.bend as Bc
 import ../../bend2-libs/deflate/deflate.bend as D
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The arithmetic
 # --------------
@@ -30,7 +31,7 @@ def ARI(+c: Nat, +E: Nat, +L: Nat, +B: Nat, +hle: {Nat.is_lt(E, Nat.double(Nat.d
   +s4 = Equal.trans(Nat, Nat.add(Pk.q4(X), 3n), Nat.add(3n, Pk.q4(X)), Pk.q4(Nat.add(Nat.double(Nat.double(3n)), X)), Arr.C4.Nat.add_comm(Pk.q4(X), 3n), Equal.sym(Nat, Pk.q4(Nat.add(Nat.double(Nat.double(3n)), X)), Nat.add(3n, Pk.q4(X)), C.q4.sh(3n, X)))
   +s5 = Equal.trans(Nat, Nat.add(Nat.double(Nat.double(3n)), X), 15n+E, Nat.add(E, 15n), Equal.cong(Nat, Nat, z => 12n+z, X, 3n+E, Arr.C4.Nat.add_comm(E, 3n)), Arr.C4.Nat.add_comm(15n, E))
   +eV = Equal.trans(Nat, Nat.add(c, Nat.add(Pk.q4(J), 3n)), Nat.add(Pk.q4(X), 3n), Pk.q4(Nat.add(E, 15n)), s3, Equal.trans(Nat, Nat.add(Pk.q4(X), 3n), Pk.q4(Nat.add(Nat.double(Nat.double(3n)), X)), Pk.q4(Nat.add(E, 15n)), s4, Equal.cong(Nat, Nat, z => Pk.q4(z), Nat.add(Nat.double(Nat.double(3n)), X), Nat.add(E, 15n), s5)))
-  +hEB = C2.lelt(Nat.add(E, 15n), Nat.add(L, 15n), Nat.double(Nat.double(B)), C2.add.le.l(E, L, 15n, hE), hB)
+  +hEB = C2.lelt(Nat.add(E, 15n), Nat.add(L, 15n), Nat.double(Nat.double(B)), Nt.add.le.l(E, L, 15n, hE), hB)
   C2.lt.le(Nat.add(c, Nat.add(Pk.q4(J), 3n)), B, C2.lt.rw(Nat.add(c, Nat.add(Pk.q4(J), 3n)), Pk.q4(Nat.add(E, 15n)), B, eV, Pk.q4.lt(Nat.add(E, 15n), B, hEB)))
 
 # One chunk
@@ -47,13 +48,13 @@ def CK.eI(+dict: U32, +k: U32) -> {U32.to_nat((C.cb(dict, k) >> 2n : U32)) == CK
 # the copy's word count, (q4(ce - 4c + 3) + 3), in three steps
 def CK.eY(+dict: U32, +k: U32, +n: U32, +hF1: {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), 1n+Nat.add(U32.to_nat(C.cs(dict, k)), U32.to_nat(253952))) == True{} : Bool}, +hF3: {Nat.is_lt(U32.to_nat(C.cs(dict, k)), 1n+U32.to_nat(C.ce(dict, n, k))) == True{} : Bool}, +hE: {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) + 3 : U32)) == Nat.add(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)), U32.to_nat(3)) : Nat}:
   +LX = Gm.G.LXk(dict, k, n, hF1, hF3, hE)
-  +ay = C2.add.le.l(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)), Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952)), U32.to_nat(3), LX)
+  +ay = Nt.add.le.l(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)), Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952)), U32.to_nat(3), LX)
   Arr.BP.U.add((C.ce(dict, n, k) - C.cb(dict, k) : U32), 3, C2.lelt(Nat.add(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)), U32.to_nat(3)), Nat.add(Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952)), U32.to_nat(3)), Arr.C4.Nat.up(32n, 1n), ay, Gm.G.cfa()))
 
 def CK.eW(+dict: U32, +k: U32, +n: U32, +hF1: {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), 1n+Nat.add(U32.to_nat(C.cs(dict, k)), U32.to_nat(253952))) == True{} : Bool}, +hF3: {Nat.is_lt(U32.to_nat(C.cs(dict, k)), 1n+U32.to_nat(C.ce(dict, n, k))) == True{} : Bool}, +hE: {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {U32.to_nat((((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n) + 3 : U32)) == Nat.add(U32.to_nat(((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n : U32)), U32.to_nat(3)) : Nat}:
   +LY = Gm.G.kY(dict, k, n, Gm.G.LXk(dict, k, n, hF1, hF3, hE))
   +LZ = C2.le.rw(U32.to_nat(((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n : U32)), Pk.q4(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) + 3 : U32))), Pk.q4(Nat.add(Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952)), U32.to_nat(3))), Pk.idx.q((C.ce(dict, n, k) - C.cb(dict, k) + 3 : U32)), C2.q4.mono(U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) + 3 : U32)), Nat.add(Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952)), U32.to_nat(3)), LY))
-  +aw = C2.add.le.l(U32.to_nat(((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n : U32)), Pk.q4(Nat.add(Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952)), U32.to_nat(3))), U32.to_nat(3), LZ)
+  +aw = Nt.add.le.l(U32.to_nat(((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n : U32)), Pk.q4(Nat.add(Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952)), U32.to_nat(3))), U32.to_nat(3), LZ)
   Arr.BP.U.add(((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n : U32), 3, C2.lelt(Nat.add(U32.to_nat(((C.ce(dict, n, k) - C.cb(dict, k) + 3) >> 2n : U32)), U32.to_nat(3)), Nat.add(Pk.q4(Nat.add(Nat.add(Nat.add(U32.to_nat(32768), 3n), U32.to_nat(253952)), U32.to_nat(3))), U32.to_nat(3)), Arr.C4.Nat.up(32n, 1n), aw, Gm.G.cfb()))
 
 def CK.eS(+dict: U32, +k: U32, +n: U32, +hF1: {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), 1n+Nat.add(U32.to_nat(C.cs(dict, k)), U32.to_nat(253952))) == True{} : Bool}, +hF3: {Nat.is_lt(U32.to_nat(C.cs(dict, k)), 1n+U32.to_nat(C.ce(dict, n, k))) == True{} : Bool}, +hE: {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {U32.to_nat((C.ce(dict, n, k) - C.cb(dict, k) : U32)) == Nat.sub(U32.to_nat(C.ce(dict, n, k)), Nat.double(Nat.double(CK.c(dict, k)))) : Nat}:
@@ -73,7 +74,7 @@ def CK.b3(+x: Nat) -> {Nat.add(Pk.q4(Nat.add(x, U32.to_nat(3))), U32.to_nat(3)) 
 def CK.hle(+dict: U32, +k: U32, +n: U32, +hF1: {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), 1n+Nat.add(U32.to_nat(C.cs(dict, k)), U32.to_nat(253952))) == True{} : Bool}, +hF3: {Nat.is_lt(U32.to_nat(C.cs(dict, k)), 1n+U32.to_nat(C.ce(dict, n, k))) == True{} : Bool}, +hE: {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(C.ce(dict, n, k)), Nat.double(Nat.double(CK.c(dict, k)))) == False{} : Bool}:
   +E = U32.to_nat(C.ce(dict, n, k))
   +cb = U32.to_nat(C.cb(dict, k))
-  Equal.trans(Bool, Nat.is_lt(E, Nat.double(Nat.double(CK.c(dict, k)))), Nat.is_lt(E, cb), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(E, z), Nat.double(Nat.double(CK.c(dict, k))), cb, Equal.sym(Nat, cb, Nat.double(Nat.double(CK.c(dict, k))), Gm.G.kB(dict, k))), C2.le.flip(cb, E, Gm.G.BLE(dict, k, n, hF1, hF3, hE)))
+  Equal.trans(Bool, Nat.is_lt(E, Nat.double(Nat.double(CK.c(dict, k)))), Nat.is_lt(E, cb), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(E, z), Nat.double(Nat.double(CK.c(dict, k))), cb, Equal.sym(Nat, cb, Nat.double(Nat.double(CK.c(dict, k))), Gm.G.kB(dict, k))), Nt.le.flip(cb, E, Gm.G.BLE(dict, k, n, hF1, hF3, hE)))
 
 # chunk k's copy: from word cb / 4, its word count; both below 2^D (and the
 # count below 2^17), from bgeo's chunk facts and ce <= dict + n
@@ -106,7 +107,7 @@ def OKI.D(p: Nat, +k: U32, +dict: U32, +n: U32, +hDN: {Nat.is_lt(Nat.add(U32.to_
       +hA = CHK.D(dict, k, n, Bk.F1(dict, k, n, hS, hDN), Bk.F3(dict, k, n, hS, hDN), Bk.E24(dict, k, n, hS, hDN), Bk.F2(dict, k, n, hS, hDN), Dp, hB, Q, eQ)
       +hk2 = C2.dec1(k, q, hk)
       +h1 = C2.lt.rw(Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), Nat.mul(1n+q, U32.to_nat(253952)), U32.to_nat(n), Equal.sym(Nat, Nat.mul(1n+q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), C2.mul.s(q, U32.to_nat(253952))), C2.mlt.rw(1n+q, U32.to_nat(k), U32.to_nat(253952), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(k), 1n+q, hk), hS))
-      +h2 = C2.lelt(Nat.mul(q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), U32.to_nat(n), C2.le.addl(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), h1)
+      +h2 = C2.lelt(Nat.mul(q, U32.to_nat(253952)), Nat.add(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), U32.to_nat(n), Nt.le.addl(U32.to_nat(253952), Nat.mul(q, U32.to_nat(253952))), h1)
       +hS2 = C2.mlt.rw(U32.to_nat((k - 1 : U32)), q, U32.to_nat(253952), U32.to_nat(n), hk2, h2)
       Equal.trans(Bool, C.okD(1n+(1n+q), k, dict, n, Dp, Q), Bool.and(A, C.okD(1n+q, (k - 1 : U32), dict, n, Dp, Q)), True{}, Bc.okD.s(1n+q, k, dict, n, Dp, Q),
         Arr.BP.and.mk(A, C.okD(1n+q, (k - 1 : U32), dict, n, Dp, Q), hA, OKI.D(q, (k - 1 : U32), dict, n, hDN, Dp, hB, Q, eQ, hk2, hS2)))
@@ -147,10 +148,10 @@ def OKZ0(+dict: U32, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(0)), 
   +X0 = Nat.add(U32.to_nat(dict), U32.to_nat(0))
   +eE = ce0(dict)
   +eS = cs0(dict)
-  +hF1 = C2.le.rw(U32.to_nat(C.ce(dict, 0, 0)), X, Nat.add(U32.to_nat(C.cs(dict, 0)), U32.to_nat(253952)), eE, C2.le.rw(X, U32.to_nat(C.cs(dict, 0)), Nat.add(U32.to_nat(C.cs(dict, 0)), U32.to_nat(253952)), Equal.sym(Nat, U32.to_nat(C.cs(dict, 0)), X, eS), C2.le.addr(U32.to_nat(C.cs(dict, 0)), U32.to_nat(253952))))
-  +hF3 = C2.le.rw(U32.to_nat(C.cs(dict, 0)), X, U32.to_nat(C.ce(dict, 0, 0)), eS, C2.le.rwr(U32.to_nat(C.ce(dict, 0, 0)), X, X, eE, C2.le.refl(X)))
+  +hF1 = C2.le.rw(U32.to_nat(C.ce(dict, 0, 0)), X, Nat.add(U32.to_nat(C.cs(dict, 0)), U32.to_nat(253952)), eE, C2.le.rw(X, U32.to_nat(C.cs(dict, 0)), Nat.add(U32.to_nat(C.cs(dict, 0)), U32.to_nat(253952)), Equal.sym(Nat, U32.to_nat(C.cs(dict, 0)), X, eS), Nt.le.addr(U32.to_nat(C.cs(dict, 0)), U32.to_nat(253952))))
+  +hF3 = C2.le.rw(U32.to_nat(C.cs(dict, 0)), X, U32.to_nat(C.ce(dict, 0, 0)), eS, C2.le.rwr(U32.to_nat(C.ce(dict, 0, 0)), X, X, eE, Nt.le.refl(X)))
   +hE = C2.le.rw(U32.to_nat(C.ce(dict, 0, 0)), X, Arr.AR.P2(24n), eE, C2.le.rw(X, X0, Arr.AR.P2(24n), Equal.sym(Nat, X0, X, az(dict)), hDN))
-  +hF2 = C2.le.rw(U32.to_nat(C.ce(dict, 0, 0)), X, X0, eE, C2.le.rwr(X0, X, X, az(dict), C2.le.refl(X)))
+  +hF2 = C2.le.rw(U32.to_nat(C.ce(dict, 0, 0)), X, X0, eE, C2.le.rwr(X0, X, X, az(dict), Nt.le.refl(X)))
   +A = Bool.and(Nat.is_lt(Nat.add(U32.to_nat((C.cb(dict, 0) >> 2n : U32)), U32.to_nat((((C.ce(dict, 0, 0) - C.cb(dict, 0) + 3) >> 2n) + 3 : U32))), 1n+Arr.AR.P2(Dp)), Nat.is_lt(Nat.add(U32.to_nat(0), U32.to_nat((((C.ce(dict, 0, 0) - C.cb(dict, 0) + 3) >> 2n) + 3 : U32))), 1n+Q))
   Equal.trans(Bool, C.okD(1n+0n, 0, dict, 0, Dp, Q), Bool.and(A, C.okD(0n, (0 - 1 : U32), dict, 0, Dp, Q)), True{}, Bc.okD.s(0n, 0, dict, 0, Dp, Q),
     Arr.BP.and.mk(A, C.okD(0n, (0 - 1 : U32), dict, 0, Dp, Q), CHK.D(dict, 0, 0, hF1, hF3, hE, hF2, Dp, hB, Q, eQ), Bc.okD.z((0 - 1 : U32), dict, 0, Dp, Q)))

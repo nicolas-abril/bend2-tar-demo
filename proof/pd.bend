@@ -7,8 +7,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
-import ../../bend2-libs/deflate/proof/chunks2.bend as C2
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./fm.bend as M
@@ -20,6 +19,7 @@ import ./cm.bend as CM
 import ./pd2.bend as A
 import ./pd4.bend as D
 import ./pd5.bend as P5
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 def ALL(+W: List<&2, Tar.Wf>, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool}) -> {P5.pall(4096n, PC.g0(W), th, W, 1n+16384n) == True{} : Bool}:
   +hm0 = I.ltR(Pk.lenn(M.gs(W, PC.g0(W))), Lk.Bd(29n), Nat.mul(4096n, Arr.AR.P2(19n)), True{}, Equal.sym(Nat, Nat.mul(4096n, Arr.AR.P2(19n)), Lk.Bd(29n), A.K4()), D.G0(W, ok))
@@ -41,7 +41,7 @@ def F(+W: List<&2, Tar.Wf>, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
   +PT = PL.plt(4096n, PC.g0(W), PC.pay(th), W)
   +Y = Arr.AR.P2(1n+29n)
   +i4 = P5.X.t(4096n, PC.g0(W), th, W, 1n+16384n, ALL(W, th, ok))
-  +h2 = C2.le.trans(PT, Nat.mul(4096n, 1n+16384n), Y, i4, A.K5())
+  +h2 = Nt.le.trans(PT, Nat.mul(4096n, 1n+16384n), Y, i4, A.K5())
   +fu = A.FU2(Y, NL, PT, D.NL(W, ok), h2, A.hY())
   +hf = I.ltR(2n+Nat.add(NL, 1n+PT), Nat.double(Nat.double(Y)), Arr.C4.Nat.up(32n, 1n), True{}, A.E32(), fu)
   +hg = I.ltL(2n+Nat.add(NL, 1n+PT), 1n+(1n+Nat.add(NL, 1n+PT)), Arr.C4.Nat.up(32n, 1n), True{}, {==}, hf)
@@ -54,7 +54,7 @@ def Fv(+vb: Bool, +W: List<&2, Tar.Wf>, +th: U32, +ok: {Wo.world_ok(W) == True{}
   +PT = PL.plt(4096n, PC.g0(W), PC.pay(th), W)
   +Y = Arr.AR.P2(1n+29n)
   +i4 = P5.X.t(4096n, PC.g0(W), th, W, 1n+16384n, ALL(W, th, ok))
-  +h2 = C2.le.trans(PT, Nat.mul(4096n, 1n+16384n), Y, i4, A.K5())
+  +h2 = Nt.le.trans(PT, Nat.mul(4096n, 1n+16384n), Y, i4, A.K5())
   +fu = A.FU2(Y, NL, PT, D.NLv(vb, W, ok), h2, A.hY())
   +hf = I.ltR(2n+Nat.add(NL, 1n+PT), Nat.double(Nat.double(Y)), Arr.C4.Nat.up(32n, 1n), True{}, A.E32(), fu)
   +hg = I.ltL(2n+Nat.add(NL, 1n+PT), 1n+(1n+Nat.add(NL, 1n+PT)), Arr.C4.Nat.up(32n, 1n), True{}, {==}, hf)

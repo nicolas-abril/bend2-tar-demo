@@ -6,7 +6,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/divmod.bend as DM
 import ../../bend2-libs/deflate/proof/chunks.bend as C
 import ../../bend2-libs/deflate/proof/chunks2.bend as C2
@@ -15,6 +15,7 @@ import ./cdi2.bend as I2
 import ./cdi3.bend as I3
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/byte-words/words.bend as Words
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The number of parts
 def plen(l: List<&1, Words.Sink>) -> Nat:
@@ -91,15 +92,15 @@ def NL2(+n: U32, +hle: {U32.is_le(n, 15237120) == True{} : Bool}) -> {Nat.is_lt(
   NT(Nat.is_lt(U32.to_nat(15237120), U32.to_nat(n)), NL1(n, hle))
 
 def NLE(+n: U32, +hle: {U32.is_le(n, 15237120) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(n), 1n+U32.to_nat(15237120)) == True{} : Bool}:
-  C2.nlt.le(U32.to_nat(n), U32.to_nat(15237120), NL2(n, hle))
+  Nt.nlt.le(U32.to_nat(n), U32.to_nat(15237120), NL2(n, hle))
 
 # n + 253951 <= 15237120 + 253951 as Nats
 def SLE(+n: U32, +hN: {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +hle: {U32.is_le(n, 15237120) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat((n + 253951 : U32)), 1n+U32.to_nat((15237120 + 253951 : U32))) == True{} : Bool}:
   +ea = Arr.BP.U.add(n, 253951, C.n.sum(n, hN))
   +eb = Arr.BP.U.add(15237120, 253951, C.n.sum(15237120, K24()))
-  +h0 = C2.add.le.l(U32.to_nat(n), U32.to_nat(15237120), U32.to_nat(253951), NLE(n, hle))
+  +h0 = Nt.add.le.l(U32.to_nat(n), U32.to_nat(15237120), U32.to_nat(253951), NLE(n, hle))
   +h1 = C2.le.rw(U32.to_nat((n + 253951 : U32)), Nat.add(U32.to_nat(n), U32.to_nat(253951)), Nat.add(U32.to_nat(15237120), U32.to_nat(253951)), ea, h0)
-  C2.le.rwb(U32.to_nat((n + 253951 : U32)), Nat.add(U32.to_nat(15237120), U32.to_nat(253951)), U32.to_nat((15237120 + 253951 : U32)), Equal.sym(Nat, U32.to_nat((15237120 + 253951 : U32)), Nat.add(U32.to_nat(15237120), U32.to_nat(253951)), eb), h1)
+  Nt.le.rwb(U32.to_nat((n + 253951 : U32)), Nat.add(U32.to_nat(15237120), U32.to_nat(253951)), U32.to_nat((15237120 + 253951 : U32)), Equal.sym(Nat, U32.to_nat((15237120 + 253951 : U32)), Nat.add(U32.to_nat(15237120), U32.to_nat(253951)), eb), h1)
 
 # the quotient of 15237120 + 253951
 def Q60() -> {Nat.is_lt(U32.to_nat(((15237120 + 253951) / 253952 : U32)), 64n) == True{} : Bool}:
@@ -114,7 +115,7 @@ def QB(+n: U32, da: DM.UD((n + 253951 : U32), 253952), db: DM.UD((15237120 + 253
           +qb = U32.to_nat(((15237120 + 253951) / 253952 : U32))
           +Cc = U32.to_nat(253952)
           +h1 = C2.le.rw(Nat.add(Nat.mul(qa, Cc), U32.to_nat(((n + 253951) % 253952 : U32))), U32.to_nat((n + 253951 : U32)), U32.to_nat((15237120 + 253951 : U32)), ea, hs)
-          +h2 = C2.le.rwb(Nat.add(Nat.mul(qa, Cc), U32.to_nat(((n + 253951) % 253952 : U32))), U32.to_nat((15237120 + 253951 : U32)), Nat.add(Nat.mul(qb, Cc), U32.to_nat(((15237120 + 253951) % 253952 : U32))), Equal.sym(Nat, Nat.add(Nat.mul(qb, Cc), U32.to_nat(((15237120 + 253951) % 253952 : U32))), U32.to_nat((15237120 + 253951 : U32)), eb), h1)
+          +h2 = Nt.le.rwb(Nat.add(Nat.mul(qa, Cc), U32.to_nat(((n + 253951) % 253952 : U32))), U32.to_nat((15237120 + 253951 : U32)), Nat.add(Nat.mul(qb, Cc), U32.to_nat(((15237120 + 253951) % 253952 : U32))), Equal.sym(Nat, Nat.add(Nat.mul(qb, Cc), U32.to_nat(((15237120 + 253951) % 253952 : U32))), U32.to_nat((15237120 + 253951 : U32)), eb), h1)
           C2.lelt(qa, qb, 64n, DV(qa, qb, Cc, U32.to_nat(((n + 253951) % 253952 : U32)), U32.to_nat(((15237120 + 253951) % 253952 : U32)), h2, rb), Q60())
 
 # the count: below 64, positive, below 2^31
@@ -159,7 +160,7 @@ def P1(+ds: Nat, +S: Arr.D.BT, +dict: U32, +n: U32, +final: Bool, +cf: D.Cf) -> 
 
 # n <= 2^24 from dict + n <= 2^24
 def HN(+dict: U32, +n: U32, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(n), 1n+Arr.AR.P2(24n)) == True{} : Bool}:
-  C2.le.trans(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Arr.AR.P2(24n), C2.le.addl(U32.to_nat(dict), U32.to_nat(n)), hDN)
+  Nt.le.trans(U32.to_nat(n), Nat.add(U32.to_nat(dict), U32.to_nat(n)), Arr.AR.P2(24n), Nt.le.addl(U32.to_nat(dict), U32.to_nat(n)), hDN)
 
 # compress above level 0 on a packed batch: one part per chunk
 def PL(+rs: List<&2, U32>, +dict: U32, +n: U32, +level: U32, +final: Bool, +Dp: Nat, +h31: {Nat.is_lt(2n+Dp, 31n) == True{} : Bool}, +hL: {Nat.add(U32.to_nat(dict), U32.to_nat(n)) == Pk.lenn(rs) : Nat}, +hDN: {Nat.is_lt(Nat.add(U32.to_nat(dict), U32.to_nat(n)), 1n+Arr.AR.P2(24n)) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(Pk.lenn(rs), 16n), Lk.Bd(Dp)) == True{} : Bool}, +hl: {U32.is_eq(level, 0) == False{} : Bool}, +Q: Nat, +eQ: {Arr.AR.P2(17n) == Q : Nat}) -> {plen(D.parts_list(D.compress(Arr.AR.toArr(Pk.packr(Dp, rs)), dict, n, level, final), [])) == U32.to_nat(D.pick(U32.is_eq(n, 0), 1, ((n + 253951) / 253952 : U32))) : Nat}:

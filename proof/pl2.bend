@@ -3,17 +3,17 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/proof/tar3.bend as T3
 import ../../bend2-libs/ustar/tar.bend as T
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
 import ./fm.bend as M
 import ./fs1.bend as F1
 import ./pl.bend as PL
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # masking bytes below 256 changes nothing
 def RMb(rs: List<&2, U32>, +acc: List<&2, U32>, +h: {T.bytes_ok(rs) == True{} : Bool}) -> {Lk.RM(rs, acc) == Lk.rev_onto(rs, acc) : List<&2, U32>}:
@@ -36,13 +36,13 @@ def rr(xs: List<&2, U32>, +acc: List<&2, U32>, +out: List<&2, U32>) -> {Lk.rev_o
 
 # a packed batch read back
 def SNK(+D: Nat, +hd: {Nat.is_lt(D, 32n) == True{} : Bool}, +rs: List<&2, U32>, +cap: U32, +p: U32, +hP: {U32.to_nat(p) == Pk.lenn(rs) : Nat}, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(D)) == True{} : Bool}, +hb: {T.bytes_ok(rs) == True{} : Bool})
-    -> {R.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(D, rs)), cap, p}, []) == Lk.rev_onto(rs, []) : List<&2, U32>}:
+    -> {BL.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(D, rs)), cap, p}, []) == Lk.rev_onto(rs, []) : List<&2, U32>}:
   -L = List<&2, U32>
   +K = Pk.lenn(rs)
   +e1 = Lk.unpack.ok(D, hd, Pk.packr(D, rs), Pk.packr.perf(D, rs), p, K, hP, Arr.V.Lt.succ(K, Lk.Bd(D), hl))
   +e2 = Lk.US(D, rs, K, [], Arr.V.Lt.succ(K, Lk.Bd(D), hl), hl)
   +e3 = Lk.SR(rs, [])
-  Equal.trans(L, R.unpack(Arr.AR.toArr(Pk.packr(D, rs)), p), Lk.UL(D, Pk.packr(D, rs), K, []), Lk.rev_onto(rs, []), e1,
+  Equal.trans(L, BL.unpack(Arr.AR.toArr(Pk.packr(D, rs)), p), Lk.UL(D, Pk.packr(D, rs), K, []), Lk.rev_onto(rs, []), e1,
     Equal.trans(L, Lk.UL(D, Pk.packr(D, rs), K, []), Lk.SL(rs, K, []), Lk.rev_onto(rs, []), e2,
       Equal.trans(L, Lk.SL(rs, K, []), Lk.RM(rs, []), Lk.rev_onto(rs, []), e3, RMb(rs, [], hb))))
 
@@ -53,8 +53,8 @@ def POUT(r: M.PfR, +dep: U32, +out: List<&2, U32>, +hd: {Nat.is_lt(U32.to_nat(de
     case M.PfR{g, +a, +p, d, k}:
       -L = List<&2, U32>
       +D = U32.to_nat(dep)
-      Equal.trans(L, Lk.rev_onto(R.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(D, a)), Tar.batch_cap(dep), p}, []), out), Lk.rev_onto(Lk.rev_onto(a, []), out), T.app(a, out),
-        Equal.cong(L, L, z => Lk.rev_onto(z, out), R.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(D, a)), Tar.batch_cap(dep), p}, []), Lk.rev_onto(a, []), SNK(D, hd, a, Tar.batch_cap(dep), p, hP, hl, hb)),
+      Equal.trans(L, Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(D, a)), Tar.batch_cap(dep), p}, []), out), Lk.rev_onto(Lk.rev_onto(a, []), out), T.app(a, out),
+        Equal.cong(L, L, z => Lk.rev_onto(z, out), BL.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(D, a)), Tar.batch_cap(dep), p}, []), Lk.rev_onto(a, []), SNK(D, hd, a, Tar.batch_cap(dep), p, hP, hl, hb)),
         rr(a, [], out))
 
 # The stream

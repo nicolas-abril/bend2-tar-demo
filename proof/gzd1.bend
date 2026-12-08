@@ -8,7 +8,7 @@ import ../../bend2-libs/deflate/proof/spec.bend as S
 import ../../bend2-libs/deflate/proof/stream.bend as St
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/reader.bend as Rd
 import ../../bend2-libs/deflate/proof/rbits.bend as RB
 import ../../bend2-libs/deflate/proof/decoder.bend as Dc
@@ -17,9 +17,10 @@ import ../../bend2-libs/deflate/proof/top.bend as Dt
 import ../../bend2-libs/deflate/proof/dsz.bend as Z
 import ../../bend2-libs/deflate/proof/dts.bend as Ds
 import ../../bend2-libs/deflate/proof/writer.bend as Wr
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/byte-words/words.bend as Words
+import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # DECp with the output array exposed: inflate from pos gives the packed
 # array of sem(fs, []) at the decoder's depth e, and K, its length
@@ -37,8 +38,8 @@ def DECq(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
 
 # L + 8 >= Pn when L >= Pn
 def e8.ge(+L: Nat, +Pn: Nat, +h: {Nat.is_lt(L, Pn) == False{} : Bool}) -> {Nat.is_lt(Nat.add(L, 8n), Pn) == False{} : Bool}:
-  +a = Equal.trans(Bool, Nat.is_lt(Nat.add(L, 8n), L), Nat.is_lt(Nat.add(8n, L), L), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, L), Nat.add(L, 8n), Nat.add(8n, L), Arr.C4.Nat.add_comm(L, 8n)), Ta.ge.addl(8n, L, L, Pk.lt.irrefl(L)))
-  Ta.ge.trans(Nat.add(L, 8n), L, Pn, a, h)
+  +a = Equal.trans(Bool, Nat.is_lt(Nat.add(L, 8n), L), Nat.is_lt(Nat.add(8n, L), L), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, L), Nat.add(L, 8n), Nat.add(8n, L), Arr.C4.Nat.add_comm(L, 8n)), Lk.ge.addl(8n, L, L, Pk.lt.irrefl(L)))
+  Lk.ge.trans(Nat.add(L, 8n), L, Pn, a, h)
 
 # the reader's view from byte Pn: z's bits past the prefix Q (Pn bytes),
 # then 8 zero bytes
@@ -49,14 +50,14 @@ def VS8(+d: Nat, +z: List<&2, U32>, +Pn: Nat, +Q: List<&2, Bool>, +hQ: {S.blen(Q
   +Tz = S.bbits(Rd.seg(8n, rs, Nat.add(L, 0n)))
   +M = Nat.sub(E, Pn)
   +hv = Equal.trans(List<&2, Bool>, S.bbits(Rd.seg(E, rs, 0n)), S.app(S.bbits(Rd.seg(L, rs, 0n)), Tz), S.app(Q, S.app(Y, Tz)), Ta.sg.split(L, 8n, rs, 0n),
-    Equal.trans(List<&2, Bool>, S.app(S.bbits(Rd.seg(L, rs, 0n)), Tz), S.app(S.bbits(R.bytes(z)), Tz), S.app(Q, S.app(Y, Tz)),
-      Equal.cong(List<&2, U32>, List<&2, Bool>, l => S.app(S.bbits(l), Tz), Rd.seg(L, rs, 0n), R.bytes(z), Ta.seg.bytes(z)),
-      Equal.trans(List<&2, Bool>, S.app(S.bbits(R.bytes(z)), Tz), S.app(S.bbits(z), Tz), S.app(Q, S.app(Y, Tz)),
-        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, Tz), S.bbits(R.bytes(z)), S.bbits(z), Ta.bb.bytes(z)),
+    Equal.trans(List<&2, Bool>, S.app(S.bbits(Rd.seg(L, rs, 0n)), Tz), S.app(S.bbits(BL.bytes(z)), Tz), S.app(Q, S.app(Y, Tz)),
+      Equal.cong(List<&2, U32>, List<&2, Bool>, l => S.app(S.bbits(l), Tz), Rd.seg(L, rs, 0n), BL.bytes(z), Ta.seg.bytes(z)),
+      Equal.trans(List<&2, Bool>, S.app(S.bbits(BL.bytes(z)), Tz), S.app(S.bbits(z), Tz), S.app(Q, S.app(Y, Tz)),
+        Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, Tz), S.bbits(BL.bytes(z)), S.bbits(z), Ta.bb.bytes(z)),
         Equal.trans(List<&2, Bool>, S.app(S.bbits(z), Tz), S.app(S.app(Q, Y), Tz), S.app(Q, S.app(Y, Tz)),
           Equal.cong(List<&2, Bool>, List<&2, Bool>, l => S.app(l, Tz), S.bbits(z), S.app(Q, Y), hz),
           RB.app.assoc(Q, Y, Tz)))))
-  +hpz = Equal.trans(Bool, Nat.is_lt(L, Pn), Nat.is_lt(Pk.lenn(z), Pn), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, Pn), L, Pk.lenn(z), Ta.ro.len0(z)), Ds.pn.le(z, Q, Y, hz, Pn, hQ))
+  +hpz = Equal.trans(Bool, Nat.is_lt(L, Pn), Nat.is_lt(Pk.lenn(z), Pn), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(w, Pn), L, Pk.lenn(z), Lk.ro.len0(z)), Ds.pn.le(z, Q, Y, hz, Pn, hQ))
   +eE = Z.add.sub(Pn, E, e8.ge(L, Pn, hpz))
   +h2 = Equal.trans(List<&2, Bool>, S.app(S.bbits(Rd.seg(Pn, rs, 0n)), S.bbits(Rd.seg(M, rs, Nat.add(Pn, 0n)))), S.bbits(Rd.seg(Nat.add(Pn, M), rs, 0n)), S.app(Q, S.app(Y, Tz)),
     Equal.sym(List<&2, Bool>, S.bbits(Rd.seg(Nat.add(Pn, M), rs, 0n)), S.app(S.bbits(Rd.seg(Pn, rs, 0n)), S.bbits(Rd.seg(M, rs, Nat.add(Pn, 0n)))), Ta.sg.split(Pn, M, rs, 0n)),
@@ -84,10 +85,10 @@ def DTS8(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
   +hv = Equal.trans(List<&2, Bool>, S.bbits(Rd.seg(Nat.sub(Nat.add(L, 8n), Pn), rs, Pn)), S.app(S.app(St.enc(fs, 0n), P), Tz), S.app(St.enc(fs, 0n), S.app(P, Tz)), hv0, RB.app.assoc(St.enc(fs, 0n), P, Tz))
   +hT = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(P, Tz)), 128n), Nat.is_lt(Nat.add(S.blen(P), S.blen(Tz)), 128n), False{},
     Equal.cong(Nat, Bool, w => Nat.is_lt(w, 128n), S.blen(S.app(P, Tz)), Nat.add(S.blen(P), S.blen(Tz)), Ta.blen.app(P, Tz)),
-    Ta.ge.add2(S.blen(P), S.blen(Tz), 64n, 64n, hP8, {==}))
-  +g1 = Rd.ge.lt(Pk.lenn(z), Dc.lenF(fs), Ds.hf.q(z, fs, Q, P, hz))
+    Lk.ge.add2(S.blen(P), S.blen(Tz), 64n, 64n, hP8, {==}))
+  +g1 = Nt.ge.lt(Pk.lenn(z), Dc.lenF(fs), Ds.hf.q(z, fs, Q, P, hz))
   +g2 = Arr.V.Lt.succ(Dc.lenF(fs), 1n+Pk.lenn(z), g1)
-  +eZ = Equal.trans(Nat, U32.to_nat(Lk.posn(z, 0)), L, Pk.lenn(z), hnin, Ta.ro.len0(z))
+  +eZ = Equal.trans(Nat, U32.to_nat(Lk.posn(z, 0)), L, Pk.lenn(z), hnin, Lk.ro.len0(z))
   +hf = Equal.trans(Bool, Nat.is_lt(Dc.lenF(fs), 2n+U32.to_nat(Lk.posn(z, 0))), Nat.is_lt(Dc.lenF(fs), 2n+Pk.lenn(z)), True{},
     Equal.cong(Nat, Bool, w => Nat.is_lt(Dc.lenF(fs), 2n+w), U32.to_nat(Lk.posn(z, 0)), Pk.lenn(z), eZ), g2)
   DECq(d, hd, h2, rs, hl, Lk.posn(z, 0), hnin, n, Words.depth_for(((n >> 2n) + 3 : U32)), {==}, Z.OB.e(n, N, hn, K, hK, hN), Z.OB.e2(n, N, hn, K, hK, hN), Nat.add(L, 8n), hb, pos, Pn, hP, fs, S.app(P, Tz), hT, hv, hw, hne, Z.OB.O(n, N, hn, K, hK, hN), Z.OB.c(n, N, hn, K, hK, hN), hf, n, hn)

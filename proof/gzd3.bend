@@ -1,30 +1,27 @@
 # gzip decode at tar's extract depth, part 3: GZC8 (gzc.bend's GZC for
 # Gz.decode at run_extract's depth, with the output array), the output
 # side's size facts (OUT.*), and PO/PS: the decoder's sem(fs, []) packs as
-# the input bytes reversed (packr masks each byte, so R.bytes drops out).
+# the input bytes reversed (packr masks each byte, so BL.bytes drops out).
 import Base
 import ../../bend2-libs/deflate/proof/spec.bend as S
 import ../../bend2-libs/deflate/proof/stream.bend as St
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/bytes.bend as By
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
-import ../../bend2-libs/deflate/proof/reader.bend as Rd
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/decoder.bend as Dc
 import ../../bend2-libs/deflate/proof/topa.bend as Ta
 import ../../bend2-libs/deflate/proof/dsz.bend as Z
-import ../../bend2-libs/deflate/proof/dsi.bend as Dsi
 import ../../bend2-libs/deflate/proof/gzc.bend as Gc
 import ../../bend2-libs/gzip-frame/proof/gzt.bend as Gt
-import ../../bend2-libs/deflate/proof/stl2.bend as B2
-import ../../bend2-libs/deflate/proof/stl3.bend as B3
-import ../../bend2-libs/deflate/proof/stl6.bend as B6
 import ./gzd2.bend as G2
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/gzip-frame/gzip.bend as Gz
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
+import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # Output bytes: packr masks each byte
 # --------------------------------------
@@ -39,9 +36,9 @@ def and.idem(+x: U32) -> {U32.and(U32.and(x, 255), 255) == U32.and(x, 255) : U32
     Equal.trans(U32, U32.and(255, U32.and(x, 255)), U32.and(255, U32.and(255, x)), U32.and(x, 255), Equal.cong(U32, U32, v => U32.and(255, v), U32.and(x, 255), U32.and(255, x), By.and_comm(x, 255)),
       Equal.trans(U32, U32.and(255, U32.and(255, x)), U32.and(255, x), U32.and(x, 255), and.idem.w(x), By.and_comm(255, x))))
 
-# a byte list pushed through R.bytes onto A packs as the list itself onto
+# a byte list pushed through BL.bytes onto A packs as the list itself onto
 # B, when A and B pack alike and have the same length
-def PO(+d: Nat, +xs: List<&2, U32>, +A: List<&2, U32>, +B: List<&2, U32>, +hA: {Pk.packr(d, A) == Pk.packr(d, B) : Arr.D.BT}, +hL: {Pk.lenn(A) == Pk.lenn(B) : Nat}) -> {Pk.packr(d, St.onto(R.bytes(xs), A)) == Pk.packr(d, Lk.rev_onto(xs, B)) : Arr.D.BT}:
+def PO(+d: Nat, +xs: List<&2, U32>, +A: List<&2, U32>, +B: List<&2, U32>, +hA: {Pk.packr(d, A) == Pk.packr(d, B) : Arr.D.BT}, +hL: {Pk.lenn(A) == Pk.lenn(B) : Nat}) -> {Pk.packr(d, St.onto(BL.bytes(xs), A)) == Pk.packr(d, Lk.rev_onto(xs, B)) : Arr.D.BT}:
   match xs:
     case Nil{}:
       hA
@@ -55,9 +52,9 @@ def PO(+d: Nat, +xs: List<&2, U32>, +A: List<&2, U32>, +B: List<&2, U32>, +hA: {
       PO(d, t, Con{U32.and(x, 255), A}, Con{x, B}, h1, h2)
 
 # sem(fs, []) == onto(bytes(T), []) packs as T reversed
-def PS(+e: Nat, +fs: List<&2, St.Fb>, +T: List<&2, U32>, +hs: {St.sem(fs, []) == St.onto(R.bytes(T), []) : List<&2, U32>}) -> {Pk.packr(e, St.sem(fs, [])) == Pk.packr(e, Lk.rev_onto(T, [])) : Arr.D.BT}:
-  Equal.trans(Arr.D.BT, Pk.packr(e, St.sem(fs, [])), Pk.packr(e, St.onto(R.bytes(T), [])), Pk.packr(e, Lk.rev_onto(T, [])),
-    Equal.cong(List<&2, U32>, Arr.D.BT, l => Pk.packr(e, l), St.sem(fs, []), St.onto(R.bytes(T), []), hs),
+def PS(+e: Nat, +fs: List<&2, St.Fb>, +T: List<&2, U32>, +hs: {St.sem(fs, []) == St.onto(BL.bytes(T), []) : List<&2, U32>}) -> {Pk.packr(e, St.sem(fs, [])) == Pk.packr(e, Lk.rev_onto(T, [])) : Arr.D.BT}:
+  Equal.trans(Arr.D.BT, Pk.packr(e, St.sem(fs, [])), Pk.packr(e, St.onto(BL.bytes(T), [])), Pk.packr(e, Lk.rev_onto(T, [])),
+    Equal.cong(List<&2, U32>, Arr.D.BT, l => Pk.packr(e, l), St.sem(fs, []), St.onto(BL.bytes(T), []), hs),
     PO(e, T, [], [], {==}, {==}))
 
 def q4.g1(+N: Nat) -> {Nat.is_lt(1n+N, Nat.double(Nat.double(Nat.add(Pk.q4(N), 3n)))) == True{} : Bool}:
@@ -77,41 +74,41 @@ def OB.O1(+n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +K: Nat, +hK: {Nat.
   +need = ((n >> 2n) + 3 : U32)
   +G = Nat.add(Pk.q4(N), 3n)
   +P = Arr.AR.P2(Words.depth_for(need))
-  +g = Ta.DFB.ge(need, G, Z.OB.v(n, N, hn, K, hK, hN), K, Rd.lt.addr(2n, K, 32n, hK), Z.OB.G(N, K, hN))
-  Rd.lt.le(Nat.double(Nat.double(G)), 1n+N, Nat.double(Nat.double(P)), q4.g1(N), Rd.ge.lt(Nat.double(Nat.double(P)), Nat.double(Nat.double(G)), Z.dd.le(P, G, g)))
+  +g = Lk.DFB.ge(need, G, Z.OB.v(n, N, hn, K, hK, hN), K, Nt.lt.addr(2n, K, 32n, hK), Z.OB.G(N, K, hN))
+  Nt.lt.le(Nat.double(Nat.double(G)), 1n+N, Nat.double(Nat.double(P)), q4.g1(N), Nt.ge.lt(Nat.double(Nat.double(P)), Nat.double(Nat.double(G)), Lk.dd.le(P, G, g)))
 
 
 # The output side: xs, large, decoded at depth E = depth_for(len / 4 + 3)
 # ----------------------------------------------------------------------
 
-def OX.M(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(xs), 1024n), 1n+Lk.Bd(d)) == True{} : Bool}:
-  Ta.M1024(d, Pk.lenn(xs), B2.large.bd(d, hd1, hq, hd2, xs, big), h1023)
+def OX.M(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {Nat.is_lt(Nat.add(Pk.lenn(xs), 1024n), 1n+Lk.Bd(d)) == True{} : Bool}:
+  Lk.M1024(d, Pk.lenn(xs), Lk.large.bd(d, hd1, hq, hd2, xs, big), h1023)
 
-def OX.n(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {U32.to_nat(R.len(xs)) == Pk.lenn(xs) : Nat}:
+def OX.n(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {U32.to_nat(BL.len(xs)) == Pk.lenn(xs) : Nat}:
   +hM = OX.M(d, hd1, hq, hd2, h1023, xs, big)
-  Equal.trans(Nat, U32.to_nat(R.len(xs)), Pk.lenn(Lk.rev_onto(xs, [])), Pk.lenn(xs), Dsi.len.v(xs, d, hd2, B3.WKN(Pk.lenn(xs), 20n, 1024n, Lk.Bd(d), {==}, hM)), Ta.ro.len0(xs))
+  Equal.trans(Nat, U32.to_nat(BL.len(xs)), Pk.lenn(Lk.rev_onto(xs, [])), Pk.lenn(xs), Lk.len.v(xs, d, hd2, Nt.WKN(Pk.lenn(xs), 20n, 1024n, Lk.Bd(d), {==}, hM)), Lk.ro.len0(xs))
 
-def OX.e(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {Nat.is_lt(Words.depth_for(((R.len(xs) >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
-  Z.OB.e(R.len(xs), Pk.lenn(xs), OX.n(d, hd1, hq, hd2, h1023, xs, big), d, hd2, OX.M(d, hd1, hq, hd2, h1023, xs, big))
+def OX.e(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {Nat.is_lt(Words.depth_for(((BL.len(xs) >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
+  Z.OB.e(BL.len(xs), Pk.lenn(xs), OX.n(d, hd1, hq, hd2, h1023, xs, big), d, hd2, OX.M(d, hd1, hq, hd2, h1023, xs, big))
 
-def OX.e2(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {Nat.is_lt(2n+Words.depth_for(((R.len(xs) >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
-  Z.OB.e2(R.len(xs), Pk.lenn(xs), OX.n(d, hd1, hq, hd2, h1023, xs, big), d, hd2, OX.M(d, hd1, hq, hd2, h1023, xs, big))
+def OX.e2(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {Nat.is_lt(2n+Words.depth_for(((BL.len(xs) >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
+  Z.OB.e2(BL.len(xs), Pk.lenn(xs), OX.n(d, hd1, hq, hd2, h1023, xs, big), d, hd2, OX.M(d, hd1, hq, hd2, h1023, xs, big))
 
-def OX.room(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {R.pow2(30n) == R.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(Words.depth_for(((R.len(xs) >> 2n) + 3 : U32)))) == True{} : Bool}:
-  OB.O1(R.len(xs), Pk.lenn(xs), OX.n(d, hd1, hq, hd2, h1023, xs, big), d, hd2, OX.M(d, hd1, hq, hd2, h1023, xs, big))
+def OX.room(+d: Nat, +hd1: {Nat.is_lt(1n+d, 32n) == True{} : Bool}, +hq: {BL.pow2(30n) == BL.pow2(1n+d) : U32}, +hd2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +h1023: {Nat.is_lt(1023n, Arr.AR.P2(1n+d)) == True{} : Bool}, +xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(Words.depth_for(((BL.len(xs) >> 2n) + 3 : U32)))) == True{} : Bool}:
+  OB.O1(BL.len(xs), Pk.lenn(xs), OX.n(d, hd1, hq, hd2, h1023, xs, big), d, hd2, OX.M(d, hd1, hq, hd2, h1023, xs, big))
 
 # Exported, at d = 29 (as LAWS' gzip law, any large xs: at most 2^30 bytes)
-def OUT.e(+xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {Nat.is_lt(Words.depth_for(((R.len(xs) >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
-  OX.e(29n, {==}, {==}, {==}, B6.H1023(13n, 29n, 10n, {==}, {==}), xs, big)
+def OUT.e(+xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {Nat.is_lt(Words.depth_for(((BL.len(xs) >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
+  OX.e(29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}), xs, big)
 
-def OUT.e2(+xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {Nat.is_lt(2n+Words.depth_for(((R.len(xs) >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
-  OX.e2(29n, {==}, {==}, {==}, B6.H1023(13n, 29n, 10n, {==}, {==}), xs, big)
+def OUT.e2(+xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {Nat.is_lt(2n+Words.depth_for(((BL.len(xs) >> 2n) + 3 : U32)), 32n) == True{} : Bool}:
+  OX.e2(29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}), xs, big)
 
-def OUT.room(+xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(Words.depth_for(((R.len(xs) >> 2n) + 3 : U32)))) == True{} : Bool}:
-  OX.room(29n, {==}, {==}, {==}, B6.H1023(13n, 29n, 10n, {==}, {==}), xs, big)
+def OUT.room(+xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(Words.depth_for(((BL.len(xs) >> 2n) + 3 : U32)))) == True{} : Bool}:
+  OX.room(29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}), xs, big)
 
-def OUT.n(+xs: List<&2, U32>, +big: {R.large(xs) == True{} : Bool}) -> {U32.to_nat(R.len(xs)) == Pk.lenn(xs) : Nat}:
-  OX.n(29n, {==}, {==}, {==}, B6.H1023(13n, 29n, 10n, {==}, {==}), xs, big)
+def OUT.n(+xs: List<&2, U32>, +big: {BL.large(xs) == True{} : Bool}) -> {U32.to_nat(BL.len(xs)) == Pk.lenn(xs) : Nat}:
+  OX.n(29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}), xs, big)
 
 # Exported: Gz.decode at tar's depth of header ++ w ++ trailer (cat_bytes): w's bits are a well-formed
 # stream fs then P; FLG (h3) is 0; the trailer's last four bytes s0..s3
@@ -125,6 +122,6 @@ def GZC8(+w: List<&2, U32>, +h0: U32, +h1: U32, +h2: U32, +h3: U32, +h4: U32, +h
   +hF2 = Equal.trans(U32, Pk.Sp(Lk.rev_onto(R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(w, [t0, t1, t2, t3, s0, s1, s2, s3])), []), 3n), U32.and(h3, 255), 0, Gt.flg(h0, h1, h2, h3, Con{h4, Con{h5, Con{h6, Con{h7, Con{h8, Con{h9, R.cat_bytes(w, [t0, t1, t2, t3, s0, s1, s2, s3])}}}}}}), hF)
   +hP8 = Equal.trans(Bool, Nat.is_lt(S.blen(S.app(P, S.bbits([t0, t1, t2, t3, s0, s1, s2, s3]))), 64n), Nat.is_lt(Nat.add(S.blen(P), S.blen(S.bbits([t0, t1, t2, t3, s0, s1, s2, s3]))), 64n), False{},
     Equal.cong(Nat, Bool, k => Nat.is_lt(k, 64n), S.blen(S.app(P, S.bbits([t0, t1, t2, t3, s0, s1, s2, s3]))), Nat.add(S.blen(P), S.blen(S.bbits([t0, t1, t2, t3, s0, s1, s2, s3]))), Ta.blen.app(P, S.bbits([t0, t1, t2, t3, s0, s1, s2, s3]))),
-    Ta.ge.addl(S.blen(P), S.blen(S.bbits([t0, t1, t2, t3, s0, s1, s2, s3])), 64n, {==}))
+    Lk.ge.addl(S.blen(P), S.blen(S.bbits([t0, t1, t2, t3, s0, s1, s2, s3])), 64n, {==}))
   G2.GZT8(R.cat_bytes([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9], R.cat_bytes(w, [t0, t1, t2, t3, s0, s1, s2, s3])), S.bbits([h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]), {==}, fs, S.app(P, S.bbits([t0, t1, t2, t3, s0, s1, s2, s3])), Gc.gz.bits(w, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, t0, t1, t2, t3, s0, s1, s2, s3, St.enc(fs, 0n), P, hz), hP8, hF2, s0, s1, s2, s3, Con{t3, Con{t2, Con{t1, Con{t0, Gc.uapp(Lk.rev_onto(w, []), [h9, h8, h7, h6, h5, h4, h3, h2, h1, h0])}}}}, Gc.gz.rr(w, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, t0, t1, t2, t3, s0, s1, s2, s3), n, hI, hne, hw, Ki, hKi, hB2, hn, Ko, hKo, hN)
 

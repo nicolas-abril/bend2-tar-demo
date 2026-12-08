@@ -5,7 +5,7 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/deflate/proof/chunks2.bend as C2
 import ../../bend2-libs/deflate/proof/bign.bend as Bn
 import ../../bend2-libs/ustar/tar.bend as T
@@ -15,6 +15,8 @@ import ./fi.bend as I
 import ./em.bend as EM
 import ./cdi4.bend as I4
 import ./pd2.bend as A
+import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # the carry of bytes onto bytes is bytes
 def BCG(n: Nat, h: List<&2, U32>, +acc: List<&2, U32>, +hb: {T.bytes_ok(h) == True{} : Bool}, +ha: {T.bytes_ok(acc) == True{} : Bool}) -> {T.bytes_ok(R.carry_go(n, h, acc)) == True{} : Bool}:
@@ -35,7 +37,7 @@ def bdu(+d: Nat) -> {Nat.double(Nat.double(Arr.AR.P2(d))) == Lk.Bd(d) : Nat}:
 # X <= 2^24 gives X + 16 < Bd(23)
 def B23(+X: Nat, +hX: {Nat.is_lt(X, 1n+Arr.AR.P2(24n)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(X, 16n), Lk.Bd(23n)) == True{} : Bool}:
   +P = Arr.AR.P2(24n)
-  +h1 = C2.add.le.l(X, P, 16n, hX)
+  +h1 = Nt.add.le.l(X, P, 16n, hX)
   +h16 = I.ltL(Arr.AR.P2(4n), 16n, P, True{}, {==}, Arr.AR.p2.lt(4n, 24n, {==}))
   +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(P, 16n), Nat.add(P, P)), Nat.is_lt(16n, P), True{}, Arr.V.Lt.sh(P, 16n, P), h16)
   +e24 = Equal.trans(Nat, P, Arr.C4.Nat.up(24n, 1n), Nat.double(Arr.AR.P2(23n)), A.p2u(24n),
@@ -54,11 +56,11 @@ def NLTM(c: Bool, +Q: Nat, +a: Nat, +b: Nat, +ec: {Nat.is_lt(Q, a) == c : Bool},
       ec
 
 # the batch count: k < KB < 2^13 as U32s
-def KS(+k: U32, +KB: Nat, +hk: {Nat.is_lt(U32.to_nat(k), KB) == True{} : Bool}, +hKB: {Nat.is_lt(KB, Arr.AR.P2(13n)) == True{} : Bool}) -> {U32.is_lt(k, R.pow2(13n)) == True{} : Bool}:
+def KS(+k: U32, +KB: Nat, +hk: {Nat.is_lt(U32.to_nat(k), KB) == True{} : Bool}, +hKB: {Nat.is_lt(KB, Arr.AR.P2(13n)) == True{} : Bool}) -> {U32.is_lt(k, BL.pow2(13n)) == True{} : Bool}:
   +h1 = Arr.BP.lt.trans(U32.to_nat(k), KB, Arr.AR.P2(13n), hk, hKB)
-  +eP = Equal.trans(Nat, U32.to_nat(R.pow2(13n)), U32.to_nat(Arr.AR.A.pow(13n)), Arr.AR.P2(13n), Equal.cong(U32, Nat, u => U32.to_nat(u), R.pow2(13n), Arr.AR.A.pow(13n), {==}), Arr.AR.pow.val(13n, {==}))
-  +h2 = I.ltR(U32.to_nat(k), Arr.AR.P2(13n), U32.to_nat(R.pow2(13n)), True{}, Equal.sym(Nat, U32.to_nat(R.pow2(13n)), Arr.AR.P2(13n), eP), h1)
-  Equal.trans(Bool, U32.is_lt(k, R.pow2(13n)), Nat.is_lt(U32.to_nat(k), U32.to_nat(R.pow2(13n))), True{}, Equal.sym(Bool, Nat.is_lt(U32.to_nat(k), U32.to_nat(R.pow2(13n))), U32.is_lt(k, R.pow2(13n)), Lk.u.lt(k, R.pow2(13n))), h2)
+  +eP = Equal.trans(Nat, U32.to_nat(BL.pow2(13n)), U32.to_nat(Arr.AR.A.pow(13n)), Arr.AR.P2(13n), Equal.cong(U32, Nat, u => U32.to_nat(u), BL.pow2(13n), Arr.AR.A.pow(13n), {==}), Arr.AR.pow.val(13n, {==}))
+  +h2 = I.ltR(U32.to_nat(k), Arr.AR.P2(13n), U32.to_nat(BL.pow2(13n)), True{}, Equal.sym(Nat, U32.to_nat(BL.pow2(13n)), Arr.AR.P2(13n), eP), h1)
+  Equal.trans(Bool, U32.is_lt(k, BL.pow2(13n)), Nat.is_lt(U32.to_nat(k), U32.to_nat(BL.pow2(13n))), True{}, Equal.sym(Bool, Nat.is_lt(U32.to_nat(k), U32.to_nat(BL.pow2(13n))), U32.is_lt(k, BL.pow2(13n)), Lk.u.lt(k, BL.pow2(13n))), h2)
 
 # its step does not wrap
 def KINC(+k: U32, +KB: Nat, +hk: {Nat.is_lt(U32.to_nat(k), KB) == True{} : Bool}, +hKB: {Nat.is_lt(KB, Arr.AR.P2(13n)) == True{} : Bool}) -> {U32.to_nat((k + 1 : U32)) == 1n+U32.to_nat(k) : Nat}:
@@ -76,7 +78,7 @@ def K13() -> {Nat.is_lt(4096n, Arr.AR.P2(13n)) == True{} : Bool}:
 
 # 32768 <= 2^19
 def L32() -> {Nat.is_lt(32768n, 1n+Arr.AR.P2(19n)) == True{} : Bool}:
-  C2.nlt.le(32768n, Arr.AR.P2(19n), {==})
+  Nt.nlt.le(32768n, Arr.AR.P2(19n), {==})
 
 
 # the parts' count: em's plen below K as cdi4's is

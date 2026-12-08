@@ -3,12 +3,12 @@
 # batch with room to spare.
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/deflate/proof/chunks.bend as Ch
-import ../../bend2-libs/deflate/proof/hft.bend as Hf
 import ../core.bend as Tar
 import ./pc.bend as PC
+import ../../bend2-libs/proof-kit/nat.bend as Nt
 
 # The U32 facts, for a depth d and a payload p
 # ---------------------------------------------
@@ -81,7 +81,7 @@ def g6(+d: U32, +p: U32, +h: {ok(d, p) == True{} : Bool}) -> {f6(d, p) == True{}
 
 # th is a small literal k
 def TK(+th: U32, +k: U32, +e: {U32.to_nat(th) == U32.to_nat(k) : Nat}, +hk: {ok(PC.dep(k), PC.pay(k)) == True{} : Bool}) -> {ok(PC.dep(th), PC.pay(th)) == True{} : Bool}:
-  +ek = Hf.uinj(th, k, e)
+  +ek = Nt.uinj(th, k, e)
   Equal.trans(Bool, ok(PC.dep(th), PC.pay(th)), ok(PC.dep(k), PC.pay(k)), True{}, Equal.cong(U32, Bool, t => ok(PC.dep(t), PC.pay(t)), th, k, ek), hk)
 
 def LO(n: Nat, +th: U32, +e: {U32.to_nat(th) == n : Nat}, +h: {Nat.is_lt(n, 16n) == True{} : Bool}) -> {ok(PC.dep(th), PC.pay(th)) == True{} : Bool}:

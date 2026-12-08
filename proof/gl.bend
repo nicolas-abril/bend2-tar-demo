@@ -7,12 +7,12 @@ import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/ustar/proof/tar1.bend as T1
 import ../../bend2-libs/ustar/proof/tar2.bend as T2
 import ../../bend2-libs/ustar/tar.bend as T
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./fm.bend as M
 import ./cm.bend as CM
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # the manifest of xs, in order
 def tms(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> List<&2, M.TmD>:
@@ -168,7 +168,7 @@ def SH(+n: String, +b: List<&2, U32>, +t: List<&2, Tar.Wf>, xs: List<&2, String>
         Equal.cong(List<&2, U32>, List<&2, U32>, z => mb(x, z, M.ms(Con{Tar.Wf{n, b}, t}, tms(Con{Tar.Wf{n, b}, t}, r))), Tar.look(Con{Tar.Wf{n, b}, t}, x), Tar.look(t, x), el),
         Equal.cong(List<&2, U32>, List<&2, U32>, z => mb(x, Tar.look(t, x), z), M.ms(Con{Tar.Wf{n, b}, t}, tms(Con{Tar.Wf{n, b}, t}, r)), M.ms(t, tms(t, r)), ih))
 
-def ll.len(xs: List<&2, U32>, +a: U32) -> {Tar.llen(xs, a) == R.len_go(xs, a) : U32}:
+def ll.len(xs: List<&2, U32>, +a: U32) -> {Tar.llen(xs, a) == BL.len_go(xs, a) : U32}:
   match xs:
     case Nil{}:
       {==}
@@ -178,9 +178,9 @@ def ll.len(xs: List<&2, U32>, +a: U32) -> {Tar.llen(xs, a) == R.len_go(xs, a) : 
 # a member as ms writes it is T's member_bytes
 def MB(+n: String, +b: List<&2, U32>, +rest: List<&2, U32>) -> {mb(n, b, rest) == T.app(T.xmember_bytes(n, b), rest) : List<&2, U32>}:
   -L = List<&2, U32>
-  +hb = T.str_bytes(Ustar.entry_head(n, R.len(b)))
-  +z = T.zeros(U32.to_nat(Ustar.padding(R.len(b))))
-  +e1 = Equal.cong(U32, L, k => T.app(T.str_bytes(Ustar.entry_head(n, k)), T.app(b, T.app(T.zeros(U32.to_nat(Ustar.padding(k))), rest))), Tar.llen(b, 0), R.len(b), ll.len(b, 0))
+  +hb = T.str_bytes(Ustar.entry_head(n, BL.len(b)))
+  +z = T.zeros(U32.to_nat(Ustar.padding(BL.len(b))))
+  +e1 = Equal.cong(U32, L, k => T.app(T.str_bytes(Ustar.entry_head(n, k)), T.app(b, T.app(T.zeros(U32.to_nat(Ustar.padding(k))), rest))), Tar.llen(b, 0), BL.len(b), ll.len(b, 0))
   +e2 = Equal.cong(L, L, w => T.app(hb, w), T.app(b, T.app(z, rest)), T.app(T.app(b, z), rest), Equal.sym(L, T.app(T.app(b, z), rest), T.app(b, T.app(z, rest)), T1.app.assoc(b, z, rest)))
   +e3 = Equal.sym(L, T.app(T.app(hb, T.app(b, z)), rest), T.app(hb, T.app(T.app(b, z), rest)), T1.app.assoc(hb, T.app(b, z), rest))
   Equal.trans(L, mb(n, b, rest), T.app(hb, T.app(b, T.app(z, rest))), T.app(T.app(hb, T.app(b, z)), rest), e1,

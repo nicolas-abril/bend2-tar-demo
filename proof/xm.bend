@@ -9,13 +9,13 @@ import ../../bend2-libs/ustar/proof/tar3.bend as T3
 import ../../bend2-libs/ustar/proof/tar5.bend as T5
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./wk1.bend as W1
 import ./pl.bend as PL
 import ../../bend2-libs/ustar/proof/hx.bend as HX
 import ./wkx.bend as WX
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 def md(ws: List<&2, Tar.Wf>) -> List<&2, T5.Md>:
   match ws:
@@ -72,10 +72,10 @@ def HMN(n: String, +b: List<&2, U32>, +R: List<&2, U32>, +hs: {T.str_ok(n, 0) ==
       +X1 = Bool.and(U32.is_eq(U32.and(a, 255), 31), U32.is_eq(U32.and(c, 255), 139))
       +X2 = Bool.and(U32.is_eq(a, 31), U32.is_eq(U32.and(c, 255), 139))
       +X3 = Bool.and(U32.is_eq(a, 31), U32.is_eq(c, 139))
-      +E = Equal.trans(String, Ustar.header(SCon{Chr{a}, SCon{Chr{c}, s}}, R.len(b)), String.append(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), T1.HT(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), R.len(b))), String.append(String.append(SCon{Chr{a}, SCon{Chr{c}, s}}, Ustar.sfill(T1.fsn(SCon{Chr{a}, SCon{Chr{c}, s}}), 0, SNil{})), T1.HT(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), R.len(b))),
-        T1.HEQ(SCon{Chr{a}, SCon{Chr{c}, s}}, R.len(b), hl),
-        Equal.cong(String, String, z => String.append(z, T1.HT(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), R.len(b))), Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), String.append(SCon{Chr{a}, SCon{Chr{c}, s}}, Ustar.sfill(T1.fsn(SCon{Chr{a}, SCon{Chr{c}, s}}), 0, SNil{})), T1.FLD(SCon{Chr{a}, SCon{Chr{c}, s}}, hl)))
-      +e0 = Equal.cong(String, Bool, z => mg(T.app(T.app(T.str_bytes(z), T.app(b, T.zeros(U32.to_nat(Ustar.padding(R.len(b)))))), R)), Ustar.header(SCon{Chr{a}, SCon{Chr{c}, s}}, R.len(b)), String.append(String.append(SCon{Chr{a}, SCon{Chr{c}, s}}, Ustar.sfill(T1.fsn(SCon{Chr{a}, SCon{Chr{c}, s}}), 0, SNil{})), T1.HT(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), R.len(b))), E)
+      +E = Equal.trans(String, Ustar.header(SCon{Chr{a}, SCon{Chr{c}, s}}, BL.len(b)), String.append(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), T1.HT(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), BL.len(b))), String.append(String.append(SCon{Chr{a}, SCon{Chr{c}, s}}, Ustar.sfill(T1.fsn(SCon{Chr{a}, SCon{Chr{c}, s}}), 0, SNil{})), T1.HT(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), BL.len(b))),
+        T1.HEQ(SCon{Chr{a}, SCon{Chr{c}, s}}, BL.len(b), hl),
+        Equal.cong(String, String, z => String.append(z, T1.HT(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), BL.len(b))), Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), String.append(SCon{Chr{a}, SCon{Chr{c}, s}}, Ustar.sfill(T1.fsn(SCon{Chr{a}, SCon{Chr{c}, s}}), 0, SNil{})), T1.FLD(SCon{Chr{a}, SCon{Chr{c}, s}}, hl)))
+      +e0 = Equal.cong(String, Bool, z => mg(T.app(T.app(T.str_bytes(z), T.app(b, T.zeros(U32.to_nat(Ustar.padding(BL.len(b)))))), R)), Ustar.header(SCon{Chr{a}, SCon{Chr{c}, s}}, BL.len(b)), String.append(String.append(SCon{Chr{a}, SCon{Chr{c}, s}}, Ustar.sfill(T1.fsn(SCon{Chr{a}, SCon{Chr{c}, s}}), 0, SNil{})), T1.HT(Ustar.field(100, SCon{Chr{a}, SCon{Chr{c}, s}}), BL.len(b))), E)
       +e1 = Equal.cong(U32, Bool, z => Bool.and(U32.is_eq(z, 31), U32.is_eq(U32.and(c, 255), 139)), U32.and(a, 255), a, ea)
       +e2 = Equal.cong(U32, Bool, z => Bool.and(U32.is_eq(a, 31), U32.is_eq(z, 139)), U32.and(c, 255), c, ec)
       +e3 = notT(X3, nm)
@@ -103,13 +103,13 @@ def UMS(n: String, +h: {Ustar.starts_magic(n) == False{} : Bool}) -> {Wo.unmagic
 def HMX.b(b: Bool, +n: String, +d: List<&2, U32>, +R: List<&2, U32>, +hc: {T.nchars_ok(n) == True{} : Bool}, +hb: {Nat.is_lt(String.length(n), 4097n) == True{} : Bool}, +hp: {Ustar.needs_pax(n) == b : Bool}) -> {mg(T.app(T.xmember_bytes(n, d), R)) == False{} : Bool}:
   match b:
     case False{}:
-      +Z = T.app(d, T.zeros(U32.to_nat(Ustar.padding(R.len(d)))))
-      +e = Equal.cong(Bool, Bool, c => mg(T.app(T.app(T.str_bytes(Ustar.entry_if(c, n, R.len(d))), Z), R)), Ustar.needs_pax(n), False{}, hp)
+      +Z = T.app(d, T.zeros(U32.to_nat(Ustar.padding(BL.len(d)))))
+      +e = Equal.cong(Bool, Bool, c => mg(T.app(T.app(T.str_bytes(Ustar.entry_if(c, n, BL.len(d))), Z), R)), Ustar.needs_pax(n), False{}, hp)
       Equal.trans(Bool, mg(T.app(T.xmember_bytes(n, d), R)), mg(T.app(T.member_bytes(n, d), R)), False{}, e, HMN(n, d, R, WX.NPS(n, hc, hb, hp), UMS(n, ORR(U32.is_lt(100, Ustar.slen(n, 0)), Ustar.starts_magic(n), hp))))
     case True{}:
       +hl = T1.name.len(Ustar.cut(100n, n), HX.CUT100(n, hc))
       +X = T.app(T.xmember_bytes(n, d), R)
-      +Y = T.app(T.str_bytes(Ustar.field(100, "PaxHeader")), T.app(T.str_bytes(T1.HTt(120, Ustar.field(100, "PaxHeader"), Ustar.slen(Ustar.pax_record(n), 0))), T.app(T.str_bytes(Ustar.pax_record(n)), T.app(T.str_bytes(Ustar.sfill(U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(n), 0))), 0, SNil{})), T.app(T.str_bytes(Ustar.field(100, Ustar.cut(100n, n))), T.app(T.str_bytes(T1.HT(Ustar.field(100, Ustar.cut(100n, n)), R.len(d))), T.app(d, T.app(T.zeros(U32.to_nat(Ustar.padding(R.len(d)))), R))))))))
+      +Y = T.app(T.str_bytes(Ustar.field(100, "PaxHeader")), T.app(T.str_bytes(T1.HTt(120, Ustar.field(100, "PaxHeader"), Ustar.slen(Ustar.pax_record(n), 0))), T.app(T.str_bytes(Ustar.pax_record(n)), T.app(T.str_bytes(Ustar.sfill(U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(n), 0))), 0, SNil{})), T.app(T.str_bytes(Ustar.field(100, Ustar.cut(100n, n))), T.app(T.str_bytes(T1.HT(Ustar.field(100, Ustar.cut(100n, n)), BL.len(d))), T.app(d, T.app(T.zeros(U32.to_nat(Ustar.padding(BL.len(d)))), R))))))))
       Equal.trans(Bool, mg(X), mg(Y), False{}, Equal.cong(List<&2, U32>, Bool, l => mg(l), X, Y, HX.MB(n, d, R, hp, hl)), {==})
 
 # the archive tar c writes does not start with gzip's magic

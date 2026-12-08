@@ -3,9 +3,8 @@
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
-import ../../bend2-libs/deflate/proof/link.bend as Lk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/tar.bend as T
-import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
@@ -13,6 +12,7 @@ import ./cm.bend as CM
 import ./fm.bend as M
 import ./fs2.bend as F2
 import ./sk1.bend as SK
+import ../../bend2-libs/byte-words/lists.bend as BL
 
 # a plain batch's fill, from g
 def pr(+g: M.GsD, +pay: U32, +W: List<&2, Tar.Wf>) -> M.PfR:
@@ -22,7 +22,7 @@ def pr(+g: M.GsD, +pay: U32, +W: List<&2, Tar.Wf>) -> M.PfR:
 def pout(r: M.PfR, +dep: U32, +out: List<&2, U32>) -> List<&2, U32>:
   match r:
     case M.PfR{g, a, p, d, k}:
-      Lk.rev_onto(R.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), Tar.batch_cap(dep), p}, []), out)
+      Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), Tar.batch_cap(dep), p}, []), out)
 
 # the machine after a batch's append
 def FRP(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, r: M.PfR, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +q: Nat)
@@ -31,7 +31,7 @@ def FRP(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
     case M.PfR{+g, +a, +p, +d, k}:
       Equal.cong(Tar.Rb, List<&2, U32>, z => Tar.wc_go(1n+q, Tar.Wt{Tar.SPlainW{M.gup(g), d, CM.cfg(vb, ot, False{}, level, dep, pay)}, Tar.wr_app(z)}, W, th),
         Tar.rb_go(U32.to_nat(p), Tar.Rb{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), out}, 0),
-        Tar.Rb{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), Lk.rev_onto(R.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), Tar.batch_cap(dep), p}, []), out)},
+        Tar.Rb{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), Lk.rev_onto(BL.sink_onto(Words.Sink{Arr.AR.toArr(Pk.packr(U32.to_nat(dep), a)), Tar.batch_cap(dep), p}, []), out)},
         SK.SK.t(Pk.packr(U32.to_nat(dep), a), Tar.batch_cap(dep), p, out))
 
 # one plain batch
