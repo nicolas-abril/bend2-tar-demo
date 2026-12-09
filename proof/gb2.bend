@@ -122,7 +122,7 @@ def xs(stop: Bool, st: Tar.St, ans: Tar.Ans, +z: List<&2, U32>, -a0: Array<U32>)
 def xi(t: Tar.Xt, +z: List<&2, U32>, -a0: Array<U32>) -> Type:
   match t:
     case Tar.Xt{st, Tar.Xr{ans, files, stop}, w}:
-      xs(stop, st, ans, z, a0)
+      Sigma<&1, &1, {w == wz(z) : List<&2, Tar.Wf>}, h => xs(stop, st, ans, z, a0)>
 
 # a request whose answer (from the world [in: z], any files) keeps it
 def gi(g: Tar.Go, +z: List<&2, U32>, -a0: Array<U32>) -> Type:
@@ -167,44 +167,44 @@ def FILE(+t: Arr.D.BT, +off: U32, +start: U32, +k: U32, -s: Rr.Gs, +rest: List<&
 # ---------------------
 
 # a put of k bytes of toArr(t) from j: the array comes back
-def XPUT(+name: String, +t: Arr.D.BT, +k: Nat, +j: U32, -st: Tar.St, +files: List<&2, Tar.Wf>, +z: List<&2, U32>, -a0: Array<U32>, h: xi(Tar.Xt{st, Tar.Xr{Tar.AArr{Arr.AR.toArr(t)}, Con{Tar.Wf{name, List.reverse(&2, U32, AP.rbm(t, k, [], j))}, files}, False{}}, wz(z)}, z, a0)) -> xi(Tar.Xt{st, Tar.xr_put(name, Tar.rb_go(k, Tar.Rb{Arr.AR.toArr(t), []}, j), files), wz(z)}, z, a0):
+def XPUT(+name: String, +t: Arr.D.BT, +k: Nat, +j: U32, -st: Tar.St, +files: List<&2, Tar.Wf>, +z: List<&2, U32>, -a0: Array<U32>, h: xs(False{}, st, Tar.AArr{Arr.AR.toArr(t)}, z, a0)) -> xi(Tar.Xt{st, Tar.xr_put(name, Tar.rb_go(k, Tar.Rb{Arr.AR.toArr(t), []}, j), files), wz(z)}, z, a0):
   %Equal.sym(Tar.Rb, Tar.rb_go(k, Tar.Rb{Arr.AR.toArr(t), []}, j), Tar.Rb{Arr.AR.toArr(t), AP.rbm(t, k, [], j)}, AP.RBP(t, k, [], j)) : xi(Tar.Xt{st, Tar.xr_put(name, _, files), wz(z)}, z, a0)
-  h
+  ({==}, h)
 
-def XAPP(+name: String, +t: Arr.D.BT, +k: Nat, +j: U32, -st: Tar.St, +files: List<&2, Tar.Wf>, +z: List<&2, U32>, -a0: Array<U32>, h: xi(Tar.Xt{st, Tar.Xr{Tar.AArr{Arr.AR.toArr(t)}, Tar.xr_app(files, name, List.reverse(&2, U32, AP.rbm(t, k, [], j)), Tar.named(name, files)), False{}}, wz(z)}, z, a0)) -> xi(Tar.Xt{st, Tar.xr_append(name, Tar.rb_go(k, Tar.Rb{Arr.AR.toArr(t), []}, j), files), wz(z)}, z, a0):
+def XAPP(+name: String, +t: Arr.D.BT, +k: Nat, +j: U32, -st: Tar.St, +files: List<&2, Tar.Wf>, +z: List<&2, U32>, -a0: Array<U32>, h: xs(False{}, st, Tar.AArr{Arr.AR.toArr(t)}, z, a0)) -> xi(Tar.Xt{st, Tar.xr_append(name, Tar.rb_go(k, Tar.Rb{Arr.AR.toArr(t), []}, j), files), wz(z)}, z, a0):
   %Equal.sym(Tar.Rb, Tar.rb_go(k, Tar.Rb{Arr.AR.toArr(t), []}, j), Tar.Rb{Arr.AR.toArr(t), AP.rbm(t, k, [], j)}, AP.RBP(t, k, [], j)) : xi(Tar.Xt{st, Tar.xr_append(name, _, files), wz(z)}, z, a0)
-  h
+  ({==}, h)
 
 # a member's put, cut to the window
-def CUTD(+name: String, +t: Arr.D.BT, +off: U32, +size: U32, +n: U32, -s: Rr.Gs, +eof: Bool, +path: String, +f: Nat, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> gi(Tar.cut(Tar.QPut{name, Arr.AR.toArr(t), (off + 512 : U32), size}, off, size, n, Tar.CGz{s, n, eof, path}, f, x, v), z, a0):
-  fs => XPUT(name, t, U32.to_nat(Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), n), (n - (off + 512 : U32) : U32), 0))), (off + 512 : U32), Tar.SOArr{Tar.WData{name, (size - Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), n), (n - (off + 512 : U32) : U32), 0)) : U32), ((off + 512 : U32) + Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), n), (n - (off + 512 : U32) : U32), 0)) : U32), Tar.next_off(off, size)}, Tar.CGz{s, n, eof, path}, f, x, v}, fs, z, a0, hw)
+def CUTD(+name: String, +t: Arr.D.BT, +off: U32, +size: U32, +nc: U32, +n: U32, -s: Rr.Gs, +eof: Bool, +path: String, +f: Nat, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> gi(Tar.cut(Tar.QPut{name, Arr.AR.toArr(t), (off + 512 : U32), size}, off, size, nc, Tar.CGz{s, n, eof, path}, f, x, v), z, a0):
+  fs => XPUT(name, t, U32.to_nat(Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), nc), (nc - (off + 512 : U32) : U32), 0))), (off + 512 : U32), Tar.SOArr{Tar.WData{name, (size - Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), nc), (nc - (off + 512 : U32) : U32), 0)) : U32), ((off + 512 : U32) + Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), nc), (nc - (off + 512 : U32) : U32), 0)) : U32), Tar.next_off(off, size)}, Tar.CGz{s, n, eof, path}, f, x, v}, fs, z, a0, hw)
 
 def WPD(bad: Bool, +c: String, v: Bool, +t: Arr.D.BT, +raw: String, +size: U32, +off: U32, +n: U32, -s: Rr.Gs, +eof: Bool, +path: String, +f: Nat, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> gi(Tar.wrap(Tar.walk_put(bad, v, 0n, Arr.AR.toArr(t), c, raw, size, off, n), Tar.CGz{s, n, eof, path}, f), z, a0):
   match bad:
     case True{}:
-      fs => hw
+      fs => ({==}, hw)
     case False{}:
       match v:
         case True{}:
-          fs => hw
+          fs => ({==}, hw)
         case False{}:
-          CUTD(c, t, off, size, n, s, eof, path, f, True{}, False{}, z, a0, hw)
+          CUTD(c, t, off, size, n, n, s, eof, path, f, True{}, False{}, z, a0, hw)
 
 def WED(x: Bool, reg: Bool, v: Bool, +t: Arr.D.BT, +name: String, +size: U32, +off: U32, +n: U32, -s: Rr.Gs, +eof: Bool, +path: String, +f: Nat, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> gi(Tar.wrap(Tar.walk_emit(x, reg, v, 0n, Arr.AR.toArr(t), name, size, off, n), Tar.CGz{s, n, eof, path}, f), z, a0):
   match x:
     case False{}:
-      fs => hw
+      fs => ({==}, hw)
     case True{}:
       match reg:
         case False{}:
-          fs => hw
+          fs => ({==}, hw)
         case True{}:
           WPD(Tar.unsafe(Tar.clean(name, Ustar.head_is(name, 47))), Tar.clean(name, Ustar.head_is(name, 47)), v, t, name, size, off, n, s, eof, path, f, z, a0, hw)
 
 def WSD(bad: Bool, x: Bool, reg: Bool, v: Bool, +t: Arr.D.BT, +name: String, +size: U32, +off: U32, +n: U32, -s: Rr.Gs, +eof: Bool, +path: String, +f: Nat, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> gi(Tar.wrap(Tar.walk_sum(bad, x, reg, v, 0n, Arr.AR.toArr(t), name, size, off, n), Tar.CGz{s, n, eof, path}, f), z, a0):
   match bad:
     case True{}:
-      fs => Unit{}
+      fs => ({==}, Unit{})
     case False{}:
       WED(x, reg, v, t, name, size, off, n, s, eof, path, f, z, a0, hw)
 
@@ -252,7 +252,7 @@ def HED(end: Bool, fits: Bool, +t: Arr.D.BT, +name: String, +size: U32, +kind: U
     case False{}:
       match fits:
         case False{}:
-          (Tar.hd_end(False{}, False{}, Arr.AR.toArr(t), name, size, kind, off, n, Tar.CGz{s, n, eof, path}, f, x, v), ({==}, fs => Unit{}))
+          (Tar.hd_end(False{}, False{}, Arr.AR.toArr(t), name, size, kind, off, n, Tar.CGz{s, n, eof, path}, f, x, v), ({==}, fs => ({==}, Unit{})))
         case True{}:
           (Tar.hd_end(False{}, True{}, Arr.AR.toArr(t), name, size, kind, off, n, Tar.CGz{s, n, eof, path}, f, x, v), ({==}, WRD(t, name, size, kind, off, n, s, eof, path, f, x, v, z, a0, hw)))
 
@@ -278,7 +278,7 @@ def HIND(fits: Bool, far: Bool, +t: Arr.D.BT, +name: String, +size: U32, +kind: 
         case True{}:
           RFD(Tar.WHead{tt}, tt, t, s, n, path, f, x, v, z, a0, hw, G1.RQF(n, tt, hf))
         case False{}:
-          (Tar.hd_in(False{}, False{}, Arr.AR.toArr(t), name, size, kind, off, end, tt, n, Tar.CGz{s, n, False{}, path}, f, x, v), ({==}, fs => Unit{}))
+          (Tar.hd_in(False{}, False{}, Arr.AR.toArr(t), name, size, kind, off, end, tt, n, Tar.CGz{s, n, False{}, path}, f, x, v), ({==}, fs => ({==}, Unit{})))
 
 def HFD(d: HP.HD, +t: Arr.D.BT, +tt: U32, +n: U32, s: Rr.Gs, +path: String, +f: Nat, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, False{}, path, Arr.AR.toArr(t))) -> AD(Tar.hd_fit(HP.hmk(Arr.AR.toArr(t), d), tt, n, Tar.CGz{s, n, False{}, path}, f, x, v), z, a0):
   match d:
@@ -313,7 +313,7 @@ def DTD(done: Bool, none: Bool, +eof: Bool, +name: String, +left: U32, +tt: U32,
         case True{}:
           match eof:
             case True{}:
-              (Tar.dt_go(False{}, True{}, True{}, name, left, Tar.umin(left, Tar.pick(U32.is_lt(tt, n), (n - tt : U32), 0)), tt, next, Arr.AR.toArr(t), Tar.CGz{s, n, True{}, path}, f, x, v), ({==}, fs => Unit{}))
+              (Tar.dt_go(False{}, True{}, True{}, name, left, Tar.umin(left, Tar.pick(U32.is_lt(tt, n), (n - tt : U32), 0)), tt, next, Arr.AR.toArr(t), Tar.CGz{s, n, True{}, path}, f, x, v), ({==}, fs => ({==}, Unit{})))
             case False{}:
               RFD(Tar.WData{name, left, tt, next}, tt, t, s, n, path, f, x, v, z, a0, hw, G1.RQC(n, tt, G1.CDT(left, n, tt, 32768, hd, hn)))
 
@@ -336,7 +336,7 @@ def FIND(+t: Arr.D.BT, +n: U32, -s: Rr.Gs, +path: String, +z: List<&2, U32>, -a0
 def EGD(eof: Bool, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +path: String, +f: Nat, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.end_go(eof, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, f, x, v), z, a0):
   match eof:
     case True{}:
-      (Tar.end_go(True{}, Arr.AR.toArr(t), Tar.CGz{s, n, True{}, path}, f, x, v), ({==}, fs => FIND(t, n, s, path, z, a0, hw)))
+      (Tar.end_go(True{}, Arr.AR.toArr(t), Tar.CGz{s, n, True{}, path}, f, x, v), ({==}, fs => ({==}, FIND(t, n, s, path, z, a0, hw))))
     case False{}:
       RFD(Tar.WEnd{}, n, t, s, n, path, f, x, v, z, a0, hw, G1.RQC(n, n, G1.CEND(n, 32768, U32.is_lt(32768, n), {==})))
 
@@ -386,7 +386,7 @@ def FILLD(+files: List<&2, Tar.Wf>, +f: Nat, -w: Tar.Want, +t: Arr.D.BT, +off: U
                       match r4:
                         case (+A, de):
                           %Equal.sym(String, path, "in", hp) : xi(Tar.xt_turn_w(Tar.Go{Tar.QFill{_, off, Arr.AR.toArr(t), start, k}, Tar.SOFeed{w, s, start, k, _, f, x, v}}, files, wz(z)), z, a0)
-                          ({==}, (L, (hL, (1n+m, (B, (A, +rest => Equal.trans(Dr.Ds, G1.dst(1n+m, d0(z, a0, G1.ap(L, rest)), z), Dr.dstep(Rr.GFill{Arr.AR.toArr(t), off, start, k, s}, z, rest, B, A), Dr.DQ{Rr.gs_fed(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), Arr.AR.toArr(t), start), start, k, s), rest, B, A}, DS1(m, d0(z, a0, G1.ap(L, rest)), z, a0, Rr.GFill{Arr.AR.toArr(t), off, start, k, s}, rest, B, A, de(rest)), FILE(t, off, start, k, s, rest, B, A, z, a0))))))))
+                          ({==}, ({==}, (L, (hL, (1n+m, (B, (A, +rest => Equal.trans(Dr.Ds, G1.dst(1n+m, d0(z, a0, G1.ap(L, rest)), z), Dr.dstep(Rr.GFill{Arr.AR.toArr(t), off, start, k, s}, z, rest, B, A), Dr.DQ{Rr.gs_fed(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), Arr.AR.toArr(t), start), start, k, s), rest, B, A}, DS1(m, d0(z, a0, G1.ap(L, rest)), z, a0, Rr.GFill{Arr.AR.toArr(t), off, start, k, s}, rest, B, A, de(rest)), FILE(t, off, start, k, s, rest, B, A, z, a0)))))))))
 
 def YLD(+files: List<&2, Tar.Wf>, +f: Nat, -w: Tar.Want, -s: Rr.Gs, +path: String, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, h: Sigma<&1, &1, {path == "in" : String}, h => DL(z, a0, Rr.GYield{s})>) -> xi(Tar.xt_turn_w(Tar.Go{Tar.QThreads{}, Tar.SOYield{w, s, path, f, x, v}}, files, wz(z)), z, a0):
   match h:
@@ -401,7 +401,7 @@ def YLD(+files: List<&2, Tar.Wf>, +f: Nat, -w: Tar.Want, -s: Rr.Gs, +path: Strin
                     case (+B, r4):
                       match r4:
                         case (+A, de):
-                          (hp, (L, (hL, (1n+m, (B, (A, +rest => DS1(m, d0(z, a0, G1.ap(L, rest)), z, a0, Rr.GYield{s}, rest, B, A, de(rest))))))))
+                          ({==}, (hp, (L, (hL, (1n+m, (B, (A, +rest => DS1(m, d0(z, a0, G1.ap(L, rest)), z, a0, Rr.GYield{s}, rest, B, A, de(rest)))))))))
 
 # a fill asked: its array as toArr(t)
 def HFT(+z: List<&2, U32>, -a0: Array<U32>, -a: Array<U32>, +t: Arr.D.BT, +e: {Arr.AR.toArr(t) == a : Array<U32>}, +off: U32, +start: U32, +k: U32, -s: Rr.Gs, +path: String, h: Sigma<&1, &1, {path == "in" : String}, h => DL(z, a0, Rr.GFill{a, off, start, k, s})>) -> Sigma<&1, &1, {path == "in" : String}, h => DL(z, a0, Rr.GFill{Arr.AR.toArr(t), off, start, k, s})>:
@@ -423,10 +423,14 @@ def RDD(+f: Nat, w: Tar.Want, q: Rr.Gq, +path: String, +x: Bool, +v: Bool, +z: L
     case Rr.GYield{s}:
       (Tar.rd_step(f, w, Rr.GYield{s}, path, x, v), ({==}, fs => YLD(fs, f, w, s, path, x, v, z, a0, h)))
     case Rr.GBad{st}:
-      (Tar.rd_step(f, w, Rr.GBad{st}, path, x, v), ({==}, fs => Unit{}))
+      (Tar.rd_step(f, w, Rr.GBad{st}, path, x, v), ({==}, fs => ({==}, Unit{})))
+
+# a request as its value, equation and fact
+def GD(e: Tar.Go, +z: List<&2, U32>, -a0: Array<U32>) -> Type:
+  Sigma<&1, &1, Tar.Go, y => Sigma<&1, &1, {e == y : Tar.Go}, h => gi(y, z, a0)>>
 
 # the walk until its next request keeps the invariant
-def PLD(+F: Nat, -act0: Tar.Act, +z: List<&2, U32>, -a0: Array<U32>, r: AD(act0, z, a0), +x: Bool, +v: Bool) -> gi(Tar.pl_go(F, act0, x, v), z, a0):
+def PLD(+F: Nat, -act0: Tar.Act, +z: List<&2, U32>, -a0: Array<U32>, r: AD(act0, z, a0), +x: Bool, +v: Bool) -> GD(Tar.pl_go(F, act0, x, v), z, a0):
   match F:
     case 0n:
       match r:
@@ -435,18 +439,18 @@ def PLD(+F: Nat, -act0: Tar.Act, +z: List<&2, U32>, -a0: Array<U32>, r: AD(act0,
             case Tar.AcGo{g}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcGo{g}, e) : gi(Tar.pl_go(0n, _, x, v), z, a0)
-                  hy
+                  %Equal.sym(Tar.Act, act0, Tar.AcGo{g}, e) : GD(Tar.pl_go(0n, _, x, v), z, a0)
+                  (g, ({==}, hy))
             case Tar.AcWin{w, a, src}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcWin{w, a, src}, e) : gi(Tar.pl_go(0n, _, x, v), z, a0)
-                  fs => Unit{}
+                  %Equal.sym(Tar.Act, act0, Tar.AcWin{w, a, src}, e) : GD(Tar.pl_go(0n, _, x, v), z, a0)
+                  (Tar.die("tar: step limit"), ({==}, fs => ({==}, Unit{})))
             case Tar.AcRd{w, b, path}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcRd{w, b, path}, e) : gi(Tar.pl_go(0n, _, x, v), z, a0)
-                  fs => Unit{}
+                  %Equal.sym(Tar.Act, act0, Tar.AcRd{w, b, path}, e) : GD(Tar.pl_go(0n, _, x, v), z, a0)
+                  (Tar.die("tar: step limit"), ({==}, fs => ({==}, Unit{})))
     case 1n+(+p):
       match r:
         case (y, q):
@@ -454,15 +458,15 @@ def PLD(+F: Nat, -act0: Tar.Act, +z: List<&2, U32>, -a0: Array<U32>, r: AD(act0,
             case Tar.AcGo{g}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcGo{g}, e) : gi(Tar.pl_go(1n+p, _, x, v), z, a0)
-                  hy
+                  %Equal.sym(Tar.Act, act0, Tar.AcGo{g}, e) : GD(Tar.pl_go(1n+p, _, x, v), z, a0)
+                  (g, ({==}, hy))
             case Tar.AcWin{w, a, src}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcWin{w, a, src}, e) : gi(Tar.pl_go(1n+p, _, x, v), z, a0)
+                  %Equal.sym(Tar.Act, act0, Tar.AcWin{w, a, src}, e) : GD(Tar.pl_go(1n+p, _, x, v), z, a0)
                   PLD(p, Tar.win_go(Tar.src_win(src), w, a, p, x, v), z, a0, WIND(src, w, a, p, x, v, z, a0, hy), x, v)
             case Tar.AcRd{w, b, path}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcRd{w, b, path}, e) : gi(Tar.pl_go(1n+p, _, x, v), z, a0)
+                  %Equal.sym(Tar.Act, act0, Tar.AcRd{w, b, path}, e) : GD(Tar.pl_go(1n+p, _, x, v), z, a0)
                   PLD(p, Tar.rd_step(p, w, b, path, x, v), z, a0, RDD(p, w, b, path, x, v, z, a0, hy), x, v)
