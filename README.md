@@ -138,10 +138,13 @@ condition is that the world's files are byte strings (`T.xmembers_ok`).
   `{Tar.extract_done(bytes, gz) == True{} : Bool}`.
 - `tar_safe`: every file tar x writes has a safe relative name:
   `{Wo.safe_all(Tar.run_extract(bytes, gz)) == True{} : Bool}`.
-- `tar_gz_bad`: gzip'd input whose decoded bytes' CRC-32 (the textbook
-  `Crc32.pure`) or count disagrees with the trailer makes tar x die having
-  written nothing: `{Tar.run_extract(bytes, gz) == [] : List<&2, Tar.Wf>}`
-  given `Wo.gz_bad(bytes, gz) == True{}`.
+- `tar_gz_bad`: gzip'd input that gralha-gzip-frame's SPEC calls damaged
+  (`G.Damaged`: a member whose CRC-32 or ISIZE disagrees with its data, or
+  bytes that cannot begin a member) makes tar x die, reporting it with exit
+  1: `{Tar.extract_died(bytes, gz) == True{} : Bool}` given
+  `G.Damaged<bytes, out>` (bytes and out at most 1 GiB, bytes are bytes)
+  and `Wo.gz_in(bytes, gz) == True{}`. Files written before the damage was
+  read may remain.
 - `tar_bad_header`: a member whose header checksum fails (read as kind
   `Ustar.bad_kind()`) stops the walk there with the files written before it:
   `{Tar.xt_go(fuel, Tar.xt_turn(Tar.walk_next(1n+f, Ustar.Hdr{a, name, size, Ustar.bad_kind(), off, False{}}, n, extract, verbose), files)) == List.reverse(&2, Tar.Wf, files) : List<&2, Tar.Wf>}`.

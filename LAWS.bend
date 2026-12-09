@@ -81,15 +81,17 @@ law tar_safe:
   {Wo.safe_all(Tar.run_extract(bytes, gz)) == True{} : Bool}
 
 # tar x checks what it reads. gzip'd input (z, or gzip's magic: Wo.gz_in)
-# is decoded whole, each gzip member checked against its own trailer,
-# before anything is written: input that gralha-gzip-frame's SPEC.bend
-# calls damaged (G.Damaged: no bytes; members, perhaps none, then bytes
-# that cannot begin a member; or members then one whose CRC32 or ISIZE is
-# not its data's, then anything), it and what its members up to the damage
-# decompress to at most 1 GiB, makes tar x die having written nothing ...
-# (Restated for multi-member gzip: tar x reads every member, as gzip,
-# bsdtar and GNU tar do, so the first member's bytes disagreeing with the
-# file's last trailer is no longer damage.)
+# is decoded in one pass as the walk reads it, each gzip member checked
+# against its own trailer as it ends: input that gralha-gzip-frame's
+# SPEC.bend calls damaged (G.Damaged: no bytes; members, perhaps none, then
+# bytes that cannot begin a member; or members then one whose CRC32 or
+# ISIZE is not its data's, then anything), it and what its members up to
+# the damage decompress to at most 1 GiB, makes tar x die (it reports the
+# damage and exits 1). Files written before the damage was read may
+# remain; nothing is claimed about them (a member's CRC is only known at
+# its end) ...
+# (Restated for streaming, approved by Nico: it was "dies having written
+# nothing", when tar x decoded the whole input before writing.)
 law tar_gz_bad:
   for bytes: List<&2, U32>
   for gz: Bool
@@ -99,7 +101,7 @@ law tar_gz_bad:
   for okz: {BL.large(bytes) == True{} : Bool}
   for ok: {BL.large(out) == True{} : Bool}
   for gin: {Wo.gz_in(bytes, gz) == True{} : Bool}
-  {Tar.run_extract(bytes, gz) == [] : List<&2, Tar.Wf>}
+  {Tar.extract_died(bytes, gz) == True{} : Bool}
 
 # ... and a member whose header checksum fails (Ustar.header_at reads it as
 # kind Ustar.bad_kind(), no type byte being that large) stops the walk at
