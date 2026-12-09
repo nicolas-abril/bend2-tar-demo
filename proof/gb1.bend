@@ -143,7 +143,7 @@ def dst(m: Nat, ds: Dr.Ds, +z: List<&2, U32>) -> Dr.Ds:
       dst(p, dnext(ds, z), z)
 
 # a step more is a step after
-def DC(m: Nat, ds: Dr.Ds, +z: List<&2, U32>) -> {dst(1n+m, ds, z) == dnext(dst(m, ds, z), z) : Dr.Ds}:
+def DC(m: Nat, -ds: Dr.Ds, +z: List<&2, U32>) -> {dst(1n+m, ds, z) == dnext(dst(m, ds, z), z) : Dr.Ds}:
   match m:
     case 0n:
       {==}
