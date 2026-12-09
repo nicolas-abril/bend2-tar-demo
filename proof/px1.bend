@@ -4,7 +4,7 @@
 #
 # A window (pwin): the array a of a CFile{n, B, S, "in"} source is a
 # perfect tree holding X's bytes from B (Y = drop(X, B)), n of them, n =
-# umin(wcap, S - B), S = |X|; at the input's end (eof) n is all of Y, else
+# at most wcap, S = |X|; at the input's end (eof) n is all of Y, else
 # n = wcap and Y is longer. A want (pwant), offsets in the window:
 # - WHead{t}: Y from t is the archive of the members R not yet written,
 #   the files written so far then R's are W, t = 4q;
@@ -75,7 +75,7 @@ def wmd(e: Bool, +n: U32, +N: Nat, +D: Nat) -> Type:
       Sigma<&1, &1, {n == Tar.wcap() : U32}, h => {Nat.is_lt(N, D) == True{} : Bool}>
 
 def pwin(-a: Array<U32>, +n: U32, +B: U32, +S: U32, +path: String, +X: List<&2, U32>) -> Type:
-  Sigma<&1, &1, {path == "in" : String}, h0 => Sigma<&1, &1, {S == BL.len(X) : U32}, h1 => Sigma<&1, &1, {U32.to_nat(S) == Pk.lenn(X) : Nat}, h2 => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(X), U32.to_nat(B)) == False{} : Bool}, h3 => Sigma<&1, &1, {n == Tar.umin(Tar.wcap(), (S - B : U32)) : U32}, h4 => Sigma<&1, &1, Bool, e => Sigma<&1, &1, {U32.is_le((S - B : U32), n) == e : Bool}, h5 => Sigma<&1, &1, wmd(e, n, U32.to_nat(n), Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B)))), h6 => RF.Wn(a, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(n))>>>>>>>>
+  Sigma<&1, &1, {path == "in" : String}, h0 => Sigma<&1, &1, {S == BL.len(X) : U32}, h1 => Sigma<&1, &1, {U32.to_nat(S) == Pk.lenn(X) : Nat}, h2 => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(X), U32.to_nat(B)) == False{} : Bool}, h3 => Sigma<&1, &1, Bool, e => Sigma<&1, &1, {U32.is_le((S - B : U32), n) == e : Bool}, h5 => Sigma<&1, &1, wmd(e, n, U32.to_nat(n), Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B)))), h6 => RF.Wn(a, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(n))>>>>>>>
 
 # The want
 # --------
@@ -85,7 +85,7 @@ def pwant(w: Tar.Want, +files: List<&2, Tar.Wf>, +Y: List<&2, U32>, +n: U32, +F:
     case Tar.WHead{t}:
       Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == T.xarchive(R) : List<&2, U32>}, h1 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, files), W1.wfs(R)) == W : List<&2, Tar.Wf>}, h2 => Sigma<&1, &1, {mok(R) == True{} : Bool}, h3 => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == U32.to_nat(t) : Nat}, h4 => {Nat.is_lt(ph(Pk.lenn(Y), mn(R), 1n), F) == True{} : Bool}>>>>>>
     case Tar.WData{name, left, t, next}:
-      Sigma<&1, &1, List<&2, U32>, Dp => Sigma<&1, &1, List<&2, U32>, Dr => Sigma<&1, &1, Nat, P => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, List<&2, Tar.Wf>, F0 => Sigma<&1, &1, {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, h0 => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(P), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Pk.lenn(Dr) == U32.to_nat(left) : Nat}, h2 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, F0), Con{Tar.Wf{name, BL.app(Dp, Dr)}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, {U32.to_nat(next) == Nat.add(Nat.add(U32.to_nat(t), Pk.lenn(Dr)), P) : Nat}, h5 => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == U32.to_nat(next) : Nat}, h6 => {Nat.is_lt(ph(Pk.lenn(Y), mn(R), dph(left, t, n)), F) == True{} : Bool}>>>>>>>>>>>>>
+      Sigma<&1, &1, List<&2, U32>, Dp => Sigma<&1, &1, List<&2, U32>, Dr => Sigma<&1, &1, Nat, P => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, List<&2, Tar.Wf>, F0 => Sigma<&1, &1, {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, h0 => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(P), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Pk.lenn(Dr) == U32.to_nat(left) : Nat}, h2 => Sigma<&1, &1, {Nat.is_lt(U32.to_nat(n), U32.to_nat(t)) == False{} : Bool}, h2n => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, F0), Con{Tar.Wf{name, BL.app(Dp, Dr)}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, {U32.to_nat(next) == Nat.add(Nat.add(U32.to_nat(t), Pk.lenn(Dr)), P) : Nat}, h5 => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == U32.to_nat(next) : Nat}, h6 => {Nat.is_lt(ph(Pk.lenn(Y), mn(R), dph(left, t, n)), F) == True{} : Bool}>>>>>>>>>>>>>>
     case Tar.WEnd{}:
       Sigma<&1, &1, {List.reverse(&2, Tar.Wf, files) == W : List<&2, Tar.Wf>}, h => {Nat.is_lt(0n, F) == True{} : Bool}>
 
