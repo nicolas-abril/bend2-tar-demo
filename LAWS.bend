@@ -8,6 +8,9 @@ import ../bend2-libs/ustar/tar.bend as T
 import ../bend2-libs/ustar/ustar.bend as Ustar
 import ./core.bend as Tar
 import ./world.bend as Wo
+import ../bend2-libs/gzip-frame/SPEC.bend as G
+import ../bend2-libs/deflate/SPEC.bend as Sp
+import ../bend2-libs/byte-words/lists.bend as BL
 
 # tar c / tar x, the real tool (core.bend). Before writing anything,
 # tar c checks the world's names (Wo.create_ok, world.bend): each name
@@ -77,15 +80,25 @@ law tar_safe:
   for gz: Bool
   {Wo.safe_all(Tar.run_extract(bytes, gz)) == True{} : Bool}
 
-# tar x checks what it reads. gzip'd input (z, or gzip's magic) is decoded
-# whole and checked against its trailer before anything is written: if the
-# decoded bytes' CRC-32 (Crc32.pure, the textbook CRC, bit by bit) is not
-# the trailer's CRC32, or their count (mod 2^32) is not its ISIZE
-# (Wo.gz_bad), tar x dies having written nothing ...
+# tar x checks what it reads. gzip'd input (z, or gzip's magic: Wo.gz_in)
+# is decoded whole, each gzip member checked against its own trailer,
+# before anything is written: input that gralha-gzip-frame's SPEC.bend
+# calls damaged (G.Damaged: no bytes; members, perhaps none, then bytes
+# that cannot begin a member; or members then one whose CRC32 or ISIZE is
+# not its data's, then anything), it and what its members up to the damage
+# decompress to at most 1 GiB, makes tar x die having written nothing ...
+# (Restated for multi-member gzip: tar x reads every member, as gzip,
+# bsdtar and GNU tar do, so the first member's bytes disagreeing with the
+# file's last trailer is no longer damage.)
 law tar_gz_bad:
   for bytes: List<&2, U32>
   for gz: Bool
-  for bad: {Wo.gz_bad(bytes, gz) == True{} : Bool}
+  for out: List<&2, U32>
+  for v: G.Damaged<bytes, out>
+  for isb: {Sp.is_bytes(bytes) == True{} : Bool}
+  for okz: {BL.large(bytes) == True{} : Bool}
+  for ok: {BL.large(out) == True{} : Bool}
+  for gin: {Wo.gz_in(bytes, gz) == True{} : Bool}
   {Tar.run_extract(bytes, gz) == [] : List<&2, Tar.Wf>}
 
 # ... and a member whose header checksum fails (Ustar.header_at reads it as

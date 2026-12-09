@@ -52,8 +52,8 @@ def Laws.tar_safe(bytes, gz):
 # The checks on bad input: proof/xb.bend. Bad gzip input dies before
 # the walk (fast's CRC is pure's on any array: crcf's FAST, from the
 # slicing table checked entry by entry, crct); a bad header dies there.
-def Laws.tar_gz_bad(bytes, gz, bad):
-  Xb.GZBAD(bytes, gz, bad)
+def Laws.tar_gz_bad(bytes, gz, out, v, isb, okz, ok, gin):
+  Xb.GZBAD(bytes, gz, out, v, isb, okz, ok, gin)
 
 def Laws.tar_bad_header(fuel, f, a, name, size, off, n, extract, verbose, files):
   Xb.BADH(fuel, f, a, name, size, off, n, extract, verbose, files)

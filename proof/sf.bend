@@ -323,6 +323,8 @@ def CHK(g: Gzip.Gv, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == T
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, [], True{}}}, ({==}, {==}))
     case Gzip.GzBadSize{}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, [], True{}}}, ({==}, {==}))
+    case Gzip.GzBadData{}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, [], True{}}}, ({==}, {==}))
 
 def GZ(z: Bool, a: Array<U32>, +n: U32, -P: Nat, hP: @u: U32 -> {Nat.is_lt(U32.to_nat(u), 1n+P) == True{} : Bool}) -> RES(Tar.xt_turn(Tar.walk_gz(z, a, n, True{}, False{}), []), P):
   match z:

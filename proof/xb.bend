@@ -16,6 +16,16 @@ import ../core.bend as Tar
 import ../world.bend as Wo
 import ../../bend2-libs/gzip-frame/LAWS.bend as GzL
 import ../../bend2-libs/gzip-frame/PROOF.bend as GzP
+import ../../bend2-libs/gzip-frame/SPEC.bend as G2
+import ../../bend2-libs/deflate/SPEC.bend as Sp
+import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/proof-kit/packed.bend as Pk
+import ../../bend2-libs/proof-kit/lists.bend as Lk
+import ../../bend2-libs/proof-kit/nat.bend as Nt
+import ../../bend2-libs/deflate/proof/cs14.bend as Cs
+import ./td.bend as TD
+import ./aw.bend as Aw
+import ./gx.bend as GX
 
 # Bad gzip input
 # --------------
@@ -45,55 +55,44 @@ def WCD(+d: Nat, g: Gzip.Gv, +h: {Gzip.passed(g) == False{} : Bool}) -> {Tar.xt_
       DEAD(d, Tar.SDie{}, Tar.AGo{})
     case Gzip.GzBadSize{}:
       DEAD(d, Tar.SDie{}, Tar.AGo{})
+    case Gzip.GzBadData{}:
+      DEAD(d, Tar.SDie{}, Tar.AGo{})
 
-# the output's CRC r disagreeing with the trailer (Wo.gz_bad_crc) fails
-# the check: gralha-gzip-frame's law rejected
-def PR(+t: Arr.D.BT, +n: U32, +u: Arr.D.BT, +m: U32, +crc: U32, +isize: U32, +ed: {Gzip.decode_checked(Arr.AR.toArr(t), n) == Gzip.Dc{Arr.AR.toArr(u), m, crc, isize} : Gzip.Dc}, r: Array<U32> & U32, +er: {Crc32.pure(Arr.AR.toArr(u), 0, m, 0) == r : Array<U32> & U32}, +h: {Wo.gz_bad_crc(r, m, crc, isize) == True{} : Bool}) -> {Gzip.passed(Gzip.decode_verified(Arr.AR.toArr(t), n)) == False{} : Bool}:
-  match r:
-    case (b2, +c):
-      GzL.rejected(Arr.AR.toArr(t), n, Arr.AR.toArr(u), m, crc, isize, b2, c, ed, er, NOTT(Bool.and(U32.is_eq(c, crc), U32.is_eq(m, isize)), h))
-
-# ... with the output array b as the array of a tree u
-def PB2(+t: Arr.D.BT, +n: U32, -b: Array<U32>, +m: U32, +crc: U32, +isize: U32, +ed: {Gzip.decode_checked(Arr.AR.toArr(t), n) == Gzip.Dc{b, m, crc, isize} : Gzip.Dc}, sb: Sigma<&2, &2, Arr.D.BT, u => {Arr.AR.toArr(u) == b : Array<U32>}>, +h: {Wo.gz_bad_crc(Crc32.pure(b, 0, m, 0), m, crc, isize) == True{} : Bool}) -> {Gzip.passed(Gzip.decode_verified(Arr.AR.toArr(t), n)) == False{} : Bool}:
-  match sb:
-    case (+u, +eu):
-      +ed2 = Equal.trans(Gzip.Dc, Gzip.decode_checked(Arr.AR.toArr(t), n), Gzip.Dc{b, m, crc, isize}, Gzip.Dc{Arr.AR.toArr(u), m, crc, isize}, ed,
-        Equal.cong(Array<U32>, Gzip.Dc, x => Gzip.Dc{x, m, crc, isize}, b, Arr.AR.toArr(u), Equal.sym(Array<U32>, Arr.AR.toArr(u), b, eu)))
-      +h2 = Equal.trans(Bool, Wo.gz_bad_crc(Crc32.pure(Arr.AR.toArr(u), 0, m, 0), m, crc, isize), Wo.gz_bad_crc(Crc32.pure(b, 0, m, 0), m, crc, isize), True{},
-        Equal.cong(Array<U32>, Bool, x => Wo.gz_bad_crc(Crc32.pure(x, 0, m, 0), m, crc, isize), Arr.AR.toArr(u), b, eu), h)
-      PR(t, n, u, m, crc, isize, ed2, Crc32.pure(Arr.AR.toArr(u), 0, m, 0), {==}, h2)
-
-# a decode whose output disagrees with its trailer (Wo.gz_bad_dc) fails
-# the check
-def PB(+t: Arr.D.BT, +n: U32, dd: Gzip.Dc, +ed: {Gzip.decode_checked(Arr.AR.toArr(t), n) == dd : Gzip.Dc}, +h: {Wo.gz_bad_dc(dd) == True{} : Bool}) -> {Gzip.passed(Gzip.decode_verified(Arr.AR.toArr(t), n)) == False{} : Bool}:
-  match dd:
-    case Gzip.Dc{b, +m, +crc, +isize}:
-      PB2(t, n, b, m, crc, isize, ed, G.TOFS(b), h)
-
-# the input as the array of a tree t (every array is one, TOFS)
-def BD(+d: Nat, -a: Array<U32>, +n: U32, sa: Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == a : Array<U32>}>, +h: {Wo.gz_bad_dc(Gzip.decode_checked(a, n)) == True{} : Bool}) -> {Tar.xt_out(Tar.xt_run(d, Tar.xt_turn(Tar.walk_check(Gzip.decode_verified(a, n), True{}, False{}), []))) == [] : List<&2, Tar.Wf>}:
-  match sa:
-    case (+t, +et):
-      +h2 = Equal.trans(Bool, Wo.gz_bad_dc(Gzip.decode_checked(Arr.AR.toArr(t), n)), Wo.gz_bad_dc(Gzip.decode_checked(a, n)), True{},
-        Equal.cong(Array<U32>, Bool, x => Wo.gz_bad_dc(Gzip.decode_checked(x, n)), Arr.AR.toArr(t), a, et), h)
-      %et : {Tar.xt_out(Tar.xt_run(d, Tar.xt_turn(Tar.walk_check(Gzip.decode_verified(_, n), True{}, False{}), []))) == [] : List<&2, Tar.Wf>}
-      WCD(d, Gzip.decode_verified(Arr.AR.toArr(t), n), PB(t, n, Gzip.decode_checked(Arr.AR.toArr(t), n), {==}, h2))
-
-def BZ(+d: Nat, z: Bool, a: Array<U32>, +n: U32, +h: {Wo.gz_bad_z(z, a, n) == True{} : Bool}) -> {Tar.xt_out(Tar.xt_run(d, Tar.xt_turn(Tar.walk_gz(z, a, n, True{}, False{}), []))) == [] : List<&2, Tar.Wf>}:
+# gzip'd input (z) whose decode fails the check: nothing written
+def BZ(+d: Nat, z: Bool, +t: Arr.D.BT, +n: U32, +h: {z == True{} : Bool}, +hp: {Gzip.passed(Gzip.decode_verified(Arr.AR.toArr(t), n)) == False{} : Bool}) -> {Tar.xt_out(Tar.xt_run(d, Tar.xt_turn(Tar.walk_gz(z, Arr.AR.toArr(t), n, True{}, False{}), []))) == [] : List<&2, Tar.Wf>}:
   match z:
     case True{}:
-      BD(d, a, n, G.TOFS(a), h)
+      WCD(d, Gzip.decode_verified(Arr.AR.toArr(t), n), hp)
     case False{}:
-      Arr.C1.Bool.clash.ft({Tar.xt_out(Tar.xt_run(d, Tar.xt_turn(Tar.walk_gz(False{}, a, n, True{}, False{}), []))) == [] : List<&2, Tar.Wf>}, h)
+      Arr.C1.Bool.clash.ft({Tar.xt_out(Tar.xt_run(d, Tar.xt_turn(Tar.walk_gz(False{}, Arr.AR.toArr(t), n, True{}, False{}), []))) == [] : List<&2, Tar.Wf>}, h)
 
-def BP(+d: Nat, r: Array<U32> & Bool, +n: U32, gz: Bool, +h: {Wo.gz_bad_peek(r, n, gz) == True{} : Bool}) -> {Tar.xt_out(Tar.xt_run(d, Tar.xt_turn(Tar.walk_peek(r, n, gz, True{}, False{}), []))) == [] : List<&2, Tar.Wf>}:
-  match r:
-    case (a, m):
-      BZ(d, gz || m, a, n, h)
-
-# Exported: tar x of bad gzip input writes nothing
-def GZBAD(+bytes: List<&2, U32>, gz: Bool, +bad: {Wo.gz_bad(bytes, gz) == True{} : Bool}) -> {Tar.run_extract(bytes, gz) == [] : List<&2, Tar.Wf>}:
-  BP(Tar.depth(), Gzip.is_gzip(Tar.wb_go(bytes, Array.new(U32, Words.depth_for(((Tar.llen(bytes, 0) >> 2n) + 4 : U32)), 0), 0)), Tar.llen(bytes, 0), gz, bad)
+# Exported: tar x of damaged gzip input (SPEC.bend's Damaged: no bytes;
+# stray bytes after the members; a member whose CRC32 or ISIZE is not its
+# data's), read as gzip (z, or its magic), writes nothing: the input packed
+# at tar's depth (aw's wb.new) is what gralha-gzip-frame's law rejected
+# takes (8 bytes of room: td's D4.m)
+def GZBAD(+bytes: List<&2, U32>, gz: Bool, +out: List<&2, U32>, v: G2.Damaged<bytes, out>, +isb: {Sp.is_bytes(bytes) == True{} : Bool}, +okz: {BL.large(bytes) == True{} : Bool}, +ok: {BL.large(out) == True{} : Bool}, +gin: {Wo.gz_in(bytes, gz) == True{} : Bool}) -> {Tar.run_extract(bytes, gz) == [] : List<&2, Tar.Wf>}:
+  -L = List<&2, Tar.Wf>
+  +n = Tar.llen(bytes, 0)
+  +D = Words.depth_for(((n >> 2n) + 4 : U32))
+  +hB = Cs.large.hB(bytes, okz, 29n, {==}, {==}, {==}, Nt.H1023(13n, 29n, 10n, {==}, {==}))
+  +hd = TD.D4.e(bytes, 29n, {==}, hB)
+  +h2 = TD.D4.e2(bytes, 29n, {==}, hB)
+  +hl = TD.D4.lt(bytes, 29n, {==}, hB)
+  +t = Pk.packr(D, Lk.rev_onto(bytes, []))
+  +MB = U32.is_eq(U32.and(U32.or(Arr.D.bt.get(t, 0), U32.shln(U32.shln(Arr.D.bt.get(t, 1), 24n), 8n)), 65535), 35615)
+  +ew = Aw.wb.new(D, hd, h2, bytes, hl)
+  +e1 = Equal.cong(Array<U32> & Bool, L, r => Tar.xt_out(Tar.xt_run(Tar.depth(), Tar.xt_turn(Tar.walk_peek(r, n, gz, True{}, False{}), []))), Gzip.is_gzip(Tar.wb_go(bytes, Array.new(U32, D, 0), 0)), (Arr.AR.toArr(t), MB),
+    Equal.trans(Array<U32> & Bool, Gzip.is_gzip(Tar.wb_go(bytes, Array.new(U32, D, 0), 0)), Gzip.is_gzip(Arr.AR.toArr(t)), (Arr.AR.toArr(t), MB), Equal.cong(Array<U32>, Array<U32> & Bool, a => Gzip.is_gzip(a), Tar.wb_go(bytes, Array.new(U32, D, 0), 0), Arr.AR.toArr(t), ew), GX.ISM(t)))
+  +hz = Equal.trans(Bool, (gz || MB), Wo.gz_in(bytes, gz), True{},
+    Equal.sym(Bool, Wo.gz_in(bytes, gz), (gz || MB), Equal.cong(Array<U32> & Bool, Bool, r => Wo.gz_in_peek(r, gz), Gzip.is_gzip(Tar.wb_go(bytes, Array.new(U32, D, 0), 0)), (Arr.AR.toArr(t), MB),
+      Equal.trans(Array<U32> & Bool, Gzip.is_gzip(Tar.wb_go(bytes, Array.new(U32, D, 0), 0)), Gzip.is_gzip(Arr.AR.toArr(t)), (Arr.AR.toArr(t), MB), Equal.cong(Array<U32>, Array<U32> & Bool, a => Gzip.is_gzip(a), Tar.wb_go(bytes, Array.new(U32, D, 0), 0), Arr.AR.toArr(t), ew), GX.ISM(t)))),
+    gin)
+  +hp0 = GzL.rejected(bytes, out, v, isb, okz, ok, D, h2, TD.D4.m(bytes, 29n, {==}, hB))
+  +hp = Equal.trans(Bool, Gzip.passed(Gzip.decode_verified(Arr.AR.toArr(t), n)), Gzip.passed(Gzip.decode_verified(Arr.AR.toArr(t), BL.len(bytes))), False{},
+    Equal.cong(U32, Bool, k => Gzip.passed(Gzip.decode_verified(Arr.AR.toArr(t), k)), n, BL.len(bytes), Equal.sym(U32, BL.len(bytes), n, TD.ll.bl(bytes))), hp0)
+  Equal.trans(L, Tar.run_extract(bytes, gz), Tar.xt_out(Tar.xt_run(Tar.depth(), Tar.xt_turn(Tar.walk_peek((Arr.AR.toArr(t), MB), n, gz, True{}, False{}), []))), [], e1,
+    BZ(Tar.depth(), (gz || MB), t, n, hz, hp))
 
 # A bad header
 # ------------

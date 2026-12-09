@@ -786,8 +786,8 @@ def walk_start(r: Array<U32> & U32, +extract: Bool, +verbose: Bool) -> Go:
   walk_next(U32.to_nat((nn / 512 + 1 : U32)), Ustar.header_at_x(a, 0, nn), nn, extract, verbose)
 
 # gzip'd input is decoded whole and verified before the walk
-# (Gzip.decode_verified: the decoded bytes' CRC-32 and count, mod 2^32,
-# against the trailer's CRC32 and ISIZE)
+# (Gzip.decode_verified: every member, its bytes' CRC-32 and count, mod
+# 2^32, against its trailer's CRC32 and ISIZE)
 def walk_check(g: Gzip.Gv, extract: Bool, verbose: Bool) -> Go:
   match g:
     case Gzip.GzOk{a, m}:
@@ -796,6 +796,8 @@ def walk_check(g: Gzip.Gv, extract: Bool, verbose: Bool) -> Go:
       die("tar: gzip CRC mismatch")
     case Gzip.GzBadSize{}:
       die("tar: gzip length mismatch")
+    case Gzip.GzBadData{}:
+      die("tar: not in gzip format")
 
 def walk_gz(z: Bool, a: Array<U32>, +n: U32, extract: Bool, verbose: Bool) -> Go:
   match z:
