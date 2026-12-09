@@ -65,12 +65,22 @@ CRC-32 is updated incrementally in pure Bend (`crc32.bend`'s `fast`:
 slicing-by-4 tables, four interleaved streams joined by a GF(2) shift), with
 no foreign code.
 
-Plain listing is streamed by filling one 512-byte header at a time from the
-file and advancing past member payloads without reading them. Stdin keeps
-the sequential whole-input path because pipes cannot seek. Gzip inflate reads
-ISIZE up front, writes directly into packed output, copies stored data and
-backreferences four bytes at a time where possible, and uses a nine-bit primary
-Huffman table with a canonical fallback for longer codes.
+Extraction and gzip'd listing stream, in one pass, like bsdtar: the archive
+is read through a 1 MiB window (filled from the file a window at a time),
+and gzip'd input is decoded into a 1 MiB output window by gzip-frame's
+one-pass reader (`reader.bend`, over deflate's sliding-window inflater
+`window.bend`), any number of members, each checked against its trailer as
+it ends. A member's data is written as far as the window holds it, then
+appended window by window; peak memory is a few MB whatever the archive's
+size. Damage (a bad CRC32 or ISIZE, bytes that are not gzip, a bad header,
+a cut archive) is reported when it is read, with exit 1; files written
+before it stay (a member's CRC is only known at its end). Plain listing of a
+file fills one 512-byte header at a time and skips the payloads. Stdin is
+read whole, as pipes cannot seek. The inflater copies stored data and
+backreferences four bytes at a time where possible, and uses a nine-bit
+primary Huffman table with a canonical fallback for longer codes.
+`tests/stream.sh TAR` extracts 2500 members of assorted sizes, archived by
+bsdtar (pax) and by tar, plain, gzip'd and in 64 KiB gzip members.
 
 Speed, ratio and memory on the Silesia corpus against gzip, pigz and libdeflate
 are in [BENCHMARKS.md](BENCHMARKS.md): gzip's ratio, zlib's speed on one thread,
