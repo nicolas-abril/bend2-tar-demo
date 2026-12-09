@@ -167,6 +167,30 @@ def IXD(+n: Nat, t: Tar.Xt, +z: List<&2, U32>, -a0: Array<U32>, h: G2.xi(t, z, a
         case Tar.Xt{st, Tar.Xr{ans, +files, stop}, +w}:
           IX1(p, st, ans, files, stop, w, z, a0, h, y => hy => IXD(p, y, z, a0, hy))
 ''')
+w('''# a stopped run died, unless it finished with the drive at RDone (hr:
+# that cannot be)
+def DIED(st: Tar.St, +z: List<&2, U32>, -a0: Array<U32>, h: G2.xstop(st, z, a0), hr: @d: G2.DN(z, a0) -> Empty) -> {Tar.st_dead(st) == True{} : Bool}:
+  match st:''')
+for nm, fs in ST:
+    w('    case ' + plain(nm, fs) + ':')
+    if nm == 'SDie':
+        w('      {==}')
+    elif nm == 'SEnd':
+        w('      Empty.absurd({Tar.st_dead(Tar.SEnd{}) == True{} : Bool}, hr(h))')
+    else:
+        w('      Empty.absurd({Tar.st_dead(' + plain(nm, fs) + ') == True{} : Bool}, h)')
+w('''
+def XDIED(t: Tar.Xt, +z: List<&2, U32>, -a0: Array<U32>, h: G2.xi(t, z, a0), +hd: {Tar.xt_done(t) == True{} : Bool}, hr: @d: G2.DN(z, a0) -> Empty) -> {Tar.xt_died(t) == True{} : Bool}:
+  match t:
+    case Tar.Xt{st, Tar.Xr{ans, files, stop}, w}:
+      match stop:
+        case True{}:
+          match h:
+            case (hw, hx):
+              DIED(st, z, a0, hx, hr)
+        case False{}:
+          Arr.C1.Bool.clash.ft({Tar.xt_died(Tar.Xt{st, Tar.Xr{ans, files, False{}}, w}) == True{} : Bool}, hd)
+''')
 text = '\n'.join(out)
 # IXN (the next state handed on) goes before IX1
 ixn = '''# the run on from the next state, given as its value and fact

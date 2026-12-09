@@ -245,3 +245,71 @@ def IXD(+n: Nat, t: Tar.Xt, +z: List<&2, U32>, -a0: Array<U32>, h: G2.xi(t, z, a
       match t:
         case Tar.Xt{st, Tar.Xr{ans, +files, stop}, +w}:
           IX1(p, st, ans, files, stop, w, z, a0, h, y => hy => IXD(p, y, z, a0, hy))
+
+# a stopped run died, unless it finished with the drive at RDone (hr:
+# that cannot be)
+def DIED(st: Tar.St, +z: List<&2, U32>, -a0: Array<U32>, h: G2.xstop(st, z, a0), hr: @d: G2.DN(z, a0) -> Empty) -> {Tar.st_dead(st) == True{} : Bool}:
+  match st:
+    case Tar.SArgs{}:
+      Empty.absurd({Tar.st_dead(Tar.SArgs{}) == True{} : Bool}, h)
+    case Tar.SEnv{}:
+      Empty.absurd({Tar.st_dead(Tar.SEnv{}) == True{} : Bool}, h)
+    case Tar.SThreads{names, gz, verbose, out, level}:
+      Empty.absurd({Tar.st_dead(Tar.SThreads{names, gz, verbose, out, level}) == True{} : Bool}, h)
+    case Tar.SMan{name, rest, acc, cfg}:
+      Empty.absurd({Tar.st_dead(Tar.SMan{name, rest, acc, cfg}) == True{} : Bool}, h)
+    case Tar.SManSay{rest, acc, cfg}:
+      Empty.absurd({Tar.st_dead(Tar.SManSay{rest, acc, cfg}) == True{} : Bool}, h)
+    case Tar.SCreated{members, cfg}:
+      Empty.absurd({Tar.st_dead(Tar.SCreated{members, cfg}) == True{} : Bool}, h)
+    case Tar.SHead{members, cfg}:
+      Empty.absurd({Tar.st_dead(Tar.SHead{members, cfg}) == True{} : Bool}, h)
+    case Tar.SFillW{fuel, more, src, cap, pos, dict, crc, total, cfg}:
+      Empty.absurd({Tar.st_dead(Tar.SFillW{fuel, more, src, cap, pos, dict, crc, total, cfg}) == True{} : Bool}, h)
+    case Tar.SPlainW{src, done, cfg}:
+      Empty.absurd({Tar.st_dead(Tar.SPlainW{src, done, cfg}) == True{} : Bool}, h)
+    case Tar.SParts{parts, k, cfg}:
+      Empty.absurd({Tar.st_dead(Tar.SParts{parts, k, cfg}) == True{} : Bool}, h)
+    case Tar.SXRead{gz, extract, verbose}:
+      Empty.absurd({Tar.st_dead(Tar.SXRead{gz, extract, verbose}) == True{} : Bool}, h)
+    case Tar.SWalk{fuel, a, off, size, n, extract, verbose}:
+      Empty.absurd({Tar.st_dead(Tar.SWalk{fuel, a, off, size, n, extract, verbose}) == True{} : Bool}, h)
+    case Tar.SXSay{fuel, a, name, off, size, n, extract, verbose}:
+      Empty.absurd({Tar.st_dead(Tar.SXSay{fuel, a, name, off, size, n, extract, verbose}) == True{} : Bool}, h)
+    case Tar.SXPut{fuel, off, size, n, extract, verbose}:
+      Empty.absurd({Tar.st_dead(Tar.SXPut{fuel, off, size, n, extract, verbose}) == True{} : Bool}, h)
+    case Tar.SLSize{path}:
+      Empty.absurd({Tar.st_dead(Tar.SLSize{path}) == True{} : Bool}, h)
+    case Tar.SLFirst{path, n, got}:
+      Empty.absurd({Tar.st_dead(Tar.SLFirst{path, n, got}) == True{} : Bool}, h)
+    case Tar.SLNext{fuel, off, path, n}:
+      Empty.absurd({Tar.st_dead(Tar.SLNext{fuel, off, path, n}) == True{} : Bool}, h)
+    case Tar.SLHdr{fuel, off, path, n, got}:
+      Empty.absurd({Tar.st_dead(Tar.SLHdr{fuel, off, path, n, got}) == True{} : Bool}, h)
+    case Tar.SXSize{gz, extract, verbose, path}:
+      Empty.absurd({Tar.st_dead(Tar.SXSize{gz, extract, verbose, path}) == True{} : Bool}, h)
+    case Tar.SXFirst{gz, extract, verbose, path, size, k}:
+      Empty.absurd({Tar.st_dead(Tar.SXFirst{gz, extract, verbose, path, size, k}) == True{} : Bool}, h)
+    case Tar.SOIn{st, src, f}:
+      Empty.absurd({Tar.st_dead(Tar.SOIn{st, src, f}) == True{} : Bool}, h)
+    case Tar.SOArr{w, src, f, extract, verbose}:
+      Empty.absurd({Tar.st_dead(Tar.SOArr{w, src, f, extract, verbose}) == True{} : Bool}, h)
+    case Tar.SOFeed{w, s, start, k, path, f, extract, verbose}:
+      Empty.absurd({Tar.st_dead(Tar.SOFeed{w, s, start, k, path, f, extract, verbose}) == True{} : Bool}, h)
+    case Tar.SOYield{w, s, path, f, extract, verbose}:
+      Empty.absurd({Tar.st_dead(Tar.SOYield{w, s, path, f, extract, verbose}) == True{} : Bool}, h)
+    case Tar.SEnd{}:
+      Empty.absurd({Tar.st_dead(Tar.SEnd{}) == True{} : Bool}, hr(h))
+    case Tar.SDie{}:
+      {==}
+
+def XDIED(t: Tar.Xt, +z: List<&2, U32>, -a0: Array<U32>, h: G2.xi(t, z, a0), +hd: {Tar.xt_done(t) == True{} : Bool}, hr: @d: G2.DN(z, a0) -> Empty) -> {Tar.xt_died(t) == True{} : Bool}:
+  match t:
+    case Tar.Xt{st, Tar.Xr{ans, files, stop}, w}:
+      match stop:
+        case True{}:
+          match h:
+            case (hw, hx):
+              DIED(st, z, a0, hx, hr)
+        case False{}:
+          Arr.C1.Bool.clash.ft({Tar.xt_died(Tar.Xt{st, Tar.Xr{ans, files, False{}}, w}) == True{} : Bool}, hd)
