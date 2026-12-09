@@ -223,7 +223,8 @@ def CFN(z: Bool, v: Bool, k: Nat, +f: String, +ns: List<&2, String>) -> {Tar.cli
   %Equal.sym(Tar.Opts & List<&2, String>, Tar.parse(Con{CF(z, v, k), Con{f, ns}}), (Tar.Opts{1, z, v, f, Wo.lvl(k)}, ns), PC0(z, v, k, f, ns)) : {Tar.opts_file(_) == Tar.path_out(f) : String}
   {==}
 
-# boot's answer: tar x reads f
-def XS(z: Bool, v: Bool, +f: String) -> {Tar.step(Tar.SArgs{}, Tar.AArgs{Tar.strs(Wo.x_args(z, v, f))}) == Tar.Go{Tar.QRead{Tar.path_in(f)}, Tar.SXRead{z, True{}, v}} : Tar.Go}:
-  %Equal.sym(Tar.Opts & List<&2, String>, Tar.parse(Tar.args_list(Con{XF(z, v), Con{f, []}})), (Tar.Opts{2, z, v, f, 6}, []), PX(z, v, f)) : {Tar.start(_) == Tar.Go{Tar.QRead{Tar.path_in(f)}, Tar.SXRead{z, True{}, v}} : Tar.Go}
+# boot's answer: tar x streams f (not "-")
+def XS(z: Bool, v: Bool, +f: String, +dash: {String.eq(f, "-") == False{} : Bool}) -> {Tar.step(Tar.SArgs{}, Tar.AArgs{Tar.strs(Wo.x_args(z, v, f))}) == Tar.x_start(z, True{}, v, f) : Tar.Go}:
+  %Equal.sym(Tar.Opts & List<&2, String>, Tar.parse(Tar.args_list(Con{XF(z, v), Con{f, []}})), (Tar.Opts{2, z, v, f, 6}, []), PX(z, v, f)) : {Tar.start(_) == Tar.x_start(z, True{}, v, f) : Tar.Go}
+  %Equal.sym(Bool, String.eq(f, "-"), False{}, dash) : {Tar.x_dash(_, z, True{}, v, f) == Tar.x_start(z, True{}, v, f) : Tar.Go}
   {==}
