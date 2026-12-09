@@ -22,6 +22,8 @@ import ./sf.bend as Sf
 import ./gb1.bend as G1
 import ./gb2.bend as G2
 import ./gb3.bend as G3
+import ../../bend2-libs/gzip-frame/SPEC.bend as G
+import ../../bend2-libs/deflate/SPEC.bend as Sp
 
 # The input's size
 # ----------------
@@ -107,3 +109,37 @@ def INP(+z: List<&2, U32>) -> {Dr.inputs_ok(z, 18n, 1048576, 18n) == True{} : Bo
 # X <= m + X
 def FLE(+m: Nat, +X: Nat) -> {Nat.is_le(X, Nat.add(m, X)) == True{} : Bool}:
   Equal.trans(Bool, Nat.is_le(X, Nat.add(m, X)), Bool.not(Nat.is_lt(Nat.add(m, X), X)), True{}, Arr.V.Le.lt(X, Nat.add(m, X)), Equal.cong(Bool, Bool, b => Bool.not(b), Nat.is_lt(Nat.add(m, X), X), False{}, Nt.le.flip(X, Nat.add(m, X), Nt.le.addl(m, X))))
+
+# Dr.run's start is d0's (any d: no literal array is ever expanded)
+def HAD(+z: List<&2, U32>, +d: Nat, +f: Nat, +ss: List<&2, U32>) -> {Dr.run(f, z, ss, d, 1048576, 18n) == Dr.drive(f, G2.d0(z, Array.new(U32, d, 0), ss), z) : Dr.Dv}:
+  {==}
+
+def HAT(+z: List<&2, U32>, -a0: Array<U32>) -> Type:
+  @+f: Nat -> @+ss: List<&2, U32> -> {Dr.run(f, z, ss, 18n, 1048576, 18n) == Dr.drive(f, G2.d0(z, a0, ss), z) : Dr.Dv}
+
+# gzip-frame's law source_rejected, as a hypothesis until the library
+# proves it (PROOF.bend passes the library's law)
+def REJ() -> Type:
+  @z: List<&2, U32> -> @out: List<&2, U32> -> @v: G.Damaged<z, out> -> @isb: {Sp.is_bytes(z) == True{} : Bool} -> @okz: {BL.large(z) == True{} : Bool} -> @ok: {BL.large(out) == True{} : Bool} -> @ss: List<&2, U32> -> @big: {Dr.all_ge(ss, 32768) == True{} : Bool} -> @d: Nat -> @cin: U32 -> @din: Nat -> @inp: {Dr.inputs_ok(z, d, cin, din) == True{} : Bool} -> @P: Nat -> @hp: {Arr.AR.P2(20n) == P : Nat} -> @fuel: Nat -> @hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool} -> {Dr.bad(Dr.run(fuel, z, ss, d, cin, din)) == True{} : Bool}
+
+# the drive of damaged input, at the fuel m + 4|z| + P, is bad
+def NB(rej: REJ(), +z: List<&2, U32>, +out: List<&2, U32>, v: G.Damaged<z, out>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +okz: {BL.large(z) == True{} : Bool}, +ok: {BL.large(out) == True{} : Bool}, +L: List<&2, U32>, +hL: {Dr.all_ge(L, 32768) == True{} : Bool}, +m: Nat, +P: Nat, +hp: {Arr.AR.P2(20n) == P : Nat}) -> {Dr.bad(Dr.run(Nat.add(m, Nat.add(Nat.mul(4n, Pk.lenn(z)), P)), z, G1.ap(L, []), 18n, 1048576, 18n)) == True{} : Bool}:
+  rej(z, out, v, isb, okz, ok, G1.ap(L, []), G1.AGA(L, [], hL, {==}), 18n, 1048576, 18n, INP(z), P, hp, Nat.add(m, Nat.add(Nat.mul(4n, Pk.lenn(z)), P)), FLE(m, Nat.add(Nat.mul(4n, Pk.lenn(z)), P)))
+
+# a drive bad at m + X that stops at RDone in m steps: absurd
+def NF(+z: List<&2, U32>, a0: Array<U32>, ha: HAT(z, a0), +ss: List<&2, U32>, +m: Nat, +X: Nat, -A: List<&2, Dr.Wv>, e: {G1.dst(m, G2.d0(z, a0, ss), z) == Dr.DEnd{A, Rr.RDone{}} : Dr.Ds}, hb: {Dr.bad(Dr.run(Nat.add(m, X), z, ss, 18n, 1048576, 18n)) == True{} : Bool}) -> Empty:
+  +hr : {Dr.bad(Dr.run(Nat.add(m, X), z, ss, 18n, 1048576, 18n)) == Dr.bad(Dr.drive(Nat.add(m, X), G2.d0(z, a0, ss), z)) : Bool} = Equal.cong(Dr.Dv, Bool, y => Dr.bad(y), Dr.run(Nat.add(m, X), z, ss, 18n, 1048576, 18n), Dr.drive(Nat.add(m, X), G2.d0(z, a0, ss), z), ha(Nat.add(m, X), ss))
+  +hd : {Dr.bad(Dr.drive(Nat.add(m, X), G2.d0(z, a0, ss), z)) == False{} : Bool} = Equal.cong(Dr.Dv, Bool, y => Dr.bad(y), Dr.drive(Nat.add(m, X), G2.d0(z, a0, ss), z), Dr.Dv{List.reverse(&2, Dr.Wv, A), Rr.RDone{}}, G1.DEN(m, G2.d0(z, a0, ss), z, X, A, Rr.RDone{}, e))
+  Arr.C1.Bool.no.tf(Equal.trans(Bool, True{}, Dr.bad(Dr.run(Nat.add(m, X), z, ss, 18n, 1048576, 18n)), False{}, Equal.sym(Bool, Dr.bad(Dr.run(Nat.add(m, X), z, ss, 18n, 1048576, 18n)), True{}, hb), Equal.trans(Bool, Dr.bad(Dr.run(Nat.add(m, X), z, ss, 18n, 1048576, 18n)), Dr.bad(Dr.drive(Nat.add(m, X), G2.d0(z, a0, ss), z)), False{}, hr, hd)))
+
+# damaged input: the drive does not stop at RDone
+def NOFIN(rej: REJ(), +z: List<&2, U32>, +out: List<&2, U32>, v: G.Damaged<z, out>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +okz: {BL.large(z) == True{} : Bool}, +ok: {BL.large(out) == True{} : Bool}, a0: Array<U32>, ha: HAT(z, a0), +P: Nat, +hp: {Arr.AR.P2(20n) == P : Nat}, d: G2.DN(z, a0)) -> Empty:
+  match d:
+    case (+L, r1):
+      match r1:
+        case (+hL, r2):
+          match r2:
+            case (+m, r3):
+              match r3:
+                case (+A, e):
+                  NF(z, a0, ha, G1.ap(L, []), m, Nat.add(Nat.mul(4n, Pk.lenn(z)), P), A, e, NB(rej, z, out, v, isb, okz, ok, L, hL, m, P, hp))
