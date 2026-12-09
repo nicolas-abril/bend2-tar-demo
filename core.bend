@@ -374,19 +374,14 @@ type Want is Type:
   WData{name: String, left: U32, t: U32, next: U32}
   WEnd{}
 
-# the gzip reader's input: the file's byte at the input window's start,
-# the file's size and path, the input window's bytes and depth
-type Gi is Data:
-  Gi{inb: U32, size: U32, path: String, cin: U32, din: Nat}
-
 # where the window's bytes come from: a file (the window holds n bytes of
-# it from its byte base), the whole input (n bytes), or the gzip reader
-# (its output window, taken out of it, holds n bytes; eof: every member is
-# read and checked)
+# it from its byte base), the whole input (n bytes), or gzip-frame's
+# source over the file path (its output window holds n bytes; eof: every
+# member is read and checked)
 type Src is Type:
   CFile{n: U32, base: U32, size: U32, path: String}
   CMem{n: U32}
-  CGz{r: Rr.Rd, n: U32, eof: Bool, g: Gi}
+  CGz{s: Rr.Gs, n: U32, eof: Bool, path: String}
 
 # The state between a request and its answer. dict is the bytes of
 # dictionary at the head of the batch, crc the CRC of the payload so far
@@ -415,8 +410,8 @@ type St is Type:
   SXFirst{gz: Bool, extract: Bool, verbose: Bool, path: String, size: U32, k: U32}
   SOIn{st: St, src: Src, f: Nat}
   SOArr{w: Want, src: Src, f: Nat, extract: Bool, verbose: Bool}
-  SOFeed{w: Want, r: Rr.Rd, nn: U32, kk: U32, g: Gi, f: Nat, extract: Bool, verbose: Bool}
-  SOYield{w: Want, r: Rr.Rd, g: Gi, f: Nat, extract: Bool, verbose: Bool}
+  SOFeed{w: Want, s: Rr.Gs, start: U32, k: U32, path: String, f: Nat, extract: Bool, verbose: Bool}
+  SOYield{w: Want, s: Rr.Gs, path: String, f: Nat, extract: Bool, verbose: Bool}
   SEnd{}
   SDie{}
 
@@ -904,56 +899,12 @@ def nd_go(fuel: Nat, st: Nd, +n: U32) -> Array<U32> & U32:
       +tt = t
       nd_go(p, nd_step(U32.is_lt(tt, 4294966784) && U32.is_le((tt + 512 : U32), n), a, tt, n), n)
 
-def gi_inb(+g: Gi) -> U32:
-  match g:
-    case Gi{inb, size, path, cin, din}:
-      inb
-
-def gi_size(+g: Gi) -> U32:
-  match g:
-    case Gi{inb, size, path, cin, din}:
-      size
-
-def gi_path(+g: Gi) -> String:
-  match g:
-    case Gi{inb, size, path, cin, din}:
-      path
-
-def gi_cin(+g: Gi) -> U32:
-  match g:
-    case Gi{inb, size, path, cin, din}:
-      cin
-
-def gi_din(+g: Gi) -> Nat:
-  match g:
-    case Gi{inb, size, path, cin, din}:
-      din
-
-# the input window's start moved on by s bytes
-def gi_moved(+g: Gi, +s: U32) -> Gi:
-  match g:
-    case Gi{inb, size, path, cin, din}:
-      Gi{(inb + s : U32), size, path, cin, din}
-
-# the input window doubled (when full)
-def gi_grow(+g: Gi) -> Gi:
-  match g:
-    case Gi{inb, size, path, cin, din}:
-      Gi{inb, size, path, (cin + cin : U32), Nat.add(din, 1n)}
-
-def gi_grown(full: Bool, +g: Gi) -> Gi:
-  match full:
-    case True{}:
-      gi_grow(g)
-    case False{}:
-      g
-
 # What the walk does next: a request (AcGo), look at the window (AcWin), or
 # see where the gzip reader stopped (AcRd)
 type Act is Type:
   AcGo{g: Go}
   AcWin{w: Want, a: Array<U32>, src: Src}
-  AcRd{w: Want, r: Rr.Rd, g: Gi}
+  AcRd{w: Want, q: Rr.Gq, path: String}
 
 # the want with the window's first s bytes dropped
 def w_shift(w: Want, +s: U32) -> Want:
@@ -976,15 +927,15 @@ def src_win(src: Src) -> Src & U32 & Bool:
     case CMem{n}:
       +nn = n
       (CMem{nn}, nn, True{})
-    case CGz{r, n, eof, g}:
+    case CGz{s, n, eof, path}:
       +nn = n
       +e = eof
-      (CGz{r, nn, e, g}, nn, e)
+      (CGz{s, nn, e, path}, nn, e)
 
 # The window refilled, its bytes before s (at most the want's offset)
 # dropped: a file's window is filled anew from its byte base + s (at most
-# the file's end); the reader's window slides (keeping 32 KiB of history,
-# so it may drop less) and decodes on.
+# the file's end); the gzip source's window slides (keeping 32 KiB of
+# history, so it may drop less: Rr.drop_for) and decodes on.
 def refill(f: Nat, w: Want, +s: U32, a: Array<U32>, src: Src, +x: Bool, +v: Bool) -> Act:
   match src:
     case CFile{n, base, size, path}:
@@ -997,62 +948,34 @@ def refill(f: Nat, w: Want, +s: U32, a: Array<U32>, src: Src, +x: Bool, +v: Bool
       AcGo{Go{QFill{p, b2, a, 0, k}, SOArr{w_shift(w, ss), CFile{k, b2, sz, p}, f, x, v}}}
     case CMem{n}:
       AcGo{die("tar: internal: the whole input refilled")}
-    case CGz{r, n, eof, g}:
-      +nn = n
-      +ss = (umin(s, pick(U32.is_lt(32768, nn), (nn - 32768 : U32), 0)) .&. 4294967292 : U32)
-      AcRd{w_shift(w, ss), Rr.more(Rr.slide(Rr.put(a, r), ss), wcap()), g}
+    case CGz{gs, n, eof, path}:
+      +ss = Rr.drop_for(n, s)
+      AcRd{w_shift(w, ss), Rr.gs_next(a, gs, ss), path}
 
-# The reader's input: its window compacted (the file offset moves by the
-# bytes dropped), doubled when still full, then filled on from the file.
-def feed2(t: Array<U32> & U32 & U32 & Rr.Rd, w: Want, +g: Gi, f: Nat, +x: Bool, +v: Bool) -> Act:
-  (a, n, p, r) = t
-  +nn = n
-  +kk = umin((gi_size(g) - gi_inb(g) - nn : U32), (gi_cin(g) - 16 - nn : U32))
-  AcGo{Go{QFill{gi_path(g), (gi_inb(g) + nn : U32), a, nn, kk}, SOFeed{w, r, nn, kk, g, f, x, v}}}
+# damage the gzip source met, as tar reports it
+def gz_msg(st: Rr.Rs) -> String:
+  match st:
+    case Rr.RBadCrc{}:
+      "tar: gzip CRC mismatch"
+    case Rr.RBadSize{}:
+      "tar: gzip length mismatch"
+    case _:
+      "tar: bad gzip data (not gzip, damaged or truncated)"
 
-def grow_if(full: Bool, r: Rr.Rd, d: Nat) -> Rr.Rd:
-  match full:
-    case True{}:
-      Rr.grow_in(r, d)
-    case False{}:
-      r
-
-def feed1(t: Array<U32> & U32 & U32 & Rr.Rd, w: Want, +g: Gi, f: Nat, +x: Bool, +v: Bool) -> Act:
-  (a, n, p, r) = t
-  +nn = n
-  +full = U32.is_le((gi_cin(g) - 16 : U32), nn)
-  feed2(Rr.take_in(grow_if(full, Rr.fed(a, nn, False{}, r), Nat.add(gi_din(g), 1n))), w, gi_grown(full, g), f, x, v)
-
-def feed(c: Rr.Rd & U32, w: Want, +g: Gi, f: Nat, +x: Bool, +v: Bool) -> Act:
-  (r, s) = c
-  +ss = s
-  feed1(Rr.take_in(r), w, gi_moved(g, ss), f, x, v)
-
-def rd_win(t: Array<U32> & U32 & Rr.Rd, w: Want, eof: Bool, +g: Gi) -> Act:
-  (a, pos, r) = t
-  AcWin{w, a, CGz{r, pos, eof, g}}
-
-# where the reader stopped: its window full or every member read (look at
-# the window), its fuel spent (yield, then go on), more input wanted, or
-# damage (a CRC32 or ISIZE that disagrees, or bytes that are not gzip)
-def rd_step(f: Nat, w: Want, r: Rr.Rd, +g: Gi, +x: Bool, +v: Bool) -> Act:
-  match r:
-    case Rr.Rd{z, crc, cnt, total, from, at, eof, st}:
-      match st:
-        case Rr.RFull{}:
-          rd_win(Rr.take(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RFull{}}), w, False{}, g)
-        case Rr.RDone{}:
-          rd_win(Rr.take(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RDone{}}), w, True{}, g)
-        case Rr.RGo{}:
-          AcGo{Go{QThreads{}, SOYield{w, Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RGo{}}, g, f, x, v}}}
-        case Rr.RIn{}:
-          feed(Rr.compact_in(Rr.Rd{z, crc, cnt, total, from, at, eof, Rr.RIn{}}), w, g, f, x, v)
-        case Rr.RBadCrc{}:
-          AcGo{die("tar: gzip CRC mismatch")}
-        case Rr.RBadSize{}:
-          AcGo{die("tar: gzip length mismatch")}
-        case Rr.RBadData{}:
-          AcGo{die("tar: bad gzip data (not gzip, damaged or truncated)")}
+# what the gzip source asks: look at its window, a fill of its input
+# window from the file, a yield (the reader's fuel spent: answered, it goes
+# on), or damage (a CRC32 or ISIZE that disagrees, or bytes that are not
+# gzip)
+def rd_step(f: Nat, w: Want, q: Rr.Gq, +path: String, +x: Bool, +v: Bool) -> Act:
+  match q:
+    case Rr.GWin{a, n, eof, s}:
+      AcWin{w, a, CGz{s, n, eof, path}}
+    case Rr.GFill{a, off, +start, +k, s}:
+      AcGo{Go{QFill{path, off, a, start, k}, SOFeed{w, s, start, k, path, f, x, v}}}
+    case Rr.GYield{s}:
+      AcGo{Go{QThreads{}, SOYield{w, s, path, f, x, v}}}
+    case Rr.GBad{st}:
+      AcGo{die(gz_msg(st))}
 
 # walk_next's put of a whole member cut to the bytes the window holds; the
 # rest is appended as the window moves on
@@ -1127,9 +1050,9 @@ def dt_go(done: Bool, none: Bool, eof: Bool, +name: String, +left: U32, +take: U
 # checked), a file's rest is not read
 def end_src(a: Array<U32>, src: Src, f: Nat, +x: Bool, +v: Bool) -> Act:
   match src:
-    case CGz{r, n, eof, g}:
+    case CGz{s, n, eof, path}:
       +nn = n
-      refill(f, WEnd{}, nn, a, CGz{r, nn, eof, g}, x, v)
+      refill(f, WEnd{}, nn, a, CGz{s, nn, eof, path}, x, v)
     case _:
       AcGo{finish()}
 
@@ -1164,12 +1087,12 @@ def pl_go(f: Nat, act: Act, +x: Bool, +v: Bool) -> Go:
       g
     case 0n, AcWin{w, a, src}:
       die("tar: step limit")
-    case 0n, AcRd{w, r, g}:
+    case 0n, AcRd{w, q, path}:
       die("tar: step limit")
     case 1n+(+p), AcWin{w, a, src}:
       pl_go(p, win_go(src_win(src), w, a, p, x, v), x, v)
-    case 1n+(+p), AcRd{w, r, g}:
-      pl_go(p, rd_step(p, w, r, g, x, v), x, v)
+    case 1n+(+p), AcRd{w, q, path}:
+      pl_go(p, rd_step(p, w, q, path, x, v), x, v)
 
 # a member's print or message answered: the next header, or the put
 def so_in(st: St, src: Src, f: Nat) -> Go:
@@ -1185,17 +1108,13 @@ def so_in(st: St, src: Src, f: Nat) -> Go:
     case s:
       die("tar: internal: a walk state expected")
 
-# the reader's input window filled on: kk more bytes after nn
-def so_feed(a: Array<U32>, w: Want, r: Rr.Rd, +nn: U32, +kk: U32, +g: Gi, f: Nat, +x: Bool, +v: Bool) -> Go:
-  pl_go(f, AcRd{w, Rr.more(Rr.fed(a, (nn + kk : U32), U32.is_eq((gi_inb(g) + nn + kk : U32), gi_size(g)), r), wcap()), g}, x, v)
-
 # The start: gzip'd input (z, or gzip's magic, as bsdtar detects it) goes
 # through the reader, with the first window as its input window; plain
 # input is walked in that window
 def x_gz(z: Bool, a: Array<U32>, +x: Bool, +v: Bool, +path: String, +size: U32, +k: U32) -> Go:
   match z:
     case True{}:
-      pl_go(xfuel(), AcRd{WHead{0}, Rr.more(Rr.start(a, k, U32.is_eq(k, size), 18n), wcap()), Gi{0, size, path, 1048576, 18n}}, x, v)
+      pl_go(xfuel(), AcRd{WHead{0}, Rr.gs_start(a, k, size, 1048576, 18n), path}, x, v)
     case False{}:
       pl_go(xfuel(), AcWin{WHead{0}, a, CFile{k, 0, size, path}}, x, v)
 
@@ -1216,7 +1135,7 @@ def x_start(gz: Bool, +x: Bool, +v: Bool, +path: String) -> Go:
 def x_mem(z: Bool, a: Array<U32>, +n: U32, +x: Bool, +v: Bool) -> Go:
   match z:
     case True{}:
-      pl_go(xfuel(), AcRd{WHead{0}, Rr.more(Rr.start(a, n, True{}, 18n), wcap()), Gi{0, n, "/dev/stdin", 0, 0n}}, x, v)
+      pl_go(xfuel(), AcRd{WHead{0}, Rr.gs_start(a, n, n, 0, 0n), "/dev/stdin"}, x, v)
     case False{}:
       pl_go(xfuel(), AcWin{WHead{0}, a, CMem{n}}, x, v)
 
@@ -1401,10 +1320,10 @@ def step(st: St, ans: Ans) -> Go:
       so_in(inner, src, f)
     case SOArr{w, src, f, x, v}, AArr{a}:
       pl_go(f, AcWin{w, a, src}, x, v)
-    case SOFeed{w, r, nn, kk, g, f, x, v}, AArr{a}:
-      so_feed(a, w, r, nn, kk, g, f, x, v)
-    case SOYield{w, r, g, f, x, v}, ANum{k}:
-      pl_go(f, AcRd{w, Rr.more(r, wcap()), g}, x, v)
+    case SOFeed{w, s, start, k, path, f, x, v}, AArr{a}:
+      pl_go(f, AcRd{w, Rr.gs_fed(a, start, k, s), path}, x, v)
+    case SOYield{w, s, path, f, x, v}, ANum{k}:
+      pl_go(f, AcRd{w, Rr.gs_go(s), path}, x, v)
     case SLSize{path}, ANum{n}:
       ls_start(path, n)
     case SLFirst{path, n, got}, AArr{a}:

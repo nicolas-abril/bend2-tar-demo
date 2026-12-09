@@ -5,7 +5,7 @@
 # and from stdin; listed too. Needs bsdtar, gzip and python3.
 # Usage: tests/stream.sh TAR_BINARY
 set -eu
-T=$1
+T=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 W=$(mktemp -d)
 mkdir -p $W/src; cd $W/src
 python3 -c "
