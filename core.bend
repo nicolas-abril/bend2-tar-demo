@@ -821,83 +821,25 @@ def walk_next(fuel: Nat, h: Ustar.Hdr, +n: U32, +extract: Bool, +verbose: Bool) 
 # window holds it (QPut), the rest appended window by window (QAppend).
 # Damage is found as the input is read: tar dies with its message, and
 # the files written before it stay. Every step spends a unit of fuel
-# (2^30), so a run ends.
+# (2^34), so a run ends.
+
+# 2^d
+def pow2n(d: Nat) -> Nat:
+  match d:
+    case 0n:
+      1n
+    case 1n+p:
+      Nat.double(pow2n(p))
 
 def xfuel() -> Nat:
-  U32.to_nat(1073741824)
+  pow2n(34n)
 
 # a window's bytes: 2^18 words, less 16 bytes
 def wcap() -> U32:
   1048560
 
-# the most bytes a head (a header with its pax records) may take
-def hmax() -> U32:
-  983040
-
 def umin(+a: U32, +b: U32) -> U32:
   pick(U32.is_lt(a, b), a, b)
-
-# t + 512, saturated
-def sat512(+t: U32) -> U32:
-  pick(U32.is_lt(t, 4294966784), (t + 512 : U32), 4294967295)
-
-# The bytes a header at t needs in the window: its 512; for a pax header
-# ('x'), its records and the header after it; a global one ('g') is
-# skipped, and what follows it read the same way (NdAt)
-type Nd is Type:
-  NdAt{a: Array<U32>, t: U32}
-  NdDone{a: Array<U32>, need: U32}
-
-# the header after a pax header of size bytes at off (saturated)
-def nd_after(+off: U32, +size: U32) -> U32:
-  pick(U32.is_le(size, 1073741824), (off + 512 + size + Ustar.padding(size) : U32), 4294967295)
-
-def nd_kind(end: Bool, x: Bool, g: Bool, a: Array<U32>, +off: U32, +next: U32) -> Nd:
-  match end, x, g:
-    case True{}, x2, g2:
-      NdDone{a, sat512(off)}
-    case False{}, True{}, g2:
-      NdDone{a, sat512(next)}
-    case False{}, False{}, True{}:
-      NdAt{a, next}
-    case False{}, False{}, False{}:
-      NdDone{a, sat512(off)}
-
-def nd_hdr(h: Ustar.Hdr) -> Nd:
-  match h:
-    case Ustar.Hdr{a, name, size, kind, off, end}:
-      +k = kind
-      +o = off
-      nd_kind(end, U32.is_eq(k, 120), U32.is_eq(k, 103), a, o, nd_after(o, size))
-
-def nd_pax(pax: Bool, a: Array<U32>, +t: U32, +n: U32) -> Nd:
-  match pax:
-    case True{}:
-      nd_hdr(Ustar.header_at(a, t, n))
-    case False{}:
-      NdDone{a, sat512(t)}
-
-def nd_type(r: Array<U32> & U32, +t: U32, +n: U32) -> Nd:
-  (a, k) = r
-  +kk = k
-  nd_pax(U32.is_eq(kk, 120) || U32.is_eq(kk, 103), a, t, n)
-
-def nd_step(fits: Bool, a: Array<U32>, +t: U32, +n: U32) -> Nd:
-  match fits:
-    case True{}:
-      nd_type(Words.byte_at(a, (t + 156 : U32)), t, n)
-    case False{}:
-      NdDone{a, sat512(t)}
-
-def nd_go(fuel: Nat, st: Nd, +n: U32) -> Array<U32> & U32:
-  match fuel, st:
-    case k, NdDone{a, need}:
-      (a, need)
-    case 0n, NdAt{a, t}:
-      (a, sat512(t))
-    case 1n+p, NdAt{a, t}:
-      +tt = t
-      nd_go(p, nd_step(U32.is_lt(tt, 4294966784) && U32.is_le((tt + 512 : U32), n), a, tt, n), n)
 
 # What the walk does next: a request (AcGo), look at the window (AcWin), or
 # see where the gzip reader stopped (AcRd)
@@ -1018,20 +960,37 @@ def hd_live(h: Ustar.Hdr, +n: U32, src: Src, f: Nat, +x: Bool, +v: Bool) -> Act:
       +sz = size
       hd_end(end, U32.is_le(sz, 2147483648), a, name, sz, kind, off, n, src, f, x, v)
 
-def hd_go(ready: Bool, big: Bool, a: Array<U32>, +t: U32, +n: U32, src: Src, f: Nat, +x: Bool, +v: Bool) -> Act:
-  match ready, big:
+# a header read where the window holds 32 KiB past it: walked when it is
+# the archive's end or the window holds its head whole; a head that runs
+# past the window is read again after a refill when that moves it (t at
+# least 32 KiB), else it is larger than the window
+def hd_in(fits: Bool, far: Bool, a: Array<U32>, +name: String, +size: U32, +kind: U32, +off: U32, end: Bool, +t: U32, +n: U32, src: Src, f: Nat, +x: Bool, +v: Bool) -> Act:
+  match fits, far:
+    case True{}, k:
+      hd_live(Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, x, v)
+    case False{}, True{}:
+      refill(f, WHead{t}, t, a, src, x, v)
+    case False{}, False{}:
+      AcGo{die("tar: a header larger than the window")}
+
+def hd_fit(h: Ustar.Hdr, +t: U32, +n: U32, src: Src, f: Nat, +x: Bool, +v: Bool) -> Act:
+  match h:
+    case Ustar.Hdr{a, name, size, kind, off, end}:
+      +o = off
+      +e = end
+      hd_in(e || (U32.is_lt(o, 4294966784) && U32.is_le((o + 512 : U32), n)), U32.is_le(32768, t), a, name, size, kind, o, e, t, n, src, f, x, v)
+
+# a header at t: read at the input's end, or where the window holds 32 KiB
+# past it (every head tar c writes is shorter); else the window refilled
+# (dropping at most t: the gzip source keeps 32 KiB of history anyway)
+def hd_go(eof: Bool, room: Bool, a: Array<U32>, +t: U32, +n: U32, src: Src, f: Nat, +x: Bool, +v: Bool) -> Act:
+  match eof, room:
     case True{}, k:
       hd_live(Ustar.header_at_x(a, t, n), n, src, f, x, v)
     case False{}, True{}:
-      AcGo{die("tar: a header larger than the window (960 KiB)")}
+      hd_fit(Ustar.header_at_x(a, t, n), t, n, src, f, x, v)
     case False{}, False{}:
       refill(f, WHead{t}, t, a, src, x, v)
-
-# a header at t: read once the window holds its head (or the input ends)
-def hd_ready(r: Array<U32> & U32, +t: U32, +n: U32, eof: Bool, src: Src, f: Nat, +x: Bool, +v: Bool) -> Act:
-  (a, need) = r
-  +nd = need
-  hd_go(eof || U32.is_le(nd, n), U32.is_lt(hmax(), (nd - t : U32)), a, t, n, src, f, x, v)
 
 # data: done (the next header), appended as far as the window holds it,
 # cut short by the input's end, or the window refilled
@@ -1067,7 +1026,7 @@ def win_want(w: Want, a: Array<U32>, src: Src, +n: U32, +eof: Bool, f: Nat, +x: 
   match w:
     case WHead{t}:
       +tt = t
-      hd_ready(nd_go(Nat.add(U32.to_nat((n >> 9n : U32)), 1n), NdAt{a, tt}, n), tt, n, eof, src, f, x, v)
+      hd_go(eof, U32.is_lt(32768, n) && U32.is_le(tt, (n - 32768 : U32)), a, tt, n, src, f, x, v)
     case WData{name, left, t, next}:
       +tt = t
       +l = left
@@ -1284,6 +1243,12 @@ def boot() -> Go:
 # run at depth d makes at most 2^d of them, so depth() allows 2^32
 def depth() -> Nat:
   32n
+
+# tar x and tar t: their fuel (xfuel, 2^34) spends a unit per look at the
+# window, each followed by at most 2 requests, so 2^38 bounds them with
+# room to spare
+def xdepth() -> Nat:
+  38n
 
 # The step
 # --------
@@ -1668,7 +1633,7 @@ def xt_died(t: Xt) -> Bool:
 
 # tar x (verbose: vb) of an archive's bytes, the file "in" of a world
 def extract_run_v(+bytes: List<&2, U32>, gz: Bool, vb: Bool) -> Xt:
-  xt_run(depth(), xt_turn_w(x_start(gz, True{}, vb, "in"), [], [Wf{"in", bytes}]))
+  xt_run(xdepth(), xt_turn_w(x_start(gz, True{}, vb, "in"), [], [Wf{"in", bytes}]))
 
 def extract_run(+bytes: List<&2, U32>, gz: Bool) -> Xt:
   extract_run_v(bytes, gz, False{})
@@ -1733,4 +1698,4 @@ def cli_create_died(+world: List<&2, Wf>, +args: List<&2, String>, +threads: U32
 
 # tar x from args, reading the world: the files it writes, in order
 def cli_extract(+world: List<&2, Wf>, args: List<&2, String>) -> List<&2, Wf>:
-  xt_out(xt_run(depth(), xt_turn_w(step(SArgs{}, AArgs{strs(args)}), [], world)))
+  xt_out(xt_run(xdepth(), xt_turn_w(step(SArgs{}, AArgs{strs(args)}), [], world)))

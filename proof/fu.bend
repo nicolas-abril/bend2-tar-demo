@@ -110,12 +110,12 @@ def xst(+n: Nat, t: Tar.Xt) -> Tar.Xt:
       xst(p, Tar.xt_run(0n, t))
 
 # a stopped run stays put
-def XS(+n: Nat, -st: Tar.St, -ans: Tar.Ans, -out: List<&2, Tar.Wf>) -> {xst(n, Tar.Xt{st, Tar.Xr{ans, out, True{}}}) == Tar.Xt{st, Tar.Xr{ans, out, True{}}} : Tar.Xt}:
+def XS(+n: Nat, -st: Tar.St, -ans: Tar.Ans, -out: List<&2, Tar.Wf>, -w: List<&2, Tar.Wf>) -> {xst(n, Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}) == Tar.Xt{st, Tar.Xr{ans, out, True{}}, w} : Tar.Xt}:
   match n:
     case 0n:
       {==}
     case 1n+p:
-      XS(p, st, ans, out)
+      XS(p, st, ans, out, w)
 
 # n steps, then m
 def XA(+n: Nat, +m: Nat, -t: Tar.Xt) -> {xst(Nat.add(n, m), t) == xst(m, xst(n, t)) : Tar.Xt}:
@@ -149,14 +149,14 @@ def xr.a(+p: Nat, -T: Tar.Xt, r: Sigma<&1, &1, Tar.Xt, s => Sigma<&1, &1, {Tar.x
 
 def XR(+d: Nat, t: Tar.Xt) -> Sigma<&1, &1, Tar.Xt, s => Sigma<&1, &1, {Tar.xt_run(d, t) == s : Tar.Xt}, _ => {xst(Arr.C4.Nat.up(d, 1n), t) == s : Tar.Xt}>>:
   match d, t:
-    case 0n, Tar.Xt{st, Tar.Xr{ans, out, True{}}}:
-      (Tar.Xt{st, Tar.Xr{ans, out, True{}}}, ({==}, {==}))
-    case 0n, Tar.Xt{st, Tar.Xr{ans, out, False{}}}:
-      (Tar.xt_turn(Tar.step(st, ans), out), ({==}, {==}))
-    case 1n+(+p), Tar.Xt{st, Tar.Xr{ans, out, True{}}}:
-      (Tar.Xt{st, Tar.Xr{ans, out, True{}}}, ({==}, XS(Nat.double(Arr.C4.Nat.up(p, 1n)), st, ans, out)))
-    case 1n+(+p), Tar.Xt{st, Tar.Xr{ans, out, False{}}}:
-      xr.a(p, Tar.Xt{st, Tar.Xr{ans, out, False{}}}, XR(p, Tar.Xt{st, Tar.Xr{ans, out, False{}}}), x => XR(p, x))
+    case 0n, Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}:
+      (Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}, ({==}, {==}))
+    case 0n, Tar.Xt{st, Tar.Xr{ans, out, False{}}, w}:
+      (Tar.xt_turn_w(Tar.step(st, ans), out, w), ({==}, {==}))
+    case 1n+(+p), Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}:
+      (Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}, ({==}, XS(Nat.double(Arr.C4.Nat.up(p, 1n)), st, ans, out, w)))
+    case 1n+(+p), Tar.Xt{st, Tar.Xr{ans, out, False{}}, w}:
+      xr.a(p, Tar.Xt{st, Tar.Xr{ans, out, False{}}, w}, XR(p, Tar.Xt{st, Tar.Xr{ans, out, False{}}, w}), x => XR(p, x))
 
 def xre.b(+d: Nat, -t: Tar.Xt, -s: Tar.Xt, q: Sigma<&1, &1, {Tar.xt_run(d, t) == s : Tar.Xt}, _ => {xst(Arr.C4.Nat.up(d, 1n), t) == s : Tar.Xt}>) -> {Tar.xt_run(d, t) == xst(Arr.C4.Nat.up(d, 1n), t) : Tar.Xt}:
   match q:
@@ -172,12 +172,12 @@ def XRE(+d: Nat, -t: Tar.Xt, r: Sigma<&1, &1, Tar.Xt, s => Sigma<&1, &1, {Tar.xt
 # the loop at fuel n is n single steps, then the files
 def XG(+n: Nat, t: Tar.Xt) -> {Tar.xt_go(n, t) == Tar.xt_out(xst(n, t)) : List<&2, Tar.Wf>}:
   match n, t:
-    case 0n, Tar.Xt{st, Tar.Xr{ans, out, True{}}}:
+    case 0n, Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}:
       {==}
-    case 0n, Tar.Xt{st, Tar.Xr{ans, out, False{}}}:
+    case 0n, Tar.Xt{st, Tar.Xr{ans, out, False{}}, w}:
       {==}
-    case 1n+p, Tar.Xt{st, Tar.Xr{ans, out, True{}}}:
-      Equal.cong(Tar.Xt, List<&2, Tar.Wf>, z => Tar.xt_out(z), Tar.Xt{st, Tar.Xr{ans, out, True{}}}, xst(p, Tar.Xt{st, Tar.Xr{ans, out, True{}}}), Equal.sym(Tar.Xt, xst(p, Tar.Xt{st, Tar.Xr{ans, out, True{}}}), Tar.Xt{st, Tar.Xr{ans, out, True{}}}, XS(p, st, ans, out)))
-    case 1n+p, Tar.Xt{st, Tar.Xr{ans, out, False{}}}:
-      XG(p, Tar.xt_turn(Tar.step(st, ans), out))
+    case 1n+p, Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}:
+      Equal.cong(Tar.Xt, List<&2, Tar.Wf>, z => Tar.xt_out(z), Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}, xst(p, Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}), Equal.sym(Tar.Xt, xst(p, Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}), Tar.Xt{st, Tar.Xr{ans, out, True{}}, w}, XS(p, st, ans, out, w)))
+    case 1n+p, Tar.Xt{st, Tar.Xr{ans, out, False{}}, w}:
+      XG(p, Tar.xt_turn_w(Tar.step(st, ans), out, w))
 
