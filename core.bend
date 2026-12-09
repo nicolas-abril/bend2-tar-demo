@@ -821,18 +821,21 @@ def walk_next(fuel: Nat, h: Ustar.Hdr, +n: U32, +extract: Bool, +verbose: Bool) 
 # window holds it (QPut), the rest appended window by window (QAppend).
 # Damage is found as the input is read: tar dies with its message, and
 # the files written before it stay. Every step spends a unit of fuel
-# (2^34), so a run ends.
+# (xfuel_at), so a run ends.
 
-# 2^d
-def pow2n(d: Nat) -> Nat:
+# 2^d v
+def pow2v(d: Nat, +v: Nat) -> Nat:
   match d:
     case 0n:
-      1n
+      v
     case 1n+p:
-      Nat.double(pow2n(p))
+      Nat.double(pow2v(p, v))
 
-def xfuel() -> Nat:
-  pow2n(34n)
+# the fuel of a walk of an input of n bytes: 2^20 (n + 1), at least
+# 2^20 + 4n and below 2^53 (built from n, so that a proof's evaluator
+# never meets it as one big number)
+def xfuel_at(+n: U32) -> Nat:
+  pow2v(20n, Nat.add(U32.to_nat(n), 1n))
 
 # a window's bytes: 2^18 words, less 16 bytes
 def wcap() -> U32:
@@ -1070,16 +1073,16 @@ def so_in(st: St, src: Src, f: Nat) -> Go:
 # The start: gzip'd input (z, or gzip's magic, as bsdtar detects it) goes
 # through the reader, with the first window as its input window; plain
 # input is walked in that window
-def x_gz(z: Bool, a: Array<U32>, +x: Bool, +v: Bool, +path: String, +size: U32, +k: U32) -> Go:
+def x_gz(z: Bool, a: Array<U32>, +x: Bool, +v: Bool, +path: String, +size: U32, +k: U32, +f: Nat) -> Go:
   match z:
     case True{}:
-      pl_go(xfuel(), AcRd{WHead{0}, Rr.gs_start(a, k, size, 1048576, 18n), path}, x, v)
+      pl_go(f, AcRd{WHead{0}, Rr.gs_start(a, k, size, 1048576, 18n), path}, x, v)
     case False{}:
-      pl_go(xfuel(), AcWin{WHead{0}, a, CFile{k, 0, size, path}}, x, v)
+      pl_go(f, AcWin{WHead{0}, a, CFile{k, 0, size, path}}, x, v)
 
 def x_first(r: Array<U32> & Bool, gz: Bool, +x: Bool, +v: Bool, +path: String, +size: U32, +k: U32) -> Go:
   (a, magic) = r
-  x_gz(gz || magic, a, x, v, path, size, k)
+  x_gz(gz || magic, a, x, v, path, size, k, xfuel_at(size))
 
 # the first window of a file of size bytes
 def x_size(gz: Bool, +x: Bool, +v: Bool, +path: String, +size: U32) -> Go:
@@ -1090,17 +1093,17 @@ def x_size(gz: Bool, +x: Bool, +v: Bool, +path: String, +size: U32) -> Go:
 def x_start(gz: Bool, +x: Bool, +v: Bool, +path: String) -> Go:
   Go{QSize{path}, SXSize{gz, x, v, path}}
 
-# the whole input (the standard input), in memory
-def x_mem(z: Bool, a: Array<U32>, +n: U32, +x: Bool, +v: Bool) -> Go:
+# the whole input (the standard input), in memory, at fuel f
+def x_mem(z: Bool, a: Array<U32>, +n: U32, +x: Bool, +v: Bool, +f: Nat) -> Go:
   match z:
     case True{}:
-      pl_go(xfuel(), AcRd{WHead{0}, Rr.gs_start(a, n, n, 0, 0n), "/dev/stdin"}, x, v)
+      pl_go(f, AcRd{WHead{0}, Rr.gs_start(a, n, n, 0, 0n), "/dev/stdin"}, x, v)
     case False{}:
-      pl_go(xfuel(), AcWin{WHead{0}, a, CMem{n}}, x, v)
+      pl_go(f, AcWin{WHead{0}, a, CMem{n}}, x, v)
 
 def walk_peek(r: Array<U32> & Bool, +n: U32, gz: Bool, +extract: Bool, +verbose: Bool) -> Go:
   (a, magic) = r
-  x_mem(gz || magic, a, n, extract, verbose)
+  x_mem(gz || magic, a, n, extract, verbose, xfuel_at(n))
 
 # the standard input, read whole (gzip'd input is detected by its magic,
 # as bsdtar does, with or without z)
@@ -1244,11 +1247,11 @@ def boot() -> Go:
 def depth() -> Nat:
   32n
 
-# tar x and tar t: their fuel (xfuel, 2^34) spends a unit per look at the
-# window, each followed by at most 2 requests, so 2^38 bounds them with
-# room to spare
+# tar x and tar t: their fuel (xfuel_at, below 2^53) spends a unit per
+# look at the window, each followed by at most 2 requests, so 2^55 bounds
+# them
 def xdepth() -> Nat:
-  38n
+  55n
 
 # The step
 # --------
