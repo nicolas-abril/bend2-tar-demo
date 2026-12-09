@@ -1,0 +1,32 @@
+
+# The words of the tree
+# ---------------------
+
+# one byte more: its word gets it, the others stay
+def AWC(+d: Nat, +r: List<&2, U32>, +b: U32, +q: Nat, c: Bool, +ec: {Nat.is_eq(q, Pk.q4(Pk.lenn(r))) == c : Bool}, +hq: {Nat.is_lt(q, Arr.AR.P2(d)) == True{} : Bool}, +hk: {Nat.is_lt(Pk.q4(Pk.lenn(r)), Arr.AR.P2(d)) == True{} : Bool}, +ih1: {Arr.AR.A.at(d, Pk.packr(d, r), q) == Wd(r, q) : U32}, +ih2: {Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))) == Wd(r, Pk.q4(Pk.lenn(r))) : U32}) -> {Arr.AR.A.at(d, Arr.AR.A.put(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r)), U32.or(Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))), SH(b, r))), q) == Bool.pick(U32, c, U32.or(Wd(r, q), SH(b, r)), Wd(r, q)) : U32}:
+  match c:
+    case True{}:
+      +E = Pk.eq.true(q, Pk.q4(Pk.lenn(r)), ec)
+      %Equal.sym(Nat, q, Pk.q4(Pk.lenn(r)), E) : {Arr.AR.A.at(d, Arr.AR.A.put(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r)), U32.or(Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))), SH(b, r))), _) == U32.or(Wd(r, _), SH(b, r)) : U32}
+      Equal.trans(U32, Arr.AR.A.at(d, Arr.AR.A.put(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r)), U32.or(Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))), SH(b, r))), Pk.q4(Pk.lenn(r))), U32.or(Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))), SH(b, r)), U32.or(Wd(r, Pk.q4(Pk.lenn(r))), SH(b, r)), Arr.AR.at.put.same(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r)), U32.or(Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))), SH(b, r)), Pk.packr.perf(d, r)), Equal.cong(U32, U32, x => U32.or(x, SH(b, r)), Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))), Wd(r, Pk.q4(Pk.lenn(r))), ih2))
+    case False{}:
+      Equal.trans(U32, Arr.AR.A.at(d, Arr.AR.A.put(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r)), U32.or(Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))), SH(b, r))), q), Arr.AR.A.at(d, Pk.packr(d, r), q), Wd(r, q), Arr.AR.at.put.other(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r)), q, U32.or(Arr.AR.A.at(d, Pk.packr(d, r), Pk.q4(Pk.lenn(r))), SH(b, r)), Pk.packr.perf(d, r), hk, hq, ec), ih1)
+
+# word q of the tree is Wd
+def AW(+d: Nat, rs: List<&2, U32>, +q: Nat, +hq: {Nat.is_lt(q, Arr.AR.P2(d)) == True{} : Bool}, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}) -> {Arr.AR.A.at(d, Pk.packr(d, rs), q) == Wd(rs, q) : U32}:
+  match rs:
+    case Nil{}:
+      Pk.Zt.at(d, q)
+    case Con{+b, +r}:
+      +hl2 = Pk.lt.pred(Pk.lenn(r), Lk.Bd(d), hl)
+      +hk = Pk.q4.lt(Pk.lenn(r), Arr.AR.P2(d), hl2)
+      AWC(d, r, b, q, Nat.is_eq(q, Pk.q4(Pk.lenn(r))), {==}, hq, hk, AW(d, r, q, hq, hl2), AW(d, r, Pk.q4(Pk.lenn(r)), hk, hl2))
+
+def snd(r: Array<U32> & U32) -> U32:
+  match r:
+    case (a, x):
+      x
+
+# the runtime's read of a perfect tree's leaf is A.at's
+def GA(+d: Nat, +t: Arr.D.BT, +h: {Arr.AR.perf(d, t) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +i: U32, +hi: {Nat.is_lt(U32.to_nat(i), Arr.AR.P2(d)) == True{} : Bool}) -> {Arr.D.bt.get(t, i) == Arr.AR.A.at(d, t, U32.to_nat(i)) : U32}:
+  Equal.cong(Array<U32> & U32, U32, r => snd(r), (Arr.AR.toArr(t), Arr.D.bt.get(t, i)), (Arr.AR.toArr(t), Arr.AR.A.at(d, t, U32.to_nat(i))), Equal.trans(Array<U32> & U32, (Arr.AR.toArr(t), Arr.D.bt.get(t, i)), Array.get(U32, Arr.AR.toArr(t), i), (Arr.AR.toArr(t), Arr.AR.A.at(d, t, U32.to_nat(i))), Equal.sym(Array<U32> & U32, Array.get(U32, Arr.AR.toArr(t), i), (Arr.AR.toArr(t), Arr.D.bt.get(t, i)), WB.GG(t, i)), Arr.AR.get.ok(d, Arr.AR.toArr(t), t, {==}, h, hd, i, hi)))
