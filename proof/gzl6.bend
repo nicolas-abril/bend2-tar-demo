@@ -3,8 +3,8 @@
 # Bd(23), P2(24)+1, Bd(29)), the run writes the model's
 # gzip stream of its batches (GZC): the manifest (cm), the gzip header
 # (em HEAD), the batches (gzl4 GZL), then the trailer, whose size is the
-# archive's (TOTEQ). The batches put together are the world's archive
-# (GZA), and the gzip law covers them (GZB).
+# archive's mod 2^32 (TOTEQ). The batches put together are the world's
+# archive (GZA), and the gzip law conforms_u64 covers them (GZF, GZN).
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
@@ -33,6 +33,7 @@ import ./gzl4.bend as G3L
 import ./gzl5.bend as G4
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
+import ../../bend2-libs/deflate/batches.bend as Bt
 
 # The run's batches
 # -----------------
@@ -62,27 +63,22 @@ def GZA(+W: List<&2, Tar.Wf>, +th: U32, +nb: Nat, +hk: {G2.gzok(nb, PC.g0(W), []
   Equal.trans(List<&2, U32>, R.all_bytes(bsT(nb, W, th)), M.gs(W, PC.g0(W)), T.xarchive(Wo.members(W)),
     G4.ALLB(nb, d0(W, th), PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, hk), GL.GL(W, hW))
 
-def GZB(+W: List<&2, Tar.Wf>, +th: U32, +nb: Nat, +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool}) -> {R.batches_ok(bsT(nb, W, th)) == True{} : Bool}:
-  G4.BOK(nb, d0(W, th), PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, hk)
+def GZF(+W: List<&2, Tar.Wf>, +th: U32, +nb: Nat, +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool}) -> {Bt.batches_fit(bsT(nb, W, th)) == True{} : Bool}:
+  G4.FIT(nb, d0(W, th), PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, hk)
 
-# the bound from no history, at any bound B
-def tb0(+A: List<&2, U32>, +B: Nat, +h: {Nat.is_lt(Nat.add(Pk.lenn([]), Pk.lenn(A)), B) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(A), B) == True{} : Bool}:
-  h
+def GZN(+W: List<&2, Tar.Wf>, +th: U32, +nb: Nat, +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool}) -> {Nat.is_lt(0n, Bt.batch_count(bsT(nb, W, th))) == True{} : Bool}:
+  G4.NE(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), hk)
 
-# the trailer's size is the archive's
+# the trailer's size is the archive's, mod 2^32
 def TOTEQ(+W: List<&2, Tar.Wf>, +th: U32, +nb: Nat, +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool}, +hW: {Wo.distinct(W) == True{} : Bool})
-    -> {totT(nb, W, th) == BL.len(T.xarchive(Wo.members(W))) : U32}:
+    -> {totT(nb, W, th) == U32.from_nat(Pk.lenn(T.xarchive(Wo.members(W)))) : U32}:
   -L = List<&2, U32>
   +A = R.all_bytes(bsT(nb, W, th))
   +X = T.xarchive(Wo.members(W))
   +ea = GZA(W, th, nb, hk, hW)
-  +el = Equal.cong(L, Nat, z => Pk.lenn(z), A, X, ea)
-  +e1 = G4.TOT(nb, d0(W, th), PC.g0(W), [], 0, 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, Arr.BP.U.zero(), hk, {==})
-  +AF = R.all_bytes(G2.bsF(nb, PC.g0(W), [], 0, PC.pay(th), W))
-  +hb = Nt.lt.sub(Pk.lenn(X), Pk.lenn(AF), Lk.Bd(29n), Equal.sym(Nat, Pk.lenn(AF), Pk.lenn(X), el), tb0(AF, Lk.Bd(29n), G4.TB(nb, d0(W, th), PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, hk)))
-  +e2 = Lk.len.vd(X, 29n, {==}, hb)
-  Nt.uinj(totT(nb, W, th), BL.len(X), Equal.trans(Nat, U32.to_nat(totT(nb, W, th)), Pk.lenn(A), U32.to_nat(BL.len(X)), e1,
-    Equal.trans(Nat, Pk.lenn(A), Pk.lenn(X), U32.to_nat(BL.len(X)), el, Equal.sym(Nat, U32.to_nat(BL.len(X)), Pk.lenn(X), e2))))
+  +el = Equal.cong(L, U32, z => U32.from_nat(Pk.lenn(z)), A, X, ea)
+  +e1 = G4.TOT(nb, d0(W, th), PC.g0(W), [], 0, 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), {==}, {==}, hk)
+  Equal.trans(U32, totT(nb, W, th), U32.from_nat(Pk.lenn(A)), U32.from_nat(Pk.lenn(X)), e1, el)
 
 # The output
 # ----------
@@ -130,7 +126,7 @@ def GZC(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
     +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool}, +hW: {Wo.distinct(W) == True{} : Bool},
     +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], U64.zero(), True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool},
     +hF: {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+gztT(nb, W, th, level)), F) == True{} : Bool})
-    -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), True{}, vb, ot, level), [], W, th), W, th) == GR.gz_stream(level, crcT(nb, W, th), bsT(nb, W, th), BL.len(T.xarchive(Wo.members(W)))) : List<&2, U32>}:
+    -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), True{}, vb, ot, level), [], W, th), W, th) == GR.gz_stream(level, crcT(nb, W, th), bsT(nb, W, th), U32.from_nat(Pk.lenn(T.xarchive(Wo.members(W))))) : List<&2, U32>}:
   -L = List<&2, U32>
   +ns = Wo.names(W)
   +D = PC.dep(th)
@@ -143,7 +139,7 @@ def GZC(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} :
   +A = CM.mrev(W, ns, [])
   +O0 = Lk.rev_onto(BL.sink_onto(Gz.header(Words.sink_new(), level), []), [])
   +CR = crcT(nb, W, th)
-  +LA = BL.len(T.xarchive(Wo.members(W)))
+  +LA = U32.from_nat(Pk.lenn(T.xarchive(Wo.members(W))))
   +ef = PC.FU(1n+Nat.add(NL, 2n+TG), F, hF)
   +er = Arr.C4.Nat.add_assoc(NL, 2n+TG, 1n+Q)
   +E1 = Nat.add(1n+Nat.add(NL, 2n+TG), 1n+Q)
