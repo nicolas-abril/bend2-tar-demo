@@ -17,9 +17,13 @@ import ../core.bend as Tar
 import ./ap.bend as AP
 import ./gb2.bend as G2
 
-# the drive from q, base b, windows A before, at some fuel, reads out
-def gd(q: Rr.Gq, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>) -> Type:
-  Sigma<&1, &1, Nat, G => Sigma<&1, &1, List<&2, Dr.Wv>, A => {Dr.ok(out, Dr.drive(G, Dr.DQ{q, [], b, A}, z)) == True{} : Bool}>>
+# the drive from q, base b, windows A before, at fuel G, reads out
+def gd(q: Rr.Gq, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, +G: Nat) -> Type:
+  Sigma<&1, &1, List<&2, Dr.Wv>, A => {Dr.ok(out, Dr.drive(G, Dr.DQ{q, [], b, A}, z)) == True{} : Bool}>
+
+# one drive step done: the fuel was 1 + G1
+def gd1(+G: Nat, T: @g: Nat -> Type) -> Type:
+  Sigma<&1, &1, Nat, G1 => Sigma<&1, &1, {G == 1n+G1 : Nat}, e => T(G1)>>
 
 # Windows before
 # --------------
@@ -172,17 +176,17 @@ def DEK(F: Nat, -acc: List<&2, Dr.Wv>, -st: Rr.Rs, +z: List<&2, U32>) -> {Dr.dri
       {==}
 
 # after a window: the last ends out, else the drive goes on
-def gnx(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>) -> Type:
+def gnx(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, +G: Nat) -> Type:
   match eof:
     case True{}:
       {U32.is_eq((b + BL.len(wbs(t, n)) : U32), BL.len(out)) == True{} : Bool}
     case False{}:
-      gd(Rr.gs_next(Arr.AR.toArr(t), s, dmax(n)), (b + dmax(n) : U32), out, z)
+      gd(Rr.gs_next(Arr.AR.toArr(t), s, dmax(n)), (b + dmax(n) : U32), out, z, G)
 
-def gwv(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>) -> Type:
-  Sigma<&1, &1, {Dr.win_ok(out, Dr.Wv{b, wbs(t, n)}) == True{} : Bool}, h => gnx(eof, t, n, s, b, out, z)>
+def gwv(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, +G: Nat) -> Type:
+  Sigma<&1, &1, {Dr.win_ok(out, Dr.Wv{b, wbs(t, n)}) == True{} : Bool}, h => gnx(eof, t, n, s, b, out, z, G)>
 
-def GW1(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, +G: Nat, +A: List<&2, Dr.Wv>, +e: {Dr.ok(out, Dr.drive(1n+G, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A}, z)) == True{} : Bool}) -> gwv(eof, t, n, s, b, out, z):
+def GW1(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, +G: Nat, +A: List<&2, Dr.Wv>, +e: {Dr.ok(out, Dr.drive(1n+G, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A}, z)) == True{} : Bool}) -> gwv(eof, t, n, s, b, out, z, G):
   match eof:
     case True{}:
       +W : Dr.Wv = Dr.Wv{b, wbs(t, n)}
@@ -201,64 +205,49 @@ def GW1(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U32, +out: List<&2, U32>
       +e1 = Equal.trans(Bool, Dr.ok(out, Dr.drive(G, Dr.DQ{q2, [], b2, Con{W, A}}, z)), Dr.ok(out, Dr.drive(1n+G, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, [], b, A}, z)), True{},
         Equal.sym(Bool, Dr.ok(out, Dr.drive(1n+G, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, [], b, A}, z)), Dr.ok(out, Dr.drive(G, Dr.DQ{q2, [], b2, Con{W, A}}, z)),
           Equal.cong(Dr.Ds, Bool, y => Dr.ok(out, Dr.drive(G, y, z)), Dr.dstep(Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, z, [], b, A), Dr.DQ{q2, [], b2, Con{W, A}}, DWF(t, n, s, b, A, z))), e)
-      (DOK(G, Dr.DQ{Rr.gs_next(Arr.AR.toArr(t), s, dmax(n)), [], b2, []}, z, out, W, A, e1), (G, (Con{W, A}, e1)))
+      (DOK(G, Dr.DQ{Rr.gs_next(Arr.AR.toArr(t), s, dmax(n)), [], b2, []}, z, out, W, A, e1), (Con{W, A}, e1))
 
 # a window shown: its bytes are out's from b on, and after it the drive
-# ends or goes on
-def GWg(G: Nat, +t: Arr.D.BT, +n: U32, eof: Bool, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, r: Sigma<&1, &1, List<&2, Dr.Wv>, A => {Dr.ok(out, Dr.drive(G, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A}, z)) == True{} : Bool}>) -> gwv(eof, t, n, s, b, out, z):
+# ends or goes on, a step on
+def GW(G: Nat, +t: Arr.D.BT, +n: U32, eof: Bool, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, h: gd(Rr.GWin{Arr.AR.toArr(t), n, eof, s}, b, out, z, G)) -> gd1(G, g => gwv(eof, t, n, s, b, out, z, g)):
   match G:
     case 0n:
-      match r:
+      match h:
         case (+A, +e):
-          Arr.C1.Bool.clash.ft(gwv(eof, t, n, s, b, out, z), e)
+          Arr.C1.Bool.clash.ft(gd1(0n, g => gwv(eof, t, n, s, b, out, z, g)), e)
     case 1n+(+G1):
-      match r:
+      match h:
         case (+A, +e):
-          GW1(eof, t, n, s, b, out, z, G1, A, e)
-
-def GW(+t: Arr.D.BT, +n: U32, eof: Bool, s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, h: gd(Rr.GWin{Arr.AR.toArr(t), n, eof, s}, b, out, z)) -> gwv(eof, t, n, s, b, out, z):
-  match h:
-    case (+G, r):
-      GWg(G, t, n, eof, s, b, out, z, r)
+          (G1, ({==}, GW1(eof, t, n, s, b, out, z, G1, A, e)))
 
 # a fill answered (tar's fill, wb_go, is the drive's)
-def GFg(G: Nat, a: Array<U32>, +off: U32, +start: U32, +k: U32, -s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, r: Sigma<&1, &1, List<&2, Dr.Wv>, A => {Dr.ok(out, Dr.drive(G, Dr.DQ{Rr.GFill{a, off, start, k, s}, [], b, A}, z)) == True{} : Bool}>) -> gd(Rr.gs_fed(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), start, k, s), b, out, z):
+def GF(G: Nat, a: Array<U32>, +off: U32, +start: U32, +k: U32, -s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, h: gd(Rr.GFill{a, off, start, k, s}, b, out, z, G)) -> gd1(G, g => gd(Rr.gs_fed(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), start, k, s), b, out, z, g)):
   match G:
     case 0n:
-      match r:
+      match h:
         case (+A, +e):
-          Arr.C1.Bool.clash.ft(gd(Rr.gs_fed(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), start, k, s), b, out, z), e)
+          Arr.C1.Bool.clash.ft(gd1(0n, g => gd(Rr.gs_fed(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), start, k, s), b, out, z, g)), e)
     case 1n+(+G1):
-      match r:
+      match h:
         case (+A, +e):
-          %Equal.sym(Array<U32>, Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), Dr.put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), AP.WBP(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start)) : gd(Rr.gs_fed(_, start, k, s), b, out, z)
-          (G1, (A, e))
-
-def GF(a: Array<U32>, +off: U32, +start: U32, +k: U32, -s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, h: gd(Rr.GFill{a, off, start, k, s}, b, out, z)) -> gd(Rr.gs_fed(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), start, k, s), b, out, z):
-  match h:
-    case (+G, r):
-      GFg(G, a, off, start, k, s, b, out, z, r)
+          %Equal.sym(Array<U32>, Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), Dr.put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start), AP.WBP(List.take(&2, U32, List.drop(&2, U32, z, U32.to_nat(off)), U32.to_nat(k)), a, start)) : gd1(1n+G1, g => gd(Rr.gs_fed(_, start, k, s), b, out, z, g))
+          (G1, ({==}, (A, e)))
 
 # a yield answered
-def GYg(G: Nat, -s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, r: Sigma<&1, &1, List<&2, Dr.Wv>, A => {Dr.ok(out, Dr.drive(G, Dr.DQ{Rr.GYield{s}, [], b, A}, z)) == True{} : Bool}>) -> gd(Rr.gs_go(s), b, out, z):
+def GY(G: Nat, -s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, h: gd(Rr.GYield{s}, b, out, z, G)) -> gd1(G, g => gd(Rr.gs_go(s), b, out, z, g)):
   match G:
     case 0n:
-      match r:
+      match h:
         case (+A, +e):
-          Arr.C1.Bool.clash.ft(gd(Rr.gs_go(s), b, out, z), e)
+          Arr.C1.Bool.clash.ft(gd1(0n, g => gd(Rr.gs_go(s), b, out, z, g)), e)
     case 1n+(+G1):
-      match r:
+      match h:
         case (+A, +e):
-          (G1, (A, e))
-
-def GY(-s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, h: gd(Rr.GYield{s}, b, out, z)) -> gd(Rr.gs_go(s), b, out, z):
-  match h:
-    case (+G, r):
-      GYg(G, s, b, out, z, r)
+          (G1, ({==}, (A, e)))
 
 # the start: a read-out drive from Dr.run's start (gb2's d0, its first
 # window's array a0 abstract: see gb4's HAT) is gd at the source's first
 # request, at base 0
 def GS(+z: List<&2, U32>, +out: List<&2, U32>, -a0: Array<U32>, +F: Nat, +h: {Dr.ok(out, Dr.drive(F, G2.d0(z, a0, []), z)) == True{} : Bool})
-    -> gd(Rr.gs_start(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(Dr.pick(U32.is_lt(BL.len(z), (1048576 - 16 : U32)), BL.len(z), (1048576 - 16 : U32)))), a0, 0), Dr.pick(U32.is_lt(BL.len(z), (1048576 - 16 : U32)), BL.len(z), (1048576 - 16 : U32)), BL.len(z), 1048576, 18n), 0, out, z):
-  (F, ([], h))
+    -> gd(Rr.gs_start(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(Dr.pick(U32.is_lt(BL.len(z), (1048576 - 16 : U32)), BL.len(z), (1048576 - 16 : U32)))), a0, 0), Dr.pick(U32.is_lt(BL.len(z), (1048576 - 16 : U32)), BL.len(z), (1048576 - 16 : U32)), BL.len(z), 1048576, 18n), 0, out, z, F):
+  ([], h)
