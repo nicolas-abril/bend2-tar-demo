@@ -164,7 +164,7 @@ def HMM.k(+d: Nat, +h2d: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +X: List<&2, U
     +h2: {W1.wcat(List.reverse(&2, Tar.Wf, files), Con{Tar.Wf{name, data}, W1.wfs(Rt)}) == W : List<&2, Tar.Wf>},
     +hc: {T.nchars_ok(name) == True{} : Bool}, +hname: {Tar.name_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hmok: {P1.mok(Rt) == True{} : Bool},
     +H: Nat, +hH: {1n+P1.mn(Rt) == H : Nat}, +q: Nat, +h4: {P1.q4(q) == U32.to_nat(t) : Nat}, +hF: {Nat.is_lt(P1.ph(Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B))), H, 1n), 1n+p) == True{} : Bool},
-    +ldat: {BL.large(data) == True{} : Bool}, +hYd: {Nat.is_lt(Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B))), Lk.Bd(d)) == True{} : Bool}, +hDd: {Nat.is_lt(Pk.lenn(data), Lk.Bd(d)) == True{} : Bool})
+    +hYd: {Nat.is_lt(Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B))), Lk.Bd(d)) == True{} : Bool})
     -> hpk(Arr.AR.toArr(tr), t, n, name, data, B, S, p, files, X, W):
   -Ls = List<&2, U32>
   +Y = List.drop(&2, U32, X, U32.to_nat(B))
@@ -181,6 +181,7 @@ def HMM.k(+d: Nat, +h2d: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +X: List<&2, U
   +Q = BL.app(BL.app(data, PD), xr)
   +lq = Pk.lenn(Q)
   +DY = List.drop(&2, U32, Y, Tt)
+  +ldat = LDAT(X, B, t, name, data, xr, hbig, hd)
   +hdq = Equal.trans(Ls, DY, BL.app(BL.app(HB, BL.app(data, PD)), xr), BL.app(HB, Q), hd, Lk.app.assoc(HB, BL.app(data, PD), xr))
   +eLH = Wx.EHL(name, sz, hc, hb)
   +hL1 = Equal.trans(Bool, Nat.is_lt(LH, 10240n), Nat.is_lt(E, 10240n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 10240n), LH, E, eLH), Wx.XEU(Ustar.needs_pax(name), name, hb))
@@ -206,8 +207,9 @@ def HMM.k(+d: Nat, +h2d: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +X: List<&2, U
         Equal.trans(Ls, List.drop(&2, U32, DY, LH), List.drop(&2, U32, BL.app(HB, Q), LH), BL.app(data, BL.app(PD, T.xarchive(Rt))), Equal.cong(Ls, Ls, z => List.drop(&2, U32, z, LH), DY, BL.app(HB, Q), hdq),
           Equal.trans(Ls, List.drop(&2, U32, BL.app(HB, Q), LH), Q, BL.app(data, BL.app(PD, T.xarchive(Rt))), RW.DA(HB, Q),
             Equal.trans(Ls, Q, BL.app(data, BL.app(PD, xr)), BL.app(data, BL.app(PD, T.xarchive(Rt))), Lk.app.assoc(data, PD, xr), Equal.cong(Ls, Ls, z => BL.app(data, BL.app(PD, z)), xr, T.xarchive(Rt), exr)))))))
-  +hsz = Lk.len.vd(data, d, h2d, hDd)
   +hBs = Nt.ltB(Nat.add(Nat.add(Nat.add(Tt, E), ld), P), Pk.lenn(Y), Lk.Bd(d), SUMB(Y, t, name, data, xr, hc, hb, hd, hT), hYd)
+  +hDd = Nt.ltB(ld, Nat.add(Nat.add(Nat.add(Tt, E), ld), P), Lk.Bd(d), Nt.le.trans(ld, Nat.add(Nat.add(Tt, E), ld), Nat.add(Nat.add(Nat.add(Tt, E), ld), P), Nt.le.addl(Nat.add(Tt, E), ld), Nt.le.addr(Nat.add(Nat.add(Tt, E), ld), P)), hBs)
+  +hsz = Lk.len.vd(data, d, h2d, hDd)
   +eN = Wx.XNO(d, h2d, (t + Ustar.entry_len(name) - 512 : U32), Nat.add(Tt, E), eo, sz, ld, hsz, P, {==}, hBs)
   +h5 = Equal.trans(Nat, U32.to_nat(Tar.next_off((t + Ustar.entry_len(name) - 512 : U32), sz)), Nat.add(Nat.add(Nat.add(Tt, E), ld), P), Nat.add(Nat.add(U32.to_nat(((t + Ustar.entry_len(name) - 512 : U32) + 512 : U32)), ld), P), eN,
     Equal.cong(Nat, Nat, z => Nat.add(Nat.add(z, ld), P), Nat.add(Tt, E), U32.to_nat(((t + Ustar.entry_len(name) - 512 : U32) + 512 : U32)), Equal.sym(Nat, U32.to_nat(((t + Ustar.entry_len(name) - 512 : U32) + 512 : U32)), Nat.add(Tt, E), eo)))
