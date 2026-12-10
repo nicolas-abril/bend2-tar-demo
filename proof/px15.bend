@@ -176,12 +176,12 @@ def nlt2(E: Nat, +h: {Nat.is_lt(E, 512n) == False{} : Bool}) -> {Nat.is_lt(E, 2n
 # laws head_len, head_bytes, head_magic) is at least 512 bytes, all
 # bytes, and does not start with it
 def HMX(+n: String, +d: List<&2, U32>, +R: List<&2, U32>, +hc: {T.nchars_ok(n) == True{} : Bool}, +hb: {Nat.is_lt(String.length(n), 4097n) == True{} : Bool}) -> {mg(BL.app(T.xmember_bytes(n, d), R)) == False{} : Bool}:
-  +sz = BL.len(d)
+  +sz = T.size_of(d)
   +EH = Ustar.entry_head(n, sz)
   +Z = BL.app(d, BL.zeros(U32.to_nat(Ustar.padding(sz))))
-  +E = U32.to_nat(Ustar.entry_len(n))
+  +E = U32.to_nat(Ustar.entry_len(n, sz))
   +e0 = Equal.cong(List<&2, U32>, Bool, l => mg(l), BL.app(T.xmember_bytes(n, d), R), BL.app(BL.str_bytes(EH), BL.app(Z, R)), Lk.app.assoc(BL.str_bytes(EH), Z, R))
-  +hl = Equal.trans(Bool, Nat.is_lt(String.length(EH), 2n), Nat.is_lt(E, 2n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 2n), String.length(EH), E, UL.head_len(n, sz, hc, hb)), nlt2(E, WX.XEL(Ustar.needs_pax(n), n, hb)))
+  +hl = Equal.trans(Bool, Nat.is_lt(String.length(EH), 2n), Nat.is_lt(E, 2n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 2n), String.length(EH), E, UL.head_len(n, sz, hc, hb)), nlt2(E, WX.XEL(Ustar.needs_x(n, sz), n, sz, hb)))
   Equal.trans(Bool, mg(BL.app(T.xmember_bytes(n, d), R)), mg(BL.app(BL.str_bytes(EH), BL.app(Z, R))), False{}, e0,
     Equal.trans(Bool, mg(BL.app(BL.str_bytes(EH), BL.app(Z, R))), Ustar.starts_magic(EH), False{}, MGS(EH, BL.app(Z, R), UL.head_bytes(n, sz, hc, hb), hl), UL.head_magic(n, sz, hc, hb)))
 
