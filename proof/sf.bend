@@ -1,11 +1,14 @@
 # tar x of any bytes, plain or gzip'd, is safe (TOTAL, SAFE): the run
-# stops within its 2^55 requests, and every file it writes has a name
+# stops within its 2^88 requests, and every file it writes has a name
 # Tar.name_ok takes (relative, not empty, no ".." component). The walk
-# spends a unit of its fuel (xfuel_at(n) = 2^20 (n + 1), at most 2^52) at
-# each look at the window or the gzip source (pl_go), and a state waiting
-# for an answer holds the fuel left: its potential (okl: 2f, or 2f + 1 for
-# a member's message, whose answer may put the member at the same fuel)
-# falls at each request, and a stopped run stays put (fu's XS). A file is
+# spends a unit of its inner fuel f at each look at the window or the
+# gzip source (pl_go), and a unit of its U64 count o at each yield (f
+# spent: f set to K = xinner(o) = 2^20 again); a state waiting for an
+# answer holds both, and its potential pot(f, o) = f + 2^21 o (okl: 2 pot,
+# or 2 pot + 1 for a member's message, whose answer may put the member at
+# the same fuel) falls at each request (a yield: pot(K, o - 1) < pot(0,
+# o), YL), and a stopped run stays put (fu's XS). The start's potential
+# is below 2^88: pot(K, n) < 2^85 for any U64 n (VLE). A file is
 # written only at a QPut or a QAppend, of a name walk_put found safe
 # (WPUT, NOK, CLg), carried in the want (WData) from the put to its
 # appends (wn). States hold arrays and are used once, so each step hands
@@ -22,6 +25,9 @@ import ../core.bend as Tar
 import ../world.bend as Wo
 import ./fu.bend as Fu
 import ../../bend2-libs/proof-kit/nat.bend as Nt
+import ../../bend2-libs/u64/u64.bend as U64
+import ../../bend2-libs/u64/PROOF.bend as UP
+import ../../bend2-libs/u64/proof/nat.bend as Nx
 
 def amk(-p: Bool, -q: Bool, +hp: {p == True{} : Bool}, +hq: {q == True{} : Bool}) -> {Bool.and(p, q) == True{} : Bool}:
   %Equal.sym(Bool, p, True{}, hp) : {Bool.and(_, q) == True{} : Bool}
@@ -43,14 +49,89 @@ def andr(+p: Bool, -q: Bool, +h: {Bool.and(p, q) == True{} : Bool}) -> {q == Tru
     case False{}:
       Arr.C1.Bool.clash.ft({q == True{} : Bool}, h)
 
+# The potential
+# -------------
+
+# a walk at inner fuel f with o yields left
+def pot(+f: Nat, o: U64.U64) -> Nat:
+  Nat.add(f, U64.up(21n, U64.to_nat(o)))
+
+# the inner fuel is 2^20
+def PWU(d: Nat, +v: Nat) -> {Tar.pow2v(d, v) == U64.up(d, v) : Nat}:
+  match d:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.cong(Nat, Nat, z => Nat.double(z), Tar.pow2v(p, v), U64.up(p, v), PWU(p, v))
+
+# x < 2x for x > 0
+def DBL(x: Nat, +h: {Nat.is_lt(0n, x) == True{} : Bool}) -> {Nat.is_lt(x, Nat.double(x)) == True{} : Bool}:
+  match x:
+    case 0n:
+      h
+    case 1n+(+y):
+      Nt.LE2(y)
+
+def KLT0() -> {Nat.is_lt(Tar.pow2v(20n, 1n), U64.up(21n, 1n)) == True{} : Bool}:
+  %Equal.sym(Nat, Tar.pow2v(20n, 1n), U64.up(20n, 1n), PWU(20n, 1n)) : {Nat.is_lt(_, U64.up(21n, 1n)) == True{} : Bool}
+  DBL(U64.up(20n, 1n), Nx.pos0(20n))
+
+def KLT(o: U64.U64) -> {Nat.is_lt(Tar.xinner(o), U64.up(21n, 1n)) == True{} : Bool}:
+  match o:
+    case U64.U64{hi, lo}:
+      KLT0()
+
+# u64's law is_zero (its proof's body)
+def ISZ(+h: U32, +l: U32) -> {U64.is_zero(U64.U64{h, l}) == Nat.is_eq(U64.to_nat(U64.U64{h, l}), 0n) : Bool}:
+  Equal.trans(Bool, Bool.and(U32.is_zero(h), U32.is_zero(l)), Cmp.is_eq(U64.lex(U32.cmp(h, 0), U32.cmp(l, 0))), Nat.is_eq(Nat.add(U64.up(32n, U32.to_nat(h)), U32.to_nat(l)), 0n),
+    Equal.sym(Bool, Cmp.is_eq(U64.lex(U32.cmp(h, 0), U32.cmp(l, 0))), Bool.and(Cmp.is_eq(U32.cmp(h, 0)), Cmp.is_eq(U32.cmp(l, 0))), Nx.LEXEQ(U32.cmp(h, 0), U32.cmp(l, 0))),
+    Equal.cong(Cmp, Bool, z => Cmp.is_eq(z), U64.cmp(U64.U64{h, l}, U64.zero()), Nat.cmp(U64.to_nat(U64.U64{h, l}), U64.to_nat(U64.zero())), UP.CMP(U64.U64{h, l}, U64.zero())))
+
+def NZ1.n(t: Nat, +h: {Nat.is_eq(t, 0n) == False{} : Bool}) -> {Nat.is_lt(t, 1n) == False{} : Bool}:
+  match t:
+    case 0n:
+      h
+    case 1n+u:
+      Arr.V.Lt.no0(u)
+
+# a U64 that is not 0 is 1 + its predecessor (sub_u32(o, 1))
+def NZ1(o: U64.U64, +h: {U64.is_zero(o) == False{} : Bool}) -> {Nat.is_lt(U64.to_nat(o), 1n) == False{} : Bool}:
+  match o:
+    case U64.U64{+hi, +lo}:
+      NZ1.n(U64.to_nat(U64.U64{hi, lo}), Equal.trans(Bool, Nat.is_eq(U64.to_nat(U64.U64{hi, lo}), 0n), U64.is_zero(U64.U64{hi, lo}), False{}, Equal.sym(Bool, U64.is_zero(U64.U64{hi, lo}), Nat.is_eq(U64.to_nat(U64.U64{hi, lo}), 0n), ISZ(hi, lo)), h))
+
+def SUB0(u: Nat) -> {Nat.sub(u, 0n) == u : Nat}:
+  match u:
+    case 0n:
+      {==}
+    case 1n+x:
+      {==}
+
+def PRED(+t: Nat, +h: {Nat.is_lt(t, 1n) == False{} : Bool}) -> {t == 1n+Nat.sub(t, 1n) : Nat}:
+  match t:
+    case 0n:
+      Arr.C1.Bool.clash.ft({0n == 1n+Nat.sub(0n, 1n) : Nat}, Equal.sym(Bool, True{}, False{}, h))
+    case 1n+(+u):
+      Equal.cong(Nat, Nat, z => 1n+z, u, Nat.sub(u, 0n), Equal.sym(Nat, Nat.sub(u, 0n), u, SUB0(u)))
+
+def YL.g(+K: Nat, +t: Nat, +hK: {Nat.is_lt(K, U64.up(21n, 1n)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(K, U64.up(21n, t)), U64.up(21n, 1n+t)) == True{} : Bool}:
+  %Equal.sym(Nat, U64.up(21n, 1n+t), Nat.add(U64.up(21n, 1n), U64.up(21n, t)), Nx.up1(21n, t)) : {Nat.is_lt(Nat.add(K, U64.up(21n, t)), _) == True{} : Bool}
+  Nt.lt.add2(K, U64.up(21n, 1n), U64.up(21n, t), U64.up(21n, t), hK, Nt.lt.self(U64.up(21n, t)))
+
+# o's predecessor: to_nat(o) = 1 + to_nat(sub_u32(o, 1))
+def YE(+o: U64.U64, +h: {U64.is_zero(o) == False{} : Bool}) -> {U64.to_nat(o) == 1n+U64.to_nat(U64.sub_u32(o, 1)) : Nat}:
+  Equal.trans(Nat, U64.to_nat(o), 1n+Nat.sub(U64.to_nat(o), 1n), 1n+U64.to_nat(U64.sub_u32(o, 1)), PRED(U64.to_nat(o), NZ1(o, h)), Equal.cong(Nat, Nat, z => 1n+z, Nat.sub(U64.to_nat(o), 1n), U64.to_nat(U64.sub_u32(o, 1)), Equal.sym(Nat, U64.to_nat(U64.sub_u32(o, 1)), Nat.sub(U64.to_nat(o), 1n), Equal.trans(Nat, U64.to_nat(U64.sub_u32(o, 1)), Nat.sub(U64.to_nat(o), U32.to_nat(1)), Nat.sub(U64.to_nat(o), 1n), UP.SUBU32LE(o, 1, Equal.trans(Bool, Nat.is_lt(U64.to_nat(o), U32.to_nat(1)), Nat.is_lt(U64.to_nat(o), 1n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U64.to_nat(o), z), U32.to_nat(1), 1n, Nt.one()), NZ1(o, h))), Equal.cong(Nat, Nat, z => Nat.sub(U64.to_nat(o), z), U32.to_nat(1), 1n, Nt.one())))))
+
 # The invariant
 # -------------
 
 # a want's name is safe
 def wn(w: Tar.Want) -> Bool:
   match w:
-    case Tar.WData{name, left, t, next}:
+    case Tar.WData{name, left, t, pad}:
       Tar.name_ok(name)
+    case Tar.WSkip{left, t, pad}:
+      True{}
     case Tar.WHead{t}:
       True{}
     case Tar.WEnd{}:
@@ -64,17 +145,25 @@ def inn(st: Tar.St) -> Bool:
     case _:
       True{}
 
-# a state waiting inside the walk, its names safe, of fuel below F
+# a state waiting inside the walk, its names safe, of potential below F
 def rq(st: Tar.St, +F: Nat) -> Bool:
   match st:
-    case Tar.SOIn{inner, src, f}:
-      Bool.and(Nat.is_lt(f, F), inn(inner))
-    case Tar.SOArr{w, src, f, x, v}:
-      Bool.and(Nat.is_lt(f, F), wn(w))
-    case Tar.SOFeed{w, s, start, k, path, f, x, v}:
-      Bool.and(Nat.is_lt(f, F), wn(w))
-    case Tar.SOYield{w, s, path, f, x, v}:
-      Bool.and(Nat.is_lt(f, F), wn(w))
+    case Tar.SOIn{inner, src, f, o}:
+      Bool.and(Nat.is_lt(pot(f, o), F), inn(inner))
+    case Tar.SOArr{w, src, f, o, x, v}:
+      Bool.and(Nat.is_lt(pot(f, o), F), wn(w))
+    case Tar.SOIn2{w, base, keep, want, path, f, o, x, v}:
+      Bool.and(Nat.is_lt(pot(f, o), F), wn(w))
+    case Tar.SOFeed{w, s, start, k, path, f, o, x, v}:
+      Bool.and(Nat.is_lt(pot(f, o), F), wn(w))
+    case Tar.SOFeedIn{w, s, off, start, k, path, f, o, x, v}:
+      Bool.and(Nat.is_lt(pot(f, o), F), wn(w))
+    case Tar.SOYield{w, s, path, f, o, x, v}:
+      Bool.and(Nat.is_lt(pot(f, o), F), wn(w))
+    case Tar.SOWin{w, a, src, +o, x, v}:
+      Bool.and(Nat.is_lt(pot(Tar.xinner(o), o), F), wn(w))
+    case Tar.SORd{w, q, path, +o, x, v}:
+      Bool.and(Nat.is_lt(pot(Tar.xinner(o), o), F), wn(w))
     case _:
       False{}
 
@@ -110,8 +199,8 @@ def aok(act: Tar.Act, +F: Nat) -> Bool:
     case Tar.AcRd{w, q, path}:
       wn(w)
 
-# the start's potentials: 3 + 2Y at the size (Y = 2^52), 2 + 2F at the
-# first window (the walk's fuel F = xfuel_at(n), at most Y)
+# the start's potentials: 3 + 2Y at the size (Y = 2^85), 2 + 2 pot(K, n)
+# at the first window (o = n, the input's size: pot(K, n) at most Y)
 
 def POS(k: Nat) -> {Nat.is_lt(0n, Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
   match k:
@@ -137,9 +226,21 @@ def PM(d: Nat, +a: Nat, +b: Nat, +h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {
     case 1n+(+p):
       DLE(Tar.pow2v(p, a), Tar.pow2v(p, b), PM(p, a, b, h))
 
-# the powers as proof-kit's
-def G20(+k: Nat) -> {Tar.pow2v(20n, Arr.C4.Nat.up(k, 1n)) == Arr.C4.Nat.up(20n+k, 1n) : Nat}:
-  {==}
+# up(k, a) <= up(k, b) for a <= b
+def UPLE(k: Nat, +a: Nat, +b: Nat, +h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_lt(U64.up(k, a), 1n+U64.up(k, b)) == True{} : Bool}:
+  match k:
+    case 0n:
+      h
+    case 1n+(+p):
+      DLE(U64.up(p, a), U64.up(p, b), UPLE(p, a, b, h))
+
+# K + 2^21 t < 2^21 T for t < T and K < 2^21
+def VLg(+K: Nat, +t: Nat, +T: Nat, +hK: {Nat.is_lt(K, U64.up(21n, 1n)) == True{} : Bool}, +ht: {Nat.is_lt(t, T) == True{} : Bool}) -> {Nat.is_lt(Nat.add(K, U64.up(21n, t)), U64.up(21n, T)) == True{} : Bool}:
+  Nt.lt.le2(Nat.add(K, U64.up(21n, t)), U64.up(21n, 1n+t), U64.up(21n, T), YL.g(K, t, hK), UPLE(21n, 1n+t, T, ht))
+
+# 2^21 2^b as proof-kit's power
+def G21(+b: Nat) -> {U64.up(21n, U64.up(b, 1n)) == Arr.C4.Nat.up(21n+b, 1n) : Nat}:
+  Equal.cong(Nat, Nat, z => U64.up(21n, z), U64.up(b, 1n), Arr.C4.Nat.up(b, 1n), Nx.upE(b, 1n))
 
 def G3(+k: Nat) -> {Arr.C4.Nat.up(3n+k, 1n) == Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(k, 1n)))) : Nat}:
   {==}
@@ -160,12 +261,25 @@ def A1(a: Nat, b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(Nat
     case 1n+p, 1n+q:
       A1(p, q, h)
 
-# xfuel_at(n) <= 2^52
-def VL0(+n: U32, +B: Nat, +h: {Nat.is_lt(Tar.pow2v(20n, Nat.add(U32.to_nat(n), 1n)), 1n+B) == True{} : Bool}) -> {Nat.is_lt(Tar.xfuel_at(n), 1n+B) == True{} : Bool}:
-  h
+# K + 2^21 t < 2^21 T for T = 1 + t (T abstract: the checker would expand
+# 2^21 (1 + t) when it meets pot)
+def YL.h(+K: Nat, +t: Nat, +T: Nat, +hK: {Nat.is_lt(K, U64.up(21n, 1n)) == True{} : Bool}, +e: {T == 1n+t : Nat}) -> {Nat.is_lt(Nat.add(K, U64.up(21n, t)), U64.up(21n, T)) == True{} : Bool}:
+  LTR(Nat.add(K, U64.up(21n, t)), U64.up(21n, 1n+t), U64.up(21n, T), Equal.cong(Nat, Nat, z => U64.up(21n, z), 1n+t, T, Equal.sym(Nat, T, 1n+t, e)), YL.g(K, t, hK))
 
-def VLE(+n: U32) -> {Nat.is_lt(Tar.xfuel_at(n), 1n+Arr.C4.Nat.up(52n, 1n)) == True{} : Bool}:
-  VL0(n, Arr.C4.Nat.up(52n, 1n), Nt.le.rwb(Tar.pow2v(20n, Nat.add(U32.to_nat(n), 1n)), Tar.pow2v(20n, Arr.C4.Nat.up(32n, 1n)), Arr.C4.Nat.up(52n, 1n), G20(32n), PM(20n, Nat.add(U32.to_nat(n), 1n), Arr.C4.Nat.up(32n, 1n), A1(U32.to_nat(n), Arr.C4.Nat.up(32n, 1n), Nt.u.val(n)))))
+# a yield lowers the potential: pot(K, o - 1) < pot(0, o)
+def YL(+K: Nat, +hK: {Nat.is_lt(K, U64.up(21n, 1n)) == True{} : Bool}, +o: U64.U64, +h: {U64.is_zero(o) == False{} : Bool}) -> {Nat.is_lt(pot(K, U64.sub_u32(o, 1)), U64.up(21n, U64.to_nat(o))) == True{} : Bool}:
+  YL.h(K, U64.to_nat(U64.sub_u32(o, 1)), U64.to_nat(o), hK, YE(o, h))
+
+# pot(K, n) < 2^21 T for n < T (T abstract)
+def VLE.h(+K: Nat, +hK: {Nat.is_lt(K, U64.up(21n, 1n)) == True{} : Bool}, +n: U64.U64, +T: Nat, +ht: {Nat.is_lt(U64.to_nat(n), T) == True{} : Bool}) -> {Nat.is_lt(pot(K, n), U64.up(21n, T)) == True{} : Bool}:
+  VLg(K, U64.to_nat(n), T, hK, ht)
+
+# pot(K, n) < 2^85 for any U64 n (n < 2^64)
+def VLE.g(+K: Nat, +hK: {Nat.is_lt(K, U64.up(21n, 1n)) == True{} : Bool}, +n: U64.U64) -> {Nat.is_lt(pot(K, n), 1n+Arr.C4.Nat.up(85n, 1n)) == True{} : Bool}:
+  Arr.V.Lt.succ(pot(K, n), Arr.C4.Nat.up(85n, 1n), LTR(pot(K, n), U64.up(21n, U64.up(64n, 1n)), Arr.C4.Nat.up(85n, 1n), G21(64n), VLE.h(K, hK, n, U64.up(64n, 1n), UP.VAL(n))))
+
+def VLE(+n: U64.U64) -> {Nat.is_lt(pot(Tar.xinner(n), n), 1n+Arr.C4.Nat.up(85n, 1n)) == True{} : Bool}:
+  VLE.g(Tar.xinner(n), KLT(n), n)
 
 # the size's step lowers the potential
 def XSF0(+F: Nat, +Y: Nat, +p: Nat, +h1: {Nat.is_lt(F, 1n+Y) == True{} : Bool}, +h: {Nat.is_lt(3n+Nat.double(Y), 1n+p) == True{} : Bool}) -> {Nat.is_lt(2n+Nat.double(F), p) == True{} : Bool}:
@@ -177,16 +291,24 @@ def okl(st: Tar.St, +files: List<&2, Tar.Wf>, +p: Nat) -> Bool:
   match st:
     case Tar.SXSize{gz, x, v, path}:
       False{}
-    case Tar.SXFirst{gz, x, v, path, size, k}:
-      Bool.and(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), p))
-    case Tar.SOIn{inner, src, f}:
-      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), p), inn(inner)))
-    case Tar.SOArr{w, src, f, x, v}:
-      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), p), wn(w)))
-    case Tar.SOFeed{w, s, start, k, path, f, x, v}:
-      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), p), wn(w)))
-    case Tar.SOYield{w, s, path, f, x, v}:
-      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), p), wn(w)))
+    case Tar.SXFirst{gz, x, v, path, +size, k}:
+      Bool.and(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), p))
+    case Tar.SOIn{inner, src, f, o}:
+      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), p), inn(inner)))
+    case Tar.SOArr{w, src, f, o, x, v}:
+      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(w)))
+    case Tar.SOIn2{w, base, keep, want, path, f, o, x, v}:
+      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(w)))
+    case Tar.SOFeed{w, s, start, k, path, f, o, x, v}:
+      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(w)))
+    case Tar.SOFeedIn{w, s, off, start, k, path, f, o, x, v}:
+      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(w)))
+    case Tar.SOYield{w, s, path, f, o, x, v}:
+      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(w)))
+    case Tar.SOWin{w, a, src, +o, x, v}:
+      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), p), wn(w)))
+    case Tar.SORd{w, q, path, +o, x, v}:
+      Bool.and(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), p), wn(w)))
     case _:
       False{}
 
@@ -239,7 +361,7 @@ def TK(q0: Tar.Req, -st: Tar.St, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>,
           (Tar.xt_turn_w(Tar.Go{q0, y}, files, W), ({==}, k(y, h)))
 
 # a size answered: here, the state goes on; else the run stops
-def SZF(+here: Bool, +n: U32, +files: List<&2, Tar.Wf>, -y: Tar.St, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +h: {okl(y, files, p) == True{} : Bool}) -> {ok(Tar.Xt{y, Tar.xr_size(here, n, files), W}, p) == True{} : Bool}:
+def SZF(+here: Bool, +n: U64.U64, +files: List<&2, Tar.Wf>, -y: Tar.St, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +h: {okl(y, files, p) == True{} : Bool}) -> {ok(Tar.Xt{y, Tar.xr_size(here, n, files), W}, p) == True{} : Bool}:
   match here:
     case True{}:
       h
@@ -298,7 +420,8 @@ def APP(fs: List<&2, Tar.Wf>, +name: String, +bytes: List<&2, U32>, hit: Bool, +
 # Arrays and states are not Data, so a lemma that must hand on what the
 # walk does next (to the induction over pl_go) returns it with its proof
 # (AR, GR: the value, its equation, its fact), and a lemma that only
-# proves takes them erased. G bounds the fuel of every request: G > f.
+# proves takes them erased. G bounds the potential of every request's
+# state: G > pot(f, o).
 
 def AR(e: Tar.Act, +G: Nat) -> Type:
   Sigma<&1, &1, Tar.Act, y => Sigma<&1, &1, {e == y : Tar.Act}, _ => {aok(y, G) == True{} : Bool}>>
@@ -317,64 +440,87 @@ def LTP(+p: Nat, G: Nat, +h: {Nat.is_lt(1n+p, G) == True{} : Bool}) -> {Nat.is_l
 def LT1(+f: Nat, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> {Bool.and(Nat.is_lt(f, G), True{}) == True{} : Bool}:
   amk(Nat.is_lt(f, G), True{}, hG, {==})
 
+# a < M and 2M <= p give 2a < p
+def D2(+a: Nat, M: Nat, +p: Nat, +h1: {Nat.is_lt(a, M) == True{} : Bool}, +h2: {Nat.is_lt(Nat.double(M), 1n+p) == True{} : Bool}) -> {Nat.is_lt(Nat.double(a), p) == True{} : Bool}:
+  match M:
+    case 0n:
+      Arr.C1.Bool.clash.ft({Nat.is_lt(Nat.double(a), p) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(a, 0n), True{}, Equal.sym(Bool, Nat.is_lt(a, 0n), False{}, Arr.V.Lt.no0(a)), h1))
+    case 1n+(+m):
+      Nt.lt.le(1n+Nat.double(m), Nat.double(a), p, Nt.DM(a, m, h1), Arr.V.Lt.succ(1n+Nat.double(m), p, h2))
+
+# a < M and M < G give a < G
+def LTT(+a: Nat, +M: Nat, +G: Nat, +h1: {Nat.is_lt(a, M) == True{} : Bool}, +h2: {Nat.is_lt(M, G) == True{} : Bool}) -> {Nat.is_lt(a, G) == True{} : Bool}:
+  Nt.lt.le2(a, M, G, h1, Arr.V.Lt.succ(M, G, h2))
+
 # walk_put: a skip, a message (verbose) or a put of the cleaned name c,
 # safe as unsafe(c) is False
-def WPUT(bad: Bool, +c: String, +e: {Tar.unsafe(c) == bad : Bool}, v: Bool, -a: Array<U32>, +raw: String, +size: U32, +off: U32, +n: U32, -src: Tar.Src, +f: Nat, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}, +hc: {Ustar.head_is(c, 47) == False{} : Bool}) -> {gok(Tar.wrap(Tar.walk_put(bad, v, 0n, a, c, raw, size, off, n), src, f), G) == True{} : Bool}:
+def WPUT(bad: Bool, +c: String, +e: {Tar.unsafe(c) == bad : Bool}, v: Bool, -a: Array<U32>, +raw: String, +size: U64.U64, +off: U32, +n: U32, -src: Tar.Src, +f: Nat, +o: U64.U64, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +hc: {Ustar.head_is(c, 47) == False{} : Bool}) -> {gok(Tar.wrap(Tar.walk_put(bad, v, 0n, a, c, raw, size, off, n), src, f, o), G) == True{} : Bool}:
   match bad:
     case True{}:
-      LT1(f, G, hG)
+      LT1(pot(f, o), G, hG)
     case False{}:
       match v:
         case True{}:
-          amk(Nat.is_lt(f, G), Tar.name_ok(c), hG, NOK(c, hc, e))
+          amk(Nat.is_lt(pot(f, o), G), Tar.name_ok(c), hG, NOK(c, hc, e))
         case False{}:
-          amk(Tar.name_ok(c), Bool.and(Nat.is_lt(f, G), Tar.name_ok(c)), NOK(c, hc, e), amk(Nat.is_lt(f, G), Tar.name_ok(c), hG, NOK(c, hc, e)))
+          amk(Tar.name_ok(c), Bool.and(Nat.is_lt(pot(f, o), G), Tar.name_ok(c)), NOK(c, hc, e), amk(Nat.is_lt(pot(f, o), G), Tar.name_ok(c), hG, NOK(c, hc, e)))
 
-def WEMIT(x: Bool, reg: Bool, v: Bool, -a: Array<U32>, +name: String, +size: U32, +off: U32, +n: U32, -src: Tar.Src, +f: Nat, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> {gok(Tar.wrap(Tar.walk_emit(x, reg, v, 0n, a, name, size, off, n), src, f), G) == True{} : Bool}:
+def WEMIT(x: Bool, reg: Bool, v: Bool, -a: Array<U32>, +name: String, +size: U64.U64, +off: U32, +n: U32, -src: Tar.Src, +f: Nat, +o: U64.U64, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> {gok(Tar.wrap(Tar.walk_emit(x, reg, v, 0n, a, name, size, off, n), src, f, o), G) == True{} : Bool}:
   match x:
     case False{}:
-      LT1(f, G, hG)
+      LT1(pot(f, o), G, hG)
     case True{}:
       match reg:
         case False{}:
-          LT1(f, G, hG)
+          LT1(pot(f, o), G, hG)
         case True{}:
-          WPUT(Tar.unsafe(Tar.clean(name, Ustar.head_is(name, 47))), Tar.clean(name, Ustar.head_is(name, 47)), {==}, v, a, name, size, off, n, src, f, G, hG, CLg(name, Ustar.head_is(name, 47), {==}))
+          WPUT(Tar.unsafe(Tar.clean(name, Ustar.head_is(name, 47))), Tar.clean(name, Ustar.head_is(name, 47)), {==}, v, a, name, size, off, n, src, f, o, G, hG, CLg(name, Ustar.head_is(name, 47), {==}))
 
-def WSUM(bad: Bool, x: Bool, reg: Bool, v: Bool, -a: Array<U32>, +name: String, +size: U32, +off: U32, +n: U32, -src: Tar.Src, +f: Nat, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> {gok(Tar.wrap(Tar.walk_sum(bad, x, reg, v, 0n, a, name, size, off, n), src, f), G) == True{} : Bool}:
+def WSUM(bad: Bool, x: Bool, reg: Bool, v: Bool, -a: Array<U32>, +name: String, +size: U64.U64, +off: U32, +n: U32, -src: Tar.Src, +f: Nat, +o: U64.U64, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> {gok(Tar.wrap(Tar.walk_sum(bad, x, reg, v, 0n, a, name, size, off, n), src, f, o), G) == True{} : Bool}:
   match bad:
     case True{}:
       {==}
     case False{}:
-      WEMIT(x, reg, v, a, name, size, off, n, src, f, G, hG)
+      WEMIT(x, reg, v, a, name, size, off, n, src, f, o, G, hG)
 
 # walk_next's decision on a header, wrapped
-def WRAP(h: Ustar.Hdr, +n: U32, +x: Bool, +v: Bool, src: Tar.Src, +f: Nat, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> GR(Tar.wrap(Tar.walk_next(1n, h, n, x, v), src, f), G):
+def WRAP(h: Ustar.Hdr, +n: U32, +x: Bool, +v: Bool, src: Tar.Src, +f: Nat, +o: U64.U64, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> GR(Tar.wrap(Tar.walk_next(1n, h, n, x, v), src, f, o), G):
   match h:
     case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
       match end:
         case True{}:
-          (Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, name, size, kind, off, True{}}, n, x, v), src, f), ({==}, {==}))
+          (Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, name, size, kind, off, True{}}, n, x, v), src, f, o), ({==}, {==}))
         case False{}:
-          (Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v), src, f), ({==}, WSUM(U32.is_eq(kind, Ustar.bad_kind()), x, U32.is_eq(kind, 48) || U32.is_eq(kind, 0), v, a, name, size, off, n, src, f, G, hG)))
+          (Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v), src, f, o), ({==}, WSUM(U32.is_eq(kind, Ustar.bad_kind()), x, U32.is_eq(kind, 48) || U32.is_eq(kind, 0), v, a, name, size, off, n, src, f, o, G, hG)))
 
-# a refill: a fill of the file (its want shifted) or the gzip source on
-def RF(+f: Nat, w: Tar.Want, +s: U32, a: Array<U32>, src: Tar.Src, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.refill(f, w, s, a, src, x, v), G):
+# a refill: a fill of the file or of the standard input (its want
+# shifted), or the gzip source on
+def RF(+f: Nat, +o: U64.U64, w: Tar.Want, +s: U32, a: Array<U32>, src: Tar.Src, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.refill(f, o, w, s, a, src, x, v), G):
   match w, src:
     case Tar.WHead{t}, Tar.CFile{n, base, size, path}:
-      (Tar.refill(f, Tar.WHead{t}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, LT1(f, G, hG)))
-    case Tar.WData{+name, left, t, next}, Tar.CFile{n, base, size, path}:
-      (Tar.refill(f, Tar.WData{name, left, t, next}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, amk(Nat.is_lt(f, G), Tar.name_ok(name), hG, h)))
+      (Tar.refill(f, o, Tar.WHead{t}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
+    case Tar.WData{+name, left, t, pad}, Tar.CFile{n, base, size, path}:
+      (Tar.refill(f, o, Tar.WData{name, left, t, pad}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, amk(Nat.is_lt(pot(f, o), G), Tar.name_ok(name), hG, h)))
+    case Tar.WSkip{left, t, pad}, Tar.CFile{n, base, size, path}:
+      (Tar.refill(f, o, Tar.WSkip{left, t, pad}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
     case Tar.WEnd{}, Tar.CFile{n, base, size, path}:
-      (Tar.refill(f, Tar.WEnd{}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, LT1(f, G, hG)))
-    case ww, Tar.CMem{n}:
-      (Tar.refill(f, ww, s, a, Tar.CMem{n}, x, v), ({==}, {==}))
+      (Tar.refill(f, o, Tar.WEnd{}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
+    case Tar.WHead{t}, Tar.CIn{n, base, eof, path}:
+      (Tar.refill(f, o, Tar.WHead{t}, s, a, Tar.CIn{n, base, eof, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
+    case Tar.WData{+name, left, t, pad}, Tar.CIn{n, base, eof, path}:
+      (Tar.refill(f, o, Tar.WData{name, left, t, pad}, s, a, Tar.CIn{n, base, eof, path}, x, v), ({==}, amk(Nat.is_lt(pot(f, o), G), Tar.name_ok(name), hG, h)))
+    case Tar.WSkip{left, t, pad}, Tar.CIn{n, base, eof, path}:
+      (Tar.refill(f, o, Tar.WSkip{left, t, pad}, s, a, Tar.CIn{n, base, eof, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
+    case Tar.WEnd{}, Tar.CIn{n, base, eof, path}:
+      (Tar.refill(f, o, Tar.WEnd{}, s, a, Tar.CIn{n, base, eof, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
     case Tar.WHead{t}, Tar.CGz{gs, n, eof, path}:
-      (Tar.refill(f, Tar.WHead{t}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
-    case Tar.WData{name, left, t, next}, Tar.CGz{gs, n, eof, path}:
-      (Tar.refill(f, Tar.WData{name, left, t, next}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, h))
+      (Tar.refill(f, o, Tar.WHead{t}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
+    case Tar.WData{name, left, t, pad}, Tar.CGz{gs, n, eof, path}:
+      (Tar.refill(f, o, Tar.WData{name, left, t, pad}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, h))
+    case Tar.WSkip{left, t, pad}, Tar.CGz{gs, n, eof, path}:
+      (Tar.refill(f, o, Tar.WSkip{left, t, pad}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
     case Tar.WEnd{}, Tar.CGz{gs, n, eof, path}:
-      (Tar.refill(f, Tar.WEnd{}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
+      (Tar.refill(f, o, Tar.WEnd{}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
 
 def HEG(-g0: Tar.Go, +G: Nat, r: GR(g0, G)) -> AR(Tar.AcGo{g0}, G):
   match r:
@@ -383,109 +529,143 @@ def HEG(-g0: Tar.Go, +G: Nat, r: GR(g0, G)) -> AR(Tar.AcGo{g0}, G):
         case (e, hg):
           (Tar.AcGo{g}, (Equal.cong(Tar.Go, Tar.Act, z => Tar.AcGo{z}, g0, g, e), hg))
 
-def HE(end: Bool, fits: Bool, a: Array<U32>, +name: String, +size: U32, +kind: U32, +off: U32, +n: U32, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> AR(Tar.hd_end(end, fits, a, name, size, kind, off, n, src, f, x, v), G):
-  match end:
-    case True{}:
-      (Tar.hd_end(True{}, fits, a, name, size, kind, off, n, src, f, x, v), ({==}, {==}))
-    case False{}:
-      match fits:
-        case False{}:
-          (Tar.hd_end(False{}, False{}, a, name, size, kind, off, n, src, f, x, v), ({==}, {==}))
-        case True{}:
-          HEG(Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v), src, f), G, WRAP(Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v, src, f, G, hG))
-
-def HL(h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> AR(Tar.hd_live(h, n, src, f, x, v), G):
+def HL(h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.hd_live(h, n, src, f, o, x, v), G):
   match h:
     case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
-      HE(end, U32.is_le(size, 2147483648), a, name, size, kind, off, n, src, f, x, v, G, hG)
+      match end:
+        case True{}:
+          (Tar.hd_live(Ustar.Hdr{a, name, size, kind, off, True{}}, n, src, f, o, x, v), ({==}, {==}))
+        case False{}:
+          HEG(Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v), src, f, o), G, WRAP(Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v, src, f, o, G, hG))
 
-def HIN(fits: Bool, far: Bool, a: Array<U32>, +name: String, +size: U32, +kind: U32, +off: U32, end: Bool, +t: U32, +n: U32, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> AR(Tar.hd_in(fits, far, a, name, size, kind, off, end, t, n, src, f, x, v), G):
+def HIN(fits: Bool, far: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, end: Bool, +t: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.hd_in(fits, far, a, name, size, kind, off, end, t, n, src, f, o, x, v), G):
   match fits:
     case True{}:
-      HL(Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, x, v, G, hG)
+      HL(Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, o, x, v, G, hG)
     case False{}:
       match far:
         case True{}:
-          RF(f, Tar.WHead{t}, t, a, src, x, v, G, hG, {==})
+          RF(f, o, Tar.WHead{t}, t, a, src, x, v, G, hG, {==})
         case False{}:
-          (Tar.hd_in(False{}, False{}, a, name, size, kind, off, end, t, n, src, f, x, v), ({==}, {==}))
+          (Tar.hd_in(False{}, False{}, a, name, size, kind, off, end, t, n, src, f, o, x, v), ({==}, {==}))
 
-def HF(h: Ustar.Hdr, +t: U32, +n: U32, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> AR(Tar.hd_fit(h, t, n, src, f, x, v), G):
+def HF(h: Ustar.Hdr, +t: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.hd_fit(h, t, n, src, f, o, x, v), G):
   match h:
     case Ustar.Hdr{a, +name, +size, +kind, +off, +end}:
-      HIN(end || (U32.is_lt(off, 4294966784) && U32.is_le((off + 512 : U32), n)), U32.is_le(32768, t), a, name, size, kind, off, end, t, n, src, f, x, v, G, hG)
+      HIN(end || (U32.is_lt(off, 4294966784) && U32.is_le((off + 512 : U32), n)), U32.is_le(32768, t), a, name, size, kind, off, end, t, n, src, f, o, x, v, G, hG)
 
-def HG(eof: Bool, room: Bool, a: Array<U32>, +t: U32, +n: U32, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> AR(Tar.hd_go(eof, room, a, t, n, src, f, x, v), G):
+def HG(eof: Bool, room: Bool, a: Array<U32>, +t: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.hd_go(eof, room, a, t, n, src, f, o, x, v), G):
   match eof:
     case True{}:
-      HL(Ustar.header_at_x(a, t, n), n, src, f, x, v, G, hG)
+      HL(Ustar.header_at_x(a, t, n), n, src, f, o, x, v, G, hG)
     case False{}:
       match room:
         case True{}:
-          HF(Ustar.header_at_x(a, t, n), t, n, src, f, x, v, G, hG)
+          HF(Ustar.header_at_x(a, t, n), t, n, src, f, o, x, v, G, hG)
         case False{}:
-          RF(f, Tar.WHead{t}, t, a, src, x, v, G, hG, {==})
+          RF(f, o, Tar.WHead{t}, t, a, src, x, v, G, hG, {==})
 
-def DT(done: Bool, none: Bool, eof: Bool, +name: String, +left: U32, +take: U32, +t: U32, +next: U32, a: Array<U32>, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}, +hn: {Tar.name_ok(name) == True{} : Bool}) -> AR(Tar.dt_go(done, none, eof, name, left, take, t, next, a, src, f, x, v), G):
+def DT(done: Bool, none: Bool, eof: Bool, +name: String, +left: U64.U64, +take: U32, +t: U32, +pad: U32, a: Array<U32>, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +hn: {Tar.name_ok(name) == True{} : Bool}) -> AR(Tar.dt_go(done, none, eof, name, left, take, t, pad, a, src, f, o, x, v), G):
   match done:
     case True{}:
-      (Tar.dt_go(True{}, none, eof, name, left, take, t, next, a, src, f, x, v), ({==}, {==}))
+      (Tar.dt_go(True{}, none, eof, name, left, take, t, pad, a, src, f, o, x, v), ({==}, {==}))
     case False{}:
       match none:
         case False{}:
-          (Tar.dt_go(False{}, False{}, eof, name, left, take, t, next, a, src, f, x, v), ({==}, amk(Tar.name_ok(name), Bool.and(Nat.is_lt(f, G), Tar.name_ok(name)), hn, amk(Nat.is_lt(f, G), Tar.name_ok(name), hG, hn))))
+          (Tar.dt_go(False{}, False{}, eof, name, left, take, t, pad, a, src, f, o, x, v), ({==}, amk(Tar.name_ok(name), Bool.and(Nat.is_lt(pot(f, o), G), Tar.name_ok(name)), hn, amk(Nat.is_lt(pot(f, o), G), Tar.name_ok(name), hG, hn))))
         case True{}:
           match eof:
             case True{}:
-              (Tar.dt_go(False{}, True{}, True{}, name, left, take, t, next, a, src, f, x, v), ({==}, {==}))
+              (Tar.dt_go(False{}, True{}, True{}, name, left, take, t, pad, a, src, f, o, x, v), ({==}, {==}))
             case False{}:
-              RF(f, Tar.WData{name, left, t, next}, t, a, src, x, v, G, hG, hn)
+              RF(f, o, Tar.WData{name, left, t, pad}, t, a, src, x, v, G, hG, hn)
 
-def EG(eof: Bool, a: Array<U32>, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}) -> AR(Tar.end_go(eof, a, src, f, x, v), G):
+def SK(done: Bool, none: Bool, eof: Bool, +left: U64.U64, +take: U32, +t: U32, +pad: U32, a: Array<U32>, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.sk_go(done, none, eof, left, take, t, pad, a, src, f, o, x, v), G):
+  match done:
+    case True{}:
+      (Tar.sk_go(True{}, none, eof, left, take, t, pad, a, src, f, o, x, v), ({==}, {==}))
+    case False{}:
+      match none:
+        case False{}:
+          (Tar.sk_go(False{}, False{}, eof, left, take, t, pad, a, src, f, o, x, v), ({==}, {==}))
+        case True{}:
+          match eof:
+            case True{}:
+              (Tar.sk_go(False{}, True{}, True{}, left, take, t, pad, a, src, f, o, x, v), ({==}, {==}))
+            case False{}:
+              RF(f, o, Tar.WSkip{left, t, pad}, t, a, src, x, v, G, hG, {==})
+
+def EG(eof: Bool, a: Array<U32>, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.end_go(eof, a, src, f, o, x, v), G):
   match eof:
     case True{}:
-      (Tar.end_go(True{}, a, src, f, x, v), ({==}, {==}))
+      (Tar.end_go(True{}, a, src, f, o, x, v), ({==}, {==}))
     case False{}:
       match src:
         case Tar.CGz{s, +n, e, path}:
-          RF(f, Tar.WEnd{}, n, a, Tar.CGz{s, n, e, path}, x, v, G, hG, {==})
+          RF(f, o, Tar.WEnd{}, n, a, Tar.CGz{s, n, e, path}, x, v, G, hG, {==})
         case Tar.CFile{n, b, z, path}:
-          (Tar.end_go(False{}, a, Tar.CFile{n, b, z, path}, f, x, v), ({==}, {==}))
-        case Tar.CMem{n}:
-          (Tar.end_go(False{}, a, Tar.CMem{n}, f, x, v), ({==}, {==}))
+          (Tar.end_go(False{}, a, Tar.CFile{n, b, z, path}, f, o, x, v), ({==}, {==}))
+        case Tar.CIn{n, b, e, path}:
+          (Tar.end_go(False{}, a, Tar.CIn{n, b, e, path}, f, o, x, v), ({==}, {==}))
 
-def WW(w: Tar.Want, a: Array<U32>, src: Tar.Src, +n: U32, eof: Bool, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.win_want(w, a, src, n, eof, f, x, v), G):
+def WW(w: Tar.Want, a: Array<U32>, src: Tar.Src, +n: U32, eof: Bool, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.win_want(w, a, src, n, eof, f, o, x, v), G):
   match w:
     case Tar.WHead{+t}:
-      HG(eof, U32.is_lt(32768, n) && U32.is_le(t, (n - 32768 : U32)), a, t, n, src, f, x, v, G, hG)
-    case Tar.WData{+name, +left, +t, +next}:
-      DT(U32.is_eq(left, 0), U32.is_eq(Tar.umin(left, Tar.pick(U32.is_lt(t, n), (n - t : U32), 0)), 0), eof, name, left, Tar.umin(left, Tar.pick(U32.is_lt(t, n), (n - t : U32), 0)), t, next, a, src, f, x, v, G, hG, h)
+      HG(eof, U32.is_lt(32768, n) && U32.is_le(t, (n - 32768 : U32)), a, t, n, src, f, o, x, v, G, hG)
+    case Tar.WData{+name, +left, +t, +pad}:
+      DT(U64.is_zero(left), U32.is_eq(U64.clamp(left, Tar.room_at(t, n)), 0), eof, name, left, U64.clamp(left, Tar.room_at(t, n)), t, pad, a, src, f, o, x, v, G, hG, h)
+    case Tar.WSkip{+left, +t, +pad}:
+      SK(U64.is_zero(left), U32.is_eq(U64.clamp(left, Tar.room_at(t, n)), 0), eof, left, U64.clamp(left, Tar.room_at(t, n)), t, pad, a, src, f, o, x, v, G, hG)
     case Tar.WEnd{}:
-      EG(eof, a, src, f, x, v, G, hG)
+      EG(eof, a, src, f, o, x, v, G, hG)
 
-def WIN(src: Tar.Src, w: Tar.Want, a: Array<U32>, +f: Nat, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.win_go(Tar.src_win(src), w, a, f, x, v), G):
+def WIN(src: Tar.Src, w: Tar.Want, a: Array<U32>, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.win_go(Tar.src_win(src), w, a, f, o, x, v), G):
   match src:
     case Tar.CFile{+n, +base, +size, path}:
-      WW(w, a, Tar.CFile{n, base, size, path}, n, U32.is_le((size - base : U32), n), f, x, v, G, hG, h)
-    case Tar.CMem{+n}:
-      WW(w, a, Tar.CMem{n}, n, True{}, f, x, v, G, hG, h)
+      WW(w, a, Tar.CFile{n, base, size, path}, n, U64.le(U64.sub(size, base), U64.from_u32(n)), f, o, x, v, G, hG, h)
+    case Tar.CIn{+n, +base, +eof, path}:
+      WW(w, a, Tar.CIn{n, base, eof, path}, n, eof, f, o, x, v, G, hG, h)
     case Tar.CGz{s, +n, +eof, path}:
-      WW(w, a, Tar.CGz{s, n, eof, path}, n, eof, f, x, v, G, hG, h)
+      WW(w, a, Tar.CGz{s, n, eof, path}, n, eof, f, o, x, v, G, hG, h)
 
-def RD(+f: Nat, w: Tar.Want, q: Rr.Gq, +path: String, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(f, G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.rd_step(f, w, q, path, x, v), G):
+# the gzip source's input fill: from a file or the standard input
+def GZF(seq: Bool, w: Tar.Want, a: Array<U32>, +off: U64.U64, +start: U32, +k: U32, s: Rr.Gs, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.gz_fill(seq, w, a, off, start, k, s, path, f, o, x, v), G):
+  match seq:
+    case True{}:
+      (Tar.gz_fill(True{}, w, a, off, start, k, s, path, f, o, x, v), ({==}, amk(Nat.is_lt(pot(f, o), G), wn(w), hG, h)))
+    case False{}:
+      (Tar.gz_fill(False{}, w, a, off, start, k, s, path, f, o, x, v), ({==}, amk(Nat.is_lt(pot(f, o), G), wn(w), hG, h)))
+
+def RD(+f: Nat, +o: U64.U64, w: Tar.Want, q: Rr.Gq, +path: String, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.rd_step(f, o, w, q, path, x, v), G):
   match q:
     case Rr.GWin{a, n, eof, s}:
-      (Tar.rd_step(f, w, Rr.GWin{a, n, eof, s}, path, x, v), ({==}, h))
-    case Rr.GFill{a, off, start, k, s}:
-      (Tar.rd_step(f, w, Rr.GFill{a, off, start, k, s}, path, x, v), ({==}, amk(Nat.is_lt(f, G), wn(w), hG, h)))
+      (Tar.rd_step(f, o, w, Rr.GWin{a, n, eof, s}, path, x, v), ({==}, h))
+    case Rr.GFill{a, +off, +start, +k, s}:
+      GZF(String.eq(path, "/dev/stdin"), w, a, off, start, k, s, path, f, o, x, v, G, hG, h)
     case Rr.GYield{s}:
-      (Tar.rd_step(f, w, Rr.GYield{s}, path, x, v), ({==}, amk(Nat.is_lt(f, G), wn(w), hG, h)))
+      (Tar.rd_step(f, o, w, Rr.GYield{s}, path, x, v), ({==}, amk(Nat.is_lt(pot(f, o), G), wn(w), hG, h)))
     case Rr.GBad{st}:
-      (Tar.rd_step(f, w, Rr.GBad{st}, path, x, v), ({==}, {==}))
+      (Tar.rd_step(f, o, w, Rr.GBad{st}, path, x, v), ({==}, {==}))
 
-# the walk until its next request: a request at fuel below G (the walk
-# from act0, given as its value and fact)
-def PL(+F: Nat, -act0: Tar.Act, +G: Nat, r: AR(act0, G), +x: Bool, +v: Bool, +hG: {Nat.is_lt(F, G) == True{} : Bool}) -> GR(Tar.pl_go(F, act0, x, v), G):
+# the inner fuel spent: a yield (one of o spent, the state's potential
+# lower) or the step limit
+def PKW(z: Bool, +o: U64.U64, +hz: {U64.is_zero(o) == z : Bool}, w: Tar.Want, a: Array<U32>, src: Tar.Src, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(U64.up(21n, U64.to_nat(o)), G) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}) -> GR(Tar.park_win(z, o, w, a, src, x, v), G):
+  match z:
+    case True{}:
+      (Tar.park_win(True{}, o, w, a, src, x, v), ({==}, {==}))
+    case False{}:
+      (Tar.park_win(False{}, o, w, a, src, x, v), ({==}, amk(Nat.is_lt(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1)), G), wn(w), LTT(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1)), U64.up(21n, U64.to_nat(o)), G, YL(Tar.xinner(U64.sub_u32(o, 1)), KLT(U64.sub_u32(o, 1)), o, hz), hG), hw)))
+
+def PKR(z: Bool, +o: U64.U64, +hz: {U64.is_zero(o) == z : Bool}, w: Tar.Want, q: Rr.Gq, +path: String, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(U64.up(21n, U64.to_nat(o)), G) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}) -> GR(Tar.park_rd(z, o, w, q, path, x, v), G):
+  match z:
+    case True{}:
+      (Tar.park_rd(True{}, o, w, q, path, x, v), ({==}, {==}))
+    case False{}:
+      (Tar.park_rd(False{}, o, w, q, path, x, v), ({==}, amk(Nat.is_lt(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1)), G), wn(w), LTT(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1)), U64.up(21n, U64.to_nat(o)), G, YL(Tar.xinner(U64.sub_u32(o, 1)), KLT(U64.sub_u32(o, 1)), o, hz), hG), hw)))
+
+# the walk until its next request: a request whose state's potential is
+# below G (the walk from act0, given as its value and fact)
+def PL(+F: Nat, +o: U64.U64, -act0: Tar.Act, +G: Nat, r: AR(act0, G), +x: Bool, +v: Bool, +hG: {Nat.is_lt(pot(F, o), G) == True{} : Bool}) -> GR(Tar.pl_go(F, o, act0, x, v), G):
   match F:
     case 0n:
       match r:
@@ -494,18 +674,18 @@ def PL(+F: Nat, -act0: Tar.Act, +G: Nat, r: AR(act0, G), +x: Bool, +v: Bool, +hG
             case Tar.AcGo{g}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcGo{g}, e) : GR(Tar.pl_go(0n, _, x, v), G)
+                  %Equal.sym(Tar.Act, act0, Tar.AcGo{g}, e) : GR(Tar.pl_go(0n, o, _, x, v), G)
                   (g, ({==}, hy))
             case Tar.AcWin{w, a, src}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcWin{w, a, src}, e) : GR(Tar.pl_go(0n, _, x, v), G)
-                  (Tar.pl_go(0n, Tar.AcWin{w, a, src}, x, v), ({==}, {==}))
+                  %Equal.sym(Tar.Act, act0, Tar.AcWin{w, a, src}, e) : GR(Tar.pl_go(0n, o, _, x, v), G)
+                  PKW(U64.is_zero(o), o, {==}, w, a, src, x, v, G, hG, hy)
             case Tar.AcRd{w, b, path}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcRd{w, b, path}, e) : GR(Tar.pl_go(0n, _, x, v), G)
-                  (Tar.pl_go(0n, Tar.AcRd{w, b, path}, x, v), ({==}, {==}))
+                  %Equal.sym(Tar.Act, act0, Tar.AcRd{w, b, path}, e) : GR(Tar.pl_go(0n, o, _, x, v), G)
+                  PKR(U64.is_zero(o), o, {==}, w, b, path, x, v, G, hG, hy)
     case 1n+(+p):
       match r:
         case (y, q):
@@ -513,25 +693,26 @@ def PL(+F: Nat, -act0: Tar.Act, +G: Nat, r: AR(act0, G), +x: Bool, +v: Bool, +hG
             case Tar.AcGo{g}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcGo{g}, e) : GR(Tar.pl_go(1n+p, _, x, v), G)
+                  %Equal.sym(Tar.Act, act0, Tar.AcGo{g}, e) : GR(Tar.pl_go(1n+p, o, _, x, v), G)
                   (g, ({==}, hy))
             case Tar.AcWin{w, a, src}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcWin{w, a, src}, e) : GR(Tar.pl_go(1n+p, _, x, v), G)
-                  PL(p, Tar.win_go(Tar.src_win(src), w, a, p, x, v), G, WIN(src, w, a, p, x, v, G, LTP(p, G, hG), hy), x, v, LTP(p, G, hG))
+                  %Equal.sym(Tar.Act, act0, Tar.AcWin{w, a, src}, e) : GR(Tar.pl_go(1n+p, o, _, x, v), G)
+                  PL(p, o, Tar.win_go(Tar.src_win(src), w, a, p, o, x, v), G, WIN(src, w, a, p, o, x, v, G, LTP(pot(p, o), G, hG), hy), x, v, LTP(pot(p, o), G, hG))
             case Tar.AcRd{w, b, path}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcRd{w, b, path}, e) : GR(Tar.pl_go(1n+p, _, x, v), G)
-                  PL(p, Tar.rd_step(p, w, b, path, x, v), G, RD(p, w, b, path, x, v, G, LTP(p, G, hG), hy), x, v, LTP(p, G, hG))
+                  %Equal.sym(Tar.Act, act0, Tar.AcRd{w, b, path}, e) : GR(Tar.pl_go(1n+p, o, _, x, v), G)
+                  PL(p, o, Tar.rd_step(p, o, w, b, path, x, v), G, RD(p, o, w, b, path, x, v, G, LTP(pot(p, o), G, hG), hy), x, v, LTP(pot(p, o), G, hG))
 
-# a look at the window or the source at fuel 1 + q: a request at fuel at most q
-def PLW(+q: Nat, w: Tar.Want, a: Array<U32>, src: Tar.Src, +x: Bool, +v: Bool, +h: {wn(w) == True{} : Bool}) -> GR(Tar.pl_go(1n+q, Tar.AcWin{w, a, src}, x, v), 1n+q):
-  PL(q, Tar.win_go(Tar.src_win(src), w, a, q, x, v), 1n+q, WIN(src, w, a, q, x, v, 1n+q, Nt.lt.self(q), h), x, v, Nt.lt.self(q))
+# a look at the window or the source at fuel 1 + q: a request whose
+# state's potential is at most pot(q, o)
+def PLW(+q: Nat, +o: U64.U64, w: Tar.Want, a: Array<U32>, src: Tar.Src, +x: Bool, +v: Bool, +h: {wn(w) == True{} : Bool}) -> GR(Tar.pl_go(1n+q, o, Tar.AcWin{w, a, src}, x, v), 1n+pot(q, o)):
+  PL(q, o, Tar.win_go(Tar.src_win(src), w, a, q, o, x, v), 1n+pot(q, o), WIN(src, w, a, q, o, x, v, 1n+pot(q, o), Nt.lt.self(pot(q, o)), h), x, v, Nt.lt.self(pot(q, o)))
 
-def PLR(+q: Nat, w: Tar.Want, b: Rr.Gq, +path: String, +x: Bool, +v: Bool, +h: {wn(w) == True{} : Bool}) -> GR(Tar.pl_go(1n+q, Tar.AcRd{w, b, path}, x, v), 1n+q):
-  PL(q, Tar.rd_step(q, w, b, path, x, v), 1n+q, RD(q, w, b, path, x, v, 1n+q, Nt.lt.self(q), h), x, v, Nt.lt.self(q))
+def PLR(+q: Nat, +o: U64.U64, w: Tar.Want, b: Rr.Gq, +path: String, +x: Bool, +v: Bool, +h: {wn(w) == True{} : Bool}) -> GR(Tar.pl_go(1n+q, o, Tar.AcRd{w, b, path}, x, v), 1n+pot(q, o)):
+  PL(q, o, Tar.rd_step(q, o, w, b, path, x, v), 1n+pot(q, o), RD(q, o, w, b, path, x, v, 1n+pot(q, o), Nt.lt.self(pot(q, o)), h), x, v, Nt.lt.self(pot(q, o)))
 
 # One request
 # -----------
@@ -560,8 +741,8 @@ def CT(st: Tar.St, +fs: List<&2, Tar.Wf>, +q: Nat, +p: Nat, +hs: {Wo.safe_all(fs
       Arr.C1.Bool.clash.ft(SP(Tar.SPlainW{a0, b0, c0}, fs, p), hr)
     case Tar.SParts{a0, b0, c0}:
       Arr.C1.Bool.clash.ft(SP(Tar.SParts{a0, b0, c0}, fs, p), hr)
-    case Tar.SXRead{a0, b0, c0}:
-      Arr.C1.Bool.clash.ft(SP(Tar.SXRead{a0, b0, c0}, fs, p), hr)
+    case Tar.SXIn{a0, b0, c0}:
+      Arr.C1.Bool.clash.ft(SP(Tar.SXIn{a0, b0, c0}, fs, p), hr)
     case Tar.SWalk{a0, b0, c0, d0, e0, g0, h0}:
       Arr.C1.Bool.clash.ft(SP(Tar.SWalk{a0, b0, c0, d0, e0, g0, h0}, fs, p), hr)
     case Tar.SXSay{a0, b0, c0, d0, e0, g0, h0, i0}:
@@ -580,14 +761,22 @@ def CT(st: Tar.St, +fs: List<&2, Tar.Wf>, +q: Nat, +p: Nat, +hs: {Wo.safe_all(fs
       Arr.C1.Bool.clash.ft(SP(Tar.SXSize{a0, b0, c0, d0}, fs, p), hr)
     case Tar.SXFirst{a0, b0, c0, d0, e0, g0}:
       Arr.C1.Bool.clash.ft(SP(Tar.SXFirst{a0, b0, c0, d0, e0, g0}, fs, p), hr)
-    case Tar.SOIn{inner, src, +f}:
-      (Tar.SOIn{inner, src, f}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(1n+Nat.double(f), p), inn(inner)), hs, amk(Nat.is_lt(1n+Nat.double(f), p), inn(inner), Nt.lt.le2(1n+Nat.double(f), 2n+Nat.double(q), p, Nt.DM(f, q, andl(Nat.is_lt(f, 1n+q), inn(inner), hr)), hp), andr(Nat.is_lt(f, 1n+q), inn(inner), hr)))))
-    case Tar.SOArr{ww, src, +f, x, v}:
-      (Tar.SOArr{ww, src, f, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(f), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(f), p), wn(ww), Nt.lt.le2(Nat.double(f), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(f), 1n+Nat.double(q), Nt.DM(f, q, andl(Nat.is_lt(f, 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(f, 1n+q), wn(ww), hr)))))
-    case Tar.SOFeed{ww, s, start, k, path, +f, x, v}:
-      (Tar.SOFeed{ww, s, start, k, path, f, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(f), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(f), p), wn(ww), Nt.lt.le2(Nat.double(f), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(f), 1n+Nat.double(q), Nt.DM(f, q, andl(Nat.is_lt(f, 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(f, 1n+q), wn(ww), hr)))))
-    case Tar.SOYield{ww, s, path, +f, x, v}:
-      (Tar.SOYield{ww, s, path, f, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(f), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(f), p), wn(ww), Nt.lt.le2(Nat.double(f), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(f), 1n+Nat.double(q), Nt.DM(f, q, andl(Nat.is_lt(f, 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(f, 1n+q), wn(ww), hr)))))
+    case Tar.SOIn{inner, src, +f, +o}:
+      (Tar.SOIn{inner, src, f, o}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), p), inn(inner)), hs, amk(Nat.is_lt(1n+Nat.double(pot(f, o)), p), inn(inner), Nt.lt.le2(1n+Nat.double(pot(f, o)), 2n+Nat.double(q), p, Nt.DM(pot(f, o), q, andl(Nat.is_lt(pot(f, o), 1n+q), inn(inner), hr)), hp), andr(Nat.is_lt(pot(f, o), 1n+q), inn(inner), hr)))))
+    case Tar.SOArr{ww, src, +f, +o, +x, +v}:
+      (Tar.SOArr{ww, src, f, o, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww), Nt.lt.le2(Nat.double(pot(f, o)), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(pot(f, o)), 1n+Nat.double(q), Nt.DM(pot(f, o), q, andl(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr)))))
+    case Tar.SOIn2{ww, +base, +keep, +want, +path, +f, +o, +x, +v}:
+      (Tar.SOIn2{ww, base, keep, want, path, f, o, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww), Nt.lt.le2(Nat.double(pot(f, o)), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(pot(f, o)), 1n+Nat.double(q), Nt.DM(pot(f, o), q, andl(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr)))))
+    case Tar.SOFeed{ww, s, +start, +k, +path, +f, +o, +x, +v}:
+      (Tar.SOFeed{ww, s, start, k, path, f, o, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww), Nt.lt.le2(Nat.double(pot(f, o)), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(pot(f, o)), 1n+Nat.double(q), Nt.DM(pot(f, o), q, andl(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr)))))
+    case Tar.SOFeedIn{ww, s, +off, +start, +k, +path, +f, +o, +x, +v}:
+      (Tar.SOFeedIn{ww, s, off, start, k, path, f, o, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww), Nt.lt.le2(Nat.double(pot(f, o)), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(pot(f, o)), 1n+Nat.double(q), Nt.DM(pot(f, o), q, andl(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr)))))
+    case Tar.SOYield{ww, s, +path, +f, +o, +x, +v}:
+      (Tar.SOYield{ww, s, path, f, o, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(pot(f, o)), p), wn(ww), Nt.lt.le2(Nat.double(pot(f, o)), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(pot(f, o)), 1n+Nat.double(q), Nt.DM(pot(f, o), q, andl(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(pot(f, o), 1n+q), wn(ww), hr)))))
+    case Tar.SOWin{ww, a, src, +o, +x, +v}:
+      (Tar.SOWin{ww, a, src, o, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), p), wn(ww), Nt.lt.le2(Nat.double(pot(Tar.xinner(o), o)), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(pot(Tar.xinner(o), o)), 1n+Nat.double(q), Nt.DM(pot(Tar.xinner(o), o), q, andl(Nat.is_lt(pot(Tar.xinner(o), o), 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(pot(Tar.xinner(o), o), 1n+q), wn(ww), hr)))))
+    case Tar.SORd{ww, b, +path, +o, +x, +v}:
+      (Tar.SORd{ww, b, path, o, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), p), wn(ww)), hs, amk(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), p), wn(ww), Nt.lt.le2(Nat.double(pot(Tar.xinner(o), o)), 2n+Nat.double(q), p, Arr.V.Lt.succ(Nat.double(pot(Tar.xinner(o), o)), 1n+Nat.double(q), Nt.DM(pot(Tar.xinner(o), o), q, andl(Nat.is_lt(pot(Tar.xinner(o), o), 1n+q), wn(ww), hr))), hp), andr(Nat.is_lt(pot(Tar.xinner(o), o), 1n+q), wn(ww), hr)))))
     case Tar.SEnd{}:
       Arr.C1.Bool.clash.ft(SP(Tar.SEnd{}, fs, p), hr)
     case Tar.SDie{}:
@@ -618,10 +807,10 @@ def TURN(g: Tar.Go, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +q: Nat, +p:
           TK(Tar.QThreads{}, st, files, W, p, CT(st, files, q, p, hs, hg, hp), y => h => h)
         case Tar.QSize{+name}:
           TK(Tar.QSize{name}, st, files, W, p, CT(st, files, q, p, hs, hg, hp), y => h => SZF(Tar.found(W, name), Tar.fsize(Tar.look(W, name)), files, y, W, p, hs, h))
-        case Tar.QRead{a0}:
-          TK(Tar.QRead{a0}, st, files, W, p, CT(st, files, q, p, hs, hg, hp), y => h => h)
         case Tar.QFill{a0, b0, c0, d0, e0}:
           TK(Tar.QFill{a0, b0, c0, d0, e0}, st, files, W, p, CT(st, files, q, p, hs, hg, hp), y => h => h)
+        case Tar.QFillIn{a0, b0, c0, d0, e0}:
+          TK(Tar.QFillIn{a0, b0, c0, d0, e0}, st, files, W, p, CT(st, files, q, p, hs, hg, hp), y => h => h)
         case Tar.QPut{+name, a, start, +n}:
           PUTR(name, Tar.rb_go(U32.to_nat(n), Tar.Rb{a, []}, start), files, st, W, p, hs, andl(Tar.name_ok(name), rq(st, 1n+q), hg), fs => hs2 => CT(st, fs, q, p, hs2, andr(Tar.name_ok(name), rq(st, 1n+q), hg), hp))
         case Tar.QAppend{+name, a, start, +n}:
@@ -643,45 +832,73 @@ def TG(-g0: Tar.Go, +q: Nat, r: GR(g0, 1n+q), +files: List<&2, Tar.Wf>, +W: List
           %Equal.sym(Tar.Go, g0, y, e) : XP(Tar.xt_turn_w(_, files, W), p)
           TURN(y, files, W, q, p, hy, hs, hp)
 
-# the walk on from a look at the window (or the source) at fuel f
-def PLTW(f: Nat, w: Tar.Want, a: Array<U32>, src: Tar.Src, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}, +hf: {Nat.is_lt(Nat.double(f), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.pl_go(f, Tar.AcWin{w, a, src}, x, v), files, W), p):
-  match f:
-    case 0n:
-      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
-    case 1n+(+q):
-      TG(Tar.pl_go(1n+q, Tar.AcWin{w, a, src}, x, v), q, PLW(q, w, a, src, x, v, hw), files, W, p, hs, hf)
-
-def PLTR(f: Nat, w: Tar.Want, b: Rr.Gq, +path: String, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}, +hf: {Nat.is_lt(Nat.double(f), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.pl_go(f, Tar.AcRd{w, b, path}, x, v), files, W), p):
-  match f:
-    case 0n:
-      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
-    case 1n+(+q):
-      TG(Tar.pl_go(1n+q, Tar.AcRd{w, b, path}, x, v), q, PLR(q, w, b, path, x, v, hw), files, W, p, hs, hf)
-
-# a member's put after its message (so_in): cut to the window
-def CUTR(+name: String, a: Array<U32>, +off: U32, +size: U32, +n: U32, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hi: {Tar.name_ok(name) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(f), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), size}, off, size, n, src, f, x, v), files, W), p):
-  PUTR(name, Tar.rb_go(U32.to_nat(Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), n), (n - (off + 512 : U32) : U32), 0))), Tar.Rb{a, []}, (off + 512 : U32)), files, Tar.SOArr{Tar.WData{name, (size - Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), n), (n - (off + 512 : U32) : U32), 0)) : U32), ((off + 512 : U32) + Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), n), (n - (off + 512 : U32) : U32), 0)) : U32), Tar.next_off(off, size)}, src, f, x, v}, W, p, hs, hi, fs => h2 => (Tar.SOArr{Tar.WData{name, (size - Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), n), (n - (off + 512 : U32) : U32), 0)) : U32), ((off + 512 : U32) + Tar.umin(size, Tar.pick(U32.is_lt((off + 512 : U32), n), (n - (off + 512 : U32) : U32), 0)) : U32), Tar.next_off(off, size)}, src, f, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(f), p), Tar.name_ok(name)), h2, amk(Nat.is_lt(Nat.double(f), p), Tar.name_ok(name), hp, hi)))))
-
-# the first window: gzip'd input through the source, else the walk
-def XR(+F: Nat, act: Tar.Act, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(F), p) == True{} : Bool}, +h: {aok(act, 1n+F) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.pl_go(F, act, x, v), files, W), p):
-  TG(Tar.pl_go(F, act, x, v), F, PL(F, act, 1n+F, (act, ({==}, h)), x, v, Nt.lt.self(F)), files, W, p, hs, hp)
-
-def XGZ(z: Bool, a: Array<U32>, +x: Bool, +v: Bool, +path: String, +size: U32, +k: U32, +F: Nat, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(F), p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.x_gz(z, a, x, v, path, size, k, F), files, W), p):
+# the inner fuel spent at a look: the step limit, or a yield whose state
+# is ok at p (its potential pot(K, o - 1) below pot(0, o))
+def P0W(z: Bool, +o: U64.U64, +hz: {U64.is_zero(o) == z : Bool}, w: Tar.Want, a: Array<U32>, src: Tar.Src, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}, +hf: {Nat.is_lt(Nat.double(U64.up(21n, U64.to_nat(o))), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.park_win(z, o, w, a, src, x, v), files, W), p):
   match z:
     case True{}:
-      XR(F, Tar.AcRd{Tar.WHead{0}, Rr.gs_start(a, k, size, 1048576, 18n), path}, x, v, files, W, p, hs, hp, {==})
+      (Tar.xt_turn_w(Tar.park_win(True{}, o, w, a, src, x, v), files, W), ({==}, hs))
     case False{}:
-      XR(F, Tar.AcWin{Tar.WHead{0}, a, Tar.CFile{k, 0, size, path}}, x, v, files, W, p, hs, hp, {==})
+      (Tar.xt_turn_w(Tar.park_win(False{}, o, w, a, src, x, v), files, W), ({==}, amk(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1))), p), wn(w)), hs, amk(Nat.is_lt(Nat.double(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1))), p), wn(w), D2(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1)), U64.up(21n, U64.to_nat(o)), p, YL(Tar.xinner(U64.sub_u32(o, 1)), KLT(U64.sub_u32(o, 1)), o, hz), hf), hw))))
 
-def XFR(r: Array<U32> & Bool, gz: Bool, +x: Bool, +v: Bool, +path: String, +size: U32, +k: U32, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(Tar.xfuel_at(size)), p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.x_first(r, gz, x, v, path, size, k), files, W), p):
+def P0R(z: Bool, +o: U64.U64, +hz: {U64.is_zero(o) == z : Bool}, w: Tar.Want, b: Rr.Gq, +path: String, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}, +hf: {Nat.is_lt(Nat.double(U64.up(21n, U64.to_nat(o))), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.park_rd(z, o, w, b, path, x, v), files, W), p):
+  match z:
+    case True{}:
+      (Tar.xt_turn_w(Tar.park_rd(True{}, o, w, b, path, x, v), files, W), ({==}, hs))
+    case False{}:
+      (Tar.xt_turn_w(Tar.park_rd(False{}, o, w, b, path, x, v), files, W), ({==}, amk(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1))), p), wn(w)), hs, amk(Nat.is_lt(Nat.double(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1))), p), wn(w), D2(pot(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1)), U64.up(21n, U64.to_nat(o)), p, YL(Tar.xinner(U64.sub_u32(o, 1)), KLT(U64.sub_u32(o, 1)), o, hz), hf), hw))))
+
+# the walk on from a look at the window (or the source) at fuel f, o
+def PLTW(f: Nat, +o: U64.U64, w: Tar.Want, a: Array<U32>, src: Tar.Src, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}, +hf: {Nat.is_lt(Nat.double(pot(f, o)), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.pl_go(f, o, Tar.AcWin{w, a, src}, x, v), files, W), p):
+  match f:
+    case 0n:
+      P0W(U64.is_zero(o), o, {==}, w, a, src, x, v, files, W, p, hs, hw, hf)
+    case 1n+(+q):
+      TG(Tar.pl_go(1n+q, o, Tar.AcWin{w, a, src}, x, v), pot(q, o), PLW(q, o, w, a, src, x, v, hw), files, W, p, hs, hf)
+
+def PLTR(f: Nat, +o: U64.U64, w: Tar.Want, b: Rr.Gq, +path: String, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}, +hf: {Nat.is_lt(Nat.double(pot(f, o)), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.pl_go(f, o, Tar.AcRd{w, b, path}, x, v), files, W), p):
+  match f:
+    case 0n:
+      P0R(U64.is_zero(o), o, {==}, w, b, path, x, v, files, W, p, hs, hw, hf)
+    case 1n+(+q):
+      TG(Tar.pl_go(1n+q, o, Tar.AcRd{w, b, path}, x, v), pot(q, o), PLR(q, o, w, b, path, x, v, hw), files, W, p, hs, hf)
+
+# a member's put after its message (so_in): cut to the window
+def CUTR(+name: String, a: Array<U32>, +off: U32, +size: U64.U64, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hi: {Tar.name_ok(name) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), 0}, off, size, n, src, f, o, x, v), files, W), p):
+  PUTR(name, Tar.rb_go(U32.to_nat(U64.clamp(size, Tar.room_at((off + 512 : U32), n))), Tar.Rb{a, []}, (off + 512 : U32)), files, Tar.SOArr{Tar.WData{name, U64.sub_u32(size, U64.clamp(size, Tar.room_at((off + 512 : U32), n))), ((off + 512 : U32) + U64.clamp(size, Tar.room_at((off + 512 : U32), n)) : U32), Ustar.padding(size)}, src, f, o, x, v}, W, p, hs, hi, fs => h2 => (Tar.SOArr{Tar.WData{name, U64.sub_u32(size, U64.clamp(size, Tar.room_at((off + 512 : U32), n))), ((off + 512 : U32) + U64.clamp(size, Tar.room_at((off + 512 : U32), n)) : U32), Ustar.padding(size)}, src, f, o, x, v}, ({==}, amk(Wo.safe_all(fs), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), p), Tar.name_ok(name)), h2, amk(Nat.is_lt(Nat.double(pot(f, o)), p), Tar.name_ok(name), hp, hi)))))
+
+# the first window: gzip'd input through the source, else the walk
+def XR(+F: Nat, +o: U64.U64, act: Tar.Act, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(pot(F, o)), p) == True{} : Bool}, +h: {aok(act, 1n+pot(F, o)) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.pl_go(F, o, act, x, v), files, W), p):
+  TG(Tar.pl_go(F, o, act, x, v), pot(F, o), PL(F, o, act, 1n+pot(F, o), (act, ({==}, h)), x, v, Nt.lt.self(pot(F, o))), files, W, p, hs, hp)
+
+def XGZ(z: Bool, a: Array<U32>, +x: Bool, +v: Bool, +path: String, +size: U64.U64, +k: U32, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(pot(Tar.xinner(size), size)), p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.x_gz(z, a, x, v, path, size, k), files, W), p):
+  match z:
+    case True{}:
+      XR(Tar.xinner(size), size, Tar.AcRd{Tar.WHead{0}, Rr.gs_start(a, k, size, 1048576), path}, x, v, files, W, p, hs, hp, {==})
+    case False{}:
+      XR(Tar.xinner(size), size, Tar.AcWin{Tar.WHead{0}, a, Tar.CFile{k, U64.zero(), size, path}}, x, v, files, W, p, hs, hp, {==})
+
+def XFR(r: Array<U32> & Bool, gz: Bool, +x: Bool, +v: Bool, +path: String, +size: U64.U64, +k: U32, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(pot(Tar.xinner(size), size)), p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.x_first(r, gz, x, v, path, size, k), files, W), p):
   match r:
     case (a, m):
-      XGZ(gz || m, a, x, v, path, size, k, Tar.xfuel_at(size), files, W, p, hs, hp)
+      XGZ(gz || m, a, x, v, path, size, k, files, W, p, hs, hp)
+
+# the standard input read on (in_more): the walk on in the window
+def INM(r: Array<U32> & U32, w: Tar.Want, +base: U64.U64, +keep: U32, +want: U32, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}, +hf: {Nat.is_lt(Nat.double(pot(f, o)), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.in_more(r, w, base, keep, want, path, f, o, x, v), files, W), p):
+  match r:
+    case (a, +g):
+      PLTW(f, o, w, a, Tar.CIn{(keep + g : U32), base, U32.is_lt(g, want), path}, x, v, files, W, p, hs, hw, hf)
+
+# the gzip source's input read on from the standard input (fed_in)
+def FDI(r: Array<U32> & U32, w: Tar.Want, s: Rr.Gs, +off: U64.U64, +start: U32, +k: U32, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hw: {wn(w) == True{} : Bool}, +hf: {Nat.is_lt(Nat.double(pot(f, o)), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.fed_in(r, w, s, off, start, k, path, f, o, x, v), files, W), p):
+  match r:
+    case (a, +g):
+      PLTR(f, o, w, Rr.gs_fed(a, start, g, Tar.gs_sized(U32.is_lt(g, k), s, U64.add_u32(off, g))), path, x, v, files, W, p, hs, hw, hf)
 
 
-# the size's step (the start, whose bound Y is a parameter: a closed 2^52
+# the size's step (the start, whose bound Y is a parameter: a closed 2^85
 # would be unrolled by the checker)
-def SZ(+p: Nat, +Y: Nat, hV: @n: U32 -> {Nat.is_lt(Tar.xfuel_at(n), 1n+Y) == True{} : Bool}, gz: Bool, +x: Bool, +v: Bool, +path: String, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +h: {Bool.and(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p)) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.step(Tar.SXSize{gz, x, v, path}, ans), files, W), p):
+def SZ(+p: Nat, +Y: Nat, hV: @n: U64.U64 -> {Nat.is_lt(pot(Tar.xinner(n), n), 1n+Y) == True{} : Bool}, gz: Bool, +x: Bool, +v: Bool, +path: String, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +h: {Bool.and(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p)) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.step(Tar.SXSize{gz, x, v, path}, ans), files, W), p):
   match ans:
     case Tar.AGo{}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h)))
@@ -689,8 +906,10 @@ def SZ(+p: Nat, +Y: Nat, hV: @n: U32 -> {Nat.is_lt(Tar.xfuel_at(n), 1n+Y) == Tru
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h)))
     case Tar.AEnv{a0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h)))
-    case Tar.ANum{+n}:
-      (Tar.xt_turn_w(Tar.x_size(gz, x, v, path, n), files, W), ({==}, Arr.BP.and.mk(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(n)), p), andl(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h), XSF0(Tar.xfuel_at(n), Y, p, hV(n), andr(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h)))))
+    case Tar.ANum{a0}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h)))
+    case Tar.ASize{+n}:
+      (Tar.xt_turn_w(Tar.x_size(gz, x, v, path, n), files, W), ({==}, Arr.BP.and.mk(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(n), n)), p), andl(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h), XSF0(pot(Tar.xinner(n), n), Y, p, hV(n), andr(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h)))))
     case Tar.AData{a0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p), h)))
     case Tar.AArr{a0}:
@@ -698,7 +917,7 @@ def SZ(+p: Nat, +Y: Nat, hV: @n: U32 -> {Nat.is_lt(Tar.xfuel_at(n), 1n+Y) == Tru
 
 # a member's message answered (so_in): the walk on to the next header, or
 # the member's put; any other inner state dies
-def SOI(inner: Tar.St, src: Tar.Src, +f: Nat, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hi: {inn(inner) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(f), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.so_in(inner, src, f), files, W), p):
+def SOI(inner: Tar.St, src: Tar.Src, +f: Nat, +o: U64.U64, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hi: {inn(inner) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.so_in(inner, src, f, o), files, W), p):
   match inner:
     case Tar.SArgs{}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
@@ -720,12 +939,12 @@ def SOI(inner: Tar.St, src: Tar.Src, +f: Nat, +files: List<&2, Tar.Wf>, +W: List
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
     case Tar.SParts{a0, b0, c0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
-    case Tar.SXRead{a0, b0, c0}:
+    case Tar.SXIn{a0, b0, c0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
     case Tar.SWalk{q0, a, +off, +size, n, +x, +v}:
-      PLTW(f, Tar.WHead{Tar.next_off(off, size)}, a, src, x, v, files, W, p, hs, {==}, Arr.V.Lt.succ(Nat.double(f), p, hp))
+      PLTW(f, o, Tar.WSkip{size, (off + 512 : U32), Ustar.padding(size)}, a, src, x, v, files, W, p, hs, {==}, Arr.V.Lt.succ(Nat.double(pot(f, o)), p, hp))
     case Tar.SXSay{q0, a, +name, +off, +size, +n, +x, +v}:
-      CUTR(name, a, off, size, n, src, f, x, v, files, W, p, hs, hi, hp)
+      CUTR(name, a, off, size, n, src, f, o, x, v, files, W, p, hs, hi, hp)
     case Tar.SXPut{a0, b0, c0, d0, e0, g0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
     case Tar.SLSize{a0}:
@@ -740,13 +959,21 @@ def SOI(inner: Tar.St, src: Tar.Src, +f: Nat, +files: List<&2, Tar.Wf>, +W: List
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
     case Tar.SXFirst{a0, b0, c0, d0, e0, g0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
-    case Tar.SOIn{a0, b0, c0}:
+    case Tar.SOIn{a0, b0, c0, d0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
-    case Tar.SOArr{a0, b0, c0, d0, e0}:
+    case Tar.SOArr{a0, b0, c0, d0, e0, g0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
-    case Tar.SOFeed{a0, b0, c0, d0, e0, g0, h0, i0}:
+    case Tar.SOIn2{a0, b0, c0, d0, e0, g0, h0, i0, j0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
-    case Tar.SOYield{a0, b0, c0, d0, e0, g0}:
+    case Tar.SOFeed{a0, b0, c0, d0, e0, g0, h0, i0, j0}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
+    case Tar.SOFeedIn{a0, b0, c0, d0, e0, g0, h0, i0, j0, k0}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
+    case Tar.SOYield{a0, b0, c0, d0, e0, g0, h0}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
+    case Tar.SOWin{a0, b0, c0, d0, e0, g0}:
+      (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
+    case Tar.SORd{a0, b0, c0, d0, e0, g0}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
     case Tar.SEnd{}:
       (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, hs))
@@ -776,8 +1003,8 @@ def STEP(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&
       Arr.C1.Bool.clash.ft(XP(Tar.xt_turn_w(Tar.step(Tar.SPlainW{a0, b0, c0}, ans), files, W), p), h)
     case Tar.SParts{a0, b0, c0}:
       Arr.C1.Bool.clash.ft(XP(Tar.xt_turn_w(Tar.step(Tar.SParts{a0, b0, c0}, ans), files, W), p), h)
-    case Tar.SXRead{a0, b0, c0}:
-      Arr.C1.Bool.clash.ft(XP(Tar.xt_turn_w(Tar.step(Tar.SXRead{a0, b0, c0}, ans), files, W), p), h)
+    case Tar.SXIn{a0, b0, c0}:
+      Arr.C1.Bool.clash.ft(XP(Tar.xt_turn_w(Tar.step(Tar.SXIn{a0, b0, c0}, ans), files, W), p), h)
     case Tar.SWalk{a0, b0, c0, d0, e0, g0, h0}:
       Arr.C1.Bool.clash.ft(XP(Tar.xt_turn_w(Tar.step(Tar.SWalk{a0, b0, c0, d0, e0, g0, h0}, ans), files, W), p), h)
     case Tar.SXSay{a0, b0, c0, d0, e0, g0, h0, i0}:
@@ -797,73 +1024,147 @@ def STEP(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&
     case Tar.SXFirst{gz, +x, +v, +path, +size, +k}:
       match ans:
         case Tar.AGo{}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h)))
         case Tar.AArgs{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h)))
         case Tar.AEnv{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h)))
         case Tar.ANum{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h)))
         case Tar.AData{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h)))
         case Tar.AArr{a}:
-          XFR(Gzip.is_gzip(a), gz, x, v, path, size, k, files, W, p, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h), andr(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h))
-    case Tar.SOIn{inner, src, +f}:
+          XFR(Gzip.is_gzip(a), gz, x, v, path, size, k, files, W, p, andl(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h), andr(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h))
+    case Tar.SOIn{inner, src, +f, +o}:
       match ans:
         case Tar.AGo{}:
-          SOI(inner, src, f, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner)), h), andr(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner)), h)), andl(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner)), h)))
+          SOI(inner, src, f, o, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h), andr(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h)), andl(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h)))
         case Tar.AArgs{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h)))
         case Tar.AEnv{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h)))
         case Tar.ANum{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h)))
         case Tar.AData{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h)))
         case Tar.AArr{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 1n+p), inn(inner)), h)))
-    case Tar.SOArr{ww, src, +f, +x, +v}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p), inn(inner)), h)))
+    case Tar.SOArr{ww, src, +f, +o, +x, +v}:
       match ans:
         case Tar.AGo{}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AArgs{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AEnv{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.ANum{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AData{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AArr{a}:
-          PLTW(f, ww, a, src, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(f), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(f), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
-    case Tar.SOFeed{ww, s, +start, +k, +path, +f, +x, +v}:
+          PLTW(f, o, ww, a, src, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+    case Tar.SOIn2{ww, +base, +keep, +want, +path, +f, +o, +x, +v}:
       match ans:
         case Tar.AGo{}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AArgs{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AEnv{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.ANum{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
-        case Tar.AData{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
-        case Tar.AArr{a}:
-          PLTR(f, ww, Rr.gs_fed(a, start, k, s), path, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(f), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(f), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
-    case Tar.SOYield{ww, s, +path, +f, +x, +v}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AData{r}:
+          INM(r, ww, base, keep, want, path, f, o, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AArr{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+    case Tar.SOFeed{ww, s, +start, +k, +path, +f, +o, +x, +v}:
       match ans:
         case Tar.AGo{}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AArgs{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AEnv{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.ANum{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AData{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AArr{a}:
+          PLTR(f, o, ww, Rr.gs_fed(a, start, k, s), path, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+    case Tar.SOFeedIn{ww, s, +off, +start, +k, +path, +f, +o, +x, +v}:
+      match ans:
+        case Tar.AGo{}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AArgs{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AEnv{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.ANum{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AData{r}:
+          FDI(r, ww, s, off, start, k, path, f, o, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AArr{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+    case Tar.SOYield{ww, s, +path, +f, +o, +x, +v}:
+      match ans:
+        case Tar.AGo{}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AArgs{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.AEnv{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.ANum{n}:
-          PLTR(f, ww, Rr.gs_go(s), path, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(f), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(f), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          PLTR(f, o, ww, Rr.gs_go(s), path, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AData{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
         case Tar.AArr{a0}:
-          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 1n+p), wn(ww)), h)))
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 1n+p), wn(ww)), h)))
+    case Tar.SOWin{ww, a, src, +o, +x, +v}:
+      match ans:
+        case Tar.AGo{}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.AArgs{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.AEnv{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.ANum{n}:
+          PLTW(Tar.xinner(o), o, ww, a, src, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.AData{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.AArr{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+    case Tar.SORd{ww, b, +path, +o, +x, +v}:
+      match ans:
+        case Tar.AGo{}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.AArgs{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.AEnv{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.ANum{n}:
+          PLTR(Tar.xinner(o), o, ww, b, path, x, v, files, W, p, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h), andr(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)), andl(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.ASize{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.AData{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
+        case Tar.AArr{a0}:
+          (Tar.Xt{Tar.SDie{}, Tar.Xr{Tar.AGo{}, files, True{}}, W}, ({==}, andl(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 1n+p), wn(ww)), h)))
     case Tar.SEnd{}:
       Arr.C1.Bool.clash.ft(XP(Tar.xt_turn_w(Tar.step(Tar.SEnd{}, ans), files, W), p), h)
     case Tar.SDie{}:
@@ -892,7 +1193,7 @@ def Z(st: Tar.St, +files: List<&2, Tar.Wf>, +h: {okl(st, files, 0n) == True{} : 
       h
     case Tar.SParts{a0, b0, c0}:
       h
-    case Tar.SXRead{a0, b0, c0}:
+    case Tar.SXIn{a0, b0, c0}:
       h
     case Tar.SWalk{a0, b0, c0, d0, e0, g0, h0}:
       h
@@ -911,15 +1212,23 @@ def Z(st: Tar.St, +files: List<&2, Tar.Wf>, +h: {okl(st, files, 0n) == True{} : 
     case Tar.SXSize{a0, b0, c0, d0}:
       h
     case Tar.SXFirst{a0, b0, c0, d0, +e0, g0}:
-      Equal.trans(Bool, False{}, Nat.is_lt(2n+Nat.double(Tar.xfuel_at(e0)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(2n+Nat.double(Tar.xfuel_at(e0)), 0n), False{}, Arr.V.Lt.no0(2n+Nat.double(Tar.xfuel_at(e0)))), andr(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(e0)), 0n), h))
-    case Tar.SOIn{inner, src, +f}:
-      Equal.trans(Bool, False{}, Nat.is_lt(1n+Nat.double(f), 0n), True{}, Equal.sym(Bool, Nat.is_lt(1n+Nat.double(f), 0n), False{}, Arr.V.Lt.no0(1n+Nat.double(f))), andl(Nat.is_lt(1n+Nat.double(f), 0n), inn(inner), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(f), 0n), inn(inner)), h)))
-    case Tar.SOArr{ww, src, +f, x, v}:
-      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(f), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(f), 0n), False{}, Arr.V.Lt.no0(Nat.double(f))), andl(Nat.is_lt(Nat.double(f), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 0n), wn(ww)), h)))
-    case Tar.SOFeed{ww, s, start, k, path, +f, x, v}:
-      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(f), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(f), 0n), False{}, Arr.V.Lt.no0(Nat.double(f))), andl(Nat.is_lt(Nat.double(f), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 0n), wn(ww)), h)))
-    case Tar.SOYield{ww, s, path, +f, x, v}:
-      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(f), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(f), 0n), False{}, Arr.V.Lt.no0(Nat.double(f))), andl(Nat.is_lt(Nat.double(f), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(f), 0n), wn(ww)), h)))
+      Equal.trans(Bool, False{}, Nat.is_lt(2n+Nat.double(pot(Tar.xinner(e0), e0)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(2n+Nat.double(pot(Tar.xinner(e0), e0)), 0n), False{}, Arr.V.Lt.no0(2n+Nat.double(pot(Tar.xinner(e0), e0)))), andr(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(e0), e0)), 0n), h))
+    case Tar.SOIn{inner, src, +f, +o}:
+      Equal.trans(Bool, False{}, Nat.is_lt(1n+Nat.double(pot(f, o)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(1n+Nat.double(pot(f, o)), 0n), False{}, Arr.V.Lt.no0(1n+Nat.double(pot(f, o)))), andl(Nat.is_lt(1n+Nat.double(pot(f, o)), 0n), inn(inner), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(1n+Nat.double(pot(f, o)), 0n), inn(inner)), h)))
+    case Tar.SOArr{ww, src, +f, +o, +x, +v}:
+      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(pot(f, o)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(pot(f, o)), 0n), False{}, Arr.V.Lt.no0(Nat.double(pot(f, o)))), andl(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww)), h)))
+    case Tar.SOIn2{ww, +base, +keep, +want, +path, +f, +o, +x, +v}:
+      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(pot(f, o)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(pot(f, o)), 0n), False{}, Arr.V.Lt.no0(Nat.double(pot(f, o)))), andl(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww)), h)))
+    case Tar.SOFeed{ww, s, +start, +k, +path, +f, +o, +x, +v}:
+      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(pot(f, o)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(pot(f, o)), 0n), False{}, Arr.V.Lt.no0(Nat.double(pot(f, o)))), andl(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww)), h)))
+    case Tar.SOFeedIn{ww, s, +off, +start, +k, +path, +f, +o, +x, +v}:
+      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(pot(f, o)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(pot(f, o)), 0n), False{}, Arr.V.Lt.no0(Nat.double(pot(f, o)))), andl(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww)), h)))
+    case Tar.SOYield{ww, s, +path, +f, +o, +x, +v}:
+      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(pot(f, o)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(pot(f, o)), 0n), False{}, Arr.V.Lt.no0(Nat.double(pot(f, o)))), andl(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(f, o)), 0n), wn(ww)), h)))
+    case Tar.SOWin{ww, a, src, +o, +x, +v}:
+      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 0n), False{}, Arr.V.Lt.no0(Nat.double(pot(Tar.xinner(o), o)))), andl(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 0n), wn(ww)), h)))
+    case Tar.SORd{ww, b, +path, +o, +x, +v}:
+      Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 0n), False{}, Arr.V.Lt.no0(Nat.double(pot(Tar.xinner(o), o)))), andl(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 0n), wn(ww), andr(Wo.safe_all(files), Bool.and(Nat.is_lt(Nat.double(pot(Tar.xinner(o), o)), 0n), wn(ww)), h)))
     case Tar.SEnd{}:
       h
     case Tar.SDie{}:
@@ -977,18 +1286,18 @@ def GEN(Y: Nat, +hY: {Nat.is_lt(0n, Y) == True{} : Bool}) -> {Nat.is_lt(3n+Nat.d
     case 1n+(+u):
       Nt.le.trans(Nat.double(u), Nat.double(Nat.double(Nat.double(u))), 2n+Nat.double(Nat.double(Nat.double(u))), Nt.le.trans(Nat.double(u), Nat.double(Nat.double(u)), Nat.double(Nat.double(Nat.double(u))), Nt.LE2(Nat.double(u)), Nt.LE2(Nat.double(Nat.double(u)))), Nt.le.addl(2n, Nat.double(Nat.double(Nat.double(u)))))
 
-# the start's potential is below 2^55
-def BIGX() -> {Nat.is_lt(3n+Nat.double(Arr.C4.Nat.up(52n, 1n)), Arr.C4.Nat.up(55n, 1n)) == True{} : Bool}:
-  LTR(3n+Nat.double(Arr.C4.Nat.up(52n, 1n)), Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(52n, 1n)))), Arr.C4.Nat.up(55n, 1n), Equal.sym(Nat, Arr.C4.Nat.up(55n, 1n), Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(52n, 1n)))), G3(52n)), GEN(Arr.C4.Nat.up(52n, 1n), POS(52n)))
+# the start's potential is below 2^88
+def BIGX() -> {Nat.is_lt(3n+Nat.double(Arr.C4.Nat.up(85n, 1n)), Arr.C4.Nat.up(88n, 1n)) == True{} : Bool}:
+  LTR(3n+Nat.double(Arr.C4.Nat.up(85n, 1n)), Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(85n, 1n)))), Arr.C4.Nat.up(88n, 1n), Equal.sym(Nat, Arr.C4.Nat.up(88n, 1n), Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(85n, 1n)))), G3(85n)), GEN(Arr.C4.Nat.up(85n, 1n), POS(85n)))
 
-# 2^55 requests (xt_run at depth 55, fu's XRE)
-def RUN(t: Tar.Xt, +h: {fin(Fu.xst(Arr.C4.Nat.up(55n, 1n), t)) == True{} : Bool}) -> {fin(Tar.xt_run(55n, t)) == True{} : Bool}:
-  %Equal.sym(Tar.Xt, Tar.xt_run(55n, t), Fu.xst(Arr.C4.Nat.up(55n, 1n), t), Fu.XRE(55n, t, Fu.XR(55n, t))) : {fin(_) == True{} : Bool}
+# 2^88 requests (xt_run at depth 55, fu's XRE)
+def RUN(t: Tar.Xt, +h: {fin(Fu.xst(Arr.C4.Nat.up(88n, 1n), t)) == True{} : Bool}) -> {fin(Tar.xt_run(88n, t)) == True{} : Bool}:
+  %Equal.sym(Tar.Xt, Tar.xt_run(88n, t), Fu.xst(Arr.C4.Nat.up(88n, 1n), t), Fu.XRE(88n, t, Fu.XR(88n, t))) : {fin(_) == True{} : Bool}
   h
 
 # the start: the size's step at 1 + P, then single steps from a state ok
 # at P
-def FS1(+P: Nat, +Y: Nat, hV: @n: U32 -> {Nat.is_lt(Tar.xfuel_at(n), 1n+Y) == True{} : Bool}, gz: Bool, +x: Bool, +v: Bool, +path: String, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +hs: {Wo.safe_all(files) == True{} : Bool}, +hP: {Nat.is_lt(3n+Nat.double(Y), 1n+P) == True{} : Bool}) -> {fin(Fu.xst(1n+P, Tar.Xt{Tar.SXSize{gz, x, v, path}, Tar.Xr{ans, files, False{}}, W})) == True{} : Bool}:
+def FS1(+P: Nat, +Y: Nat, hV: @n: U64.U64 -> {Nat.is_lt(pot(Tar.xinner(n), n), 1n+Y) == True{} : Bool}, gz: Bool, +x: Bool, +v: Bool, +path: String, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +hs: {Wo.safe_all(files) == True{} : Bool}, +hP: {Nat.is_lt(3n+Nat.double(Y), 1n+P) == True{} : Bool}) -> {fin(Fu.xst(1n+P, Tar.Xt{Tar.SXSize{gz, x, v, path}, Tar.Xr{ans, files, False{}}, W})) == True{} : Bool}:
   NX(P, Tar.xt_turn_w(Tar.step(Tar.SXSize{gz, x, v, path}, ans), files, W), SZ(P, Y, hV, gz, x, v, path, ans, files, W, amk(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+P), hs, hP)), y => hy => IND(P, y, hy))
 
 # a positive number is a successor
@@ -999,14 +1308,14 @@ def SUC(Y: Nat, +hY: {Nat.is_lt(0n, Y) == True{} : Bool}) -> Sigma<&1, &1, Nat, 
     case 1n+r:
       (r, {==})
 
-def FIN2(+bytes: List<&2, U32>, +gz: Bool, s: Sigma<&1, &1, Nat, r => {Arr.C4.Nat.up(55n, 1n) == 1n+r : Nat}>) -> {fin(Tar.extract_run(bytes, gz)) == True{} : Bool}:
+def FIN2(+bytes: List<&2, U32>, +gz: Bool, s: Sigma<&1, &1, Nat, r => {Arr.C4.Nat.up(88n, 1n) == 1n+r : Nat}>) -> {fin(Tar.extract_run(bytes, gz)) == True{} : Bool}:
   match s:
     case (+r, +e):
-      RUN(Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]), Equal.trans(Bool, fin(Fu.xst(Arr.C4.Nat.up(55n, 1n), Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), fin(Fu.xst(1n+r, Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), True{}, Equal.cong(Nat, Bool, z => fin(Fu.xst(z, Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), Arr.C4.Nat.up(55n, 1n), 1n+r, e), FS1(r, Arr.C4.Nat.up(52n, 1n), n => VLE(n), gz, True{}, False{}, "in", Tar.ANum{Tar.fsize(bytes)}, [], [Tar.Wf{"in", bytes}], {==}, LTR(3n+Nat.double(Arr.C4.Nat.up(52n, 1n)), Arr.C4.Nat.up(55n, 1n), 1n+r, e, BIGX()))))
+      RUN(Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]), Equal.trans(Bool, fin(Fu.xst(Arr.C4.Nat.up(88n, 1n), Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), fin(Fu.xst(1n+r, Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), True{}, Equal.cong(Nat, Bool, z => fin(Fu.xst(z, Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), Arr.C4.Nat.up(88n, 1n), 1n+r, e), FS1(r, Arr.C4.Nat.up(85n, 1n), n => VLE(n), gz, True{}, False{}, "in", Tar.ASize{Tar.fsize(bytes)}, [], [Tar.Wf{"in", bytes}], {==}, LTR(3n+Nat.double(Arr.C4.Nat.up(85n, 1n)), Arr.C4.Nat.up(88n, 1n), 1n+r, e, BIGX()))))
 
 # tar x of any bytes ends stopped, with safe files
 def FIN(+bytes: List<&2, U32>, +gz: Bool) -> {fin(Tar.extract_run(bytes, gz)) == True{} : Bool}:
-  FIN2(bytes, gz, SUC(Arr.C4.Nat.up(55n, 1n), POS(55n)))
+  FIN2(bytes, gz, SUC(Arr.C4.Nat.up(88n, 1n), POS(88n)))
 
 # reversing keeps the names safe
 def SRG(xs: List<&2, Tar.Wf>, +acc: List<&2, Tar.Wf>, +h1: {Wo.safe_all(xs) == True{} : Bool}, +h2: {Wo.safe_all(acc) == True{} : Bool}) -> {Wo.safe_all(List.reverse.go(&2, Tar.Wf, xs, acc)) == True{} : Bool}:
@@ -1029,7 +1338,7 @@ def FS(t: Tar.Xt, +h: {fin(t) == True{} : Bool}) -> {Wo.safe_all(Tar.xt_out(t)) 
 # Exported
 # --------
 
-# tar x of any bytes stops within its 2^55 requests
+# tar x of any bytes stops within its 2^88 requests
 def TOTAL(+bytes: List<&2, U32>, +gz: Bool) -> {Tar.extract_done(bytes, gz) == True{} : Bool}:
   FD(Tar.extract_run(bytes, gz), FIN(bytes, gz))
 

@@ -8,13 +8,34 @@ import os
 ST = [
     ("SArgs", []), ("SEnv", []), ("SThreads", 5), ("SMan", 4), ("SManSay", 3),
     ("SCreated", 2), ("SHead", 2), ("SFillW", 9), ("SPlainW", 3), ("SParts", 3),
-    ("SXRead", 3), ("SWalk", 7), ("SXSay", 8), ("SXPut", 6), ("SLSize", 1),
+    ("SXIn", 3), ("SWalk", 7), ("SXSay", 8), ("SXPut", 6), ("SLSize", 1),
     ("SLFirst", 3), ("SLNext", 4), ("SLHdr", 5), ("SXSize", 4), ("SXFirst", 6),
-    ("SOIn", 3), ("SOArr", 5), ("SOFeed", 8), ("SOYield", 6), ("SEnd", []), ("SDie", []),
+    ("SOIn", 4), ("SOArr", 6), ("SOIn2", 9), ("SOFeed", 9), ("SOFeedIn", 10), ("SOYield", 7),
+    ("SOWin", 6), ("SORd", 6), ("SEnd", []), ("SDie", []),
 ]
-ANS = [("AGo", 0), ("AArgs", 1), ("AEnv", 1), ("ANum", 1), ("AData", 1), ("AArr", 1)]
-REQ = [("QArgs", 0), ("QEnv", 1), ("QThreads", 0), ("QSize", 1), ("QRead", 1), ("QFill", 5),
+ANS = [("AGo", 0), ("AArgs", 1), ("AEnv", 1), ("ANum", 1), ("ASize", 1), ("AData", 1), ("AArr", 1)]
+REQ = [("QArgs", 0), ("QEnv", 1), ("QThreads", 0), ("QSize", 1), ("QFill", 5), ("QFillIn", 5),
        ("QPut", 4), ("QAppend", 4), ("QSay", 1), ("QPrint", 1), ("QDie", 1), ("QDone", 0)]
+# the walk's waiting states: pattern (its fields as STEP binds them), the
+# conjunct on its st or want, its potential, its answer and the lemma that
+# goes on from it
+WS = {
+    "SOIn": ("Tar.SOIn{inner, src, +f, +o}", "inn(inner)", "pot(f, o)", "AGo", "Tar.AGo{}", None),
+    "SOArr": ("Tar.SOArr{ww, src, +f, +o, +x, +v}", "wn(ww)", "pot(f, o)", "AArr", "Tar.AArr{a}", "PLTW(f, o, ww, a, src, x, v, files, W, p, {HS}, {HW}, {HF})"),
+    "SOIn2": ("Tar.SOIn2{ww, +base, +keep, +want, +path, +f, +o, +x, +v}", "wn(ww)", "pot(f, o)", "AData", "Tar.AData{r}", "INM(r, ww, base, keep, want, path, f, o, x, v, files, W, p, {HS}, {HW}, {HF})"),
+    "SOFeed": ("Tar.SOFeed{ww, s, +start, +k, +path, +f, +o, +x, +v}", "wn(ww)", "pot(f, o)", "AArr", "Tar.AArr{a}", "PLTR(f, o, ww, Rr.gs_fed(a, start, k, s), path, x, v, files, W, p, {HS}, {HW}, {HF})"),
+    "SOFeedIn": ("Tar.SOFeedIn{ww, s, +off, +start, +k, +path, +f, +o, +x, +v}", "wn(ww)", "pot(f, o)", "AData", "Tar.AData{r}", "FDI(r, ww, s, off, start, k, path, f, o, x, v, files, W, p, {HS}, {HW}, {HF})"),
+    "SOYield": ("Tar.SOYield{ww, s, +path, +f, +o, +x, +v}", "wn(ww)", "pot(f, o)", "ANum", "Tar.ANum{n}", "PLTR(f, o, ww, Rr.gs_go(s), path, x, v, files, W, p, {HS}, {HW}, {HF})"),
+    "SOWin": ("Tar.SOWin{ww, a, src, +o, +x, +v}", "wn(ww)", "pot(Tar.xinner(o), o)", "ANum", "Tar.ANum{n}", "PLTW(Tar.xinner(o), o, ww, a, src, x, v, files, W, p, {HS}, {HW}, {HF})"),
+    "SORd": ("Tar.SORd{ww, b, +path, +o, +x, +v}", "wn(ww)", "pot(Tar.xinner(o), o)", "ANum", "Tar.ANum{n}", "PLTR(Tar.xinner(o), o, ww, b, path, x, v, files, W, p, {HS}, {HW}, {HF})"),
+}
+
+
+def po_of(c):
+    P = WS[c][2]
+    return ("1n+Nat.double(%s)" % P) if c == "SOIn" else ("Nat.double(%s)" % P)
+
+
 V = "abcdeghijk"
 
 
@@ -49,20 +70,17 @@ def w(s):
 
 
 sec("RQW")
-RK = {"SOIn": ("Tar.SOIn{inner, src, +f}", "inn(inner)", "1n+Nat.double(f)", "Nt.DM(f, q, HL)"),
-      "SOArr": ("Tar.SOArr{ww, src, +f, x, v}", "wn(ww)", "Nat.double(f)", "Arr.V.Lt.succ(Nat.double(f), 1n+Nat.double(q), Nt.DM(f, q, HL))"),
-      "SOFeed": ("Tar.SOFeed{ww, s, start, k, path, +f, x, v}", "wn(ww)", "Nat.double(f)", "Arr.V.Lt.succ(Nat.double(f), 1n+Nat.double(q), Nt.DM(f, q, HL))"),
-      "SOYield": ("Tar.SOYield{ww, s, path, +f, x, v}", "wn(ww)", "Nat.double(f)", "Arr.V.Lt.succ(Nat.double(f), 1n+Nat.double(q), Nt.DM(f, q, HL))")}
 w("""
 # a waiting state of fuel at most q is ok at p > 2q + 1
 def CT(st: Tar.St, +fs: List<&2, Tar.Wf>, +q: Nat, +p: Nat, +hs: {Wo.safe_all(fs) == True{} : Bool}, +hr: {rq(st, 1n+q) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(q), p) == True{} : Bool}) -> SP(st, fs, p):
   match st:""")
 for c, n in ST:
-    if c in RK:
-        pt, nm, po, lt = RK[c]
-        HL = f"Arr.BP.and.r({nm}, Nat.is_lt(f, 1n+q), hr)"
-        HN = f"Arr.BP.and.l({nm}, Nat.is_lt(f, 1n+q), hr)"
-        lt = lt.replace("HL", HL)
+    if c in WS:
+        pt, nm, P = WS[c][0], WS[c][1], WS[c][2]
+        po = po_of(c)
+        HL = f"Arr.BP.and.r({nm}, Nat.is_lt({P}, 1n+q), hr)"
+        HN = f"Arr.BP.and.l({nm}, Nat.is_lt({P}, 1n+q), hr)"
+        lt = f"Nt.DM({P}, q, {HL})" if c == "SOIn" else f"Arr.V.Lt.succ({po}, 1n+Nat.double(q), Nt.DM({P}, q, {HL}))"
         w(f"    case {pt}:\n      ({pt.replace('+', '')}, ({{==}}, amk(Wo.safe_all(fs), Bool.and({nm}, Nat.is_lt({po}, p)), hs, amk({nm}, Nat.is_lt({po}, p), {HN}, Nt.lt.le2({po}, 2n+Nat.double(q), p, {lt}, hp)))))")
     else:
         w(f"    case {pat(c, n)}:\n      Arr.C1.Bool.clash.ft(SP({pat(c, n)}, fs, p), hr)")
@@ -97,30 +115,29 @@ def STEP(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&
   match st:""")
 HS = {
     "SXSize": "Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(XYX), 1n+p), h)",
-    "SXFirst": "Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h)",
-    "SOIn": "Arr.BP.and.l(Wo.safe_all(files), Bool.and(inn(inner), Nat.is_lt(1n+Nat.double(f), 1n+p)), h)",
-    "SOArr": "Arr.BP.and.l(Wo.safe_all(files), Bool.and(wn(ww), Nat.is_lt(Nat.double(f), 1n+p)), h)",
-    "SOFeed": "Arr.BP.and.l(Wo.safe_all(files), Bool.and(wn(ww), Nat.is_lt(Nat.double(f), 1n+p)), h)",
-    "SOYield": "Arr.BP.and.l(Wo.safe_all(files), Bool.and(wn(ww), Nat.is_lt(Nat.double(f), 1n+p)), h)",
+    "SXFirst": "Arr.BP.and.l(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h)",
 }
 PAT = {
     "SXSize": "Tar.SXSize{gz, +x, +v, +path}",
     "SXFirst": "Tar.SXFirst{gz, +x, +v, +path, +size, +k}",
-    "SOIn": "Tar.SOIn{inner, src, +f}",
-    "SOArr": "Tar.SOArr{ww, src, +f, +x, +v}",
-    "SOFeed": "Tar.SOFeed{ww, s, +start, +k, +path, +f, +x, +v}",
-    "SOYield": "Tar.SOYield{ww, s, +path, +f, +x, +v}",
 }
 GOOD = {
-    "SXSize": ("ANum", "Tar.ANum{+n}", "Arr.BP.and.mk(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(n)), p), {HS}, XSF0(Tar.xfuel_at(n), XYX, p, hV(n), Arr.BP.and.r(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(XYX), 1n+p), h)))"),
-    "SXFirst": ("AArr", "Tar.AArr{a}", "XFR(Gzip.is_gzip(a), gz, x, v, path, size, k, files, W, p, {HS}, Arr.BP.and.r(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(Tar.xfuel_at(size)), 1n+p), h))"),
-    "SOIn": ("AGo", "Tar.AGo{}", "SOI(inner, src, f, files, W, p, {HS}, Arr.BP.and.l(inn(inner), Nat.is_lt(1n+Nat.double(f), 1n+p), Arr.BP.and.r(Wo.safe_all(files), Bool.and(inn(inner), Nat.is_lt(1n+Nat.double(f), 1n+p)), h)), Arr.BP.and.r(inn(inner), Nat.is_lt(1n+Nat.double(f), 1n+p), Arr.BP.and.r(Wo.safe_all(files), Bool.and(inn(inner), Nat.is_lt(1n+Nat.double(f), 1n+p)), h)))"),
-    "SOArr": ("AArr", "Tar.AArr{a}", "PLTW(f, ww, a, src, x, v, files, W, p, {HS}, {HW}, {HF})"),
-    "SOFeed": ("AArr", "Tar.AArr{a}", "PLTR(f, ww, Rr.gs_fed(a, start, k, s), path, x, v, files, W, p, {HS}, {HW}, {HF})"),
-    "SOYield": ("ANum", "Tar.ANum{n}", "PLTR(f, ww, Rr.gs_go(s), path, x, v, files, W, p, {HS}, {HW}, {HF})"),
+    "SXSize": ("ASize", "Tar.ASize{+n}", "Arr.BP.and.mk(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(n), n)), p), {HS}, XSF0(pot(Tar.xinner(n), n), XYX, p, hV(n), Arr.BP.and.r(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(XYX), 1n+p), h)))"),
+    "SXFirst": ("AArr", "Tar.AArr{a}", "XFR(Gzip.is_gzip(a), gz, x, v, path, size, k, files, W, p, {HS}, Arr.BP.and.r(Wo.safe_all(files), Nat.is_lt(2n+Nat.double(pot(Tar.xinner(size), size)), 1n+p), h))"),
 }
-HWv = "Arr.BP.and.l(wn(ww), Nat.is_lt(Nat.double(f), 1n+p), Arr.BP.and.r(Wo.safe_all(files), Bool.and(wn(ww), Nat.is_lt(Nat.double(f), 1n+p)), h))"
-HFv = "Arr.BP.and.r(wn(ww), Nat.is_lt(Nat.double(f), 1n+p), Arr.BP.and.r(Wo.safe_all(files), Bool.and(wn(ww), Nat.is_lt(Nat.double(f), 1n+p)), h))"
+HWv = {}
+HFv = {}
+for c in WS:
+    pt, nm, P, ag, ap, body = WS[c]
+    po = po_of(c)
+    inner = f"Bool.and({nm}, Nat.is_lt({po}, 1n+p))"
+    HS[c] = f"Arr.BP.and.l(Wo.safe_all(files), {inner}, h)"
+    PAT[c] = pt
+    HWv[c] = f"Arr.BP.and.l({nm}, Nat.is_lt({po}, 1n+p), Arr.BP.and.r(Wo.safe_all(files), {inner}, h))"
+    HFv[c] = f"Arr.BP.and.r({nm}, Nat.is_lt({po}, 1n+p), Arr.BP.and.r(Wo.safe_all(files), {inner}, h))"
+    if c == "SOIn":
+        body = "SOI(inner, src, f, o, files, W, p, {HS}, {HW}, {HF})"
+    GOOD[c] = (ag, ap, body)
 SZ = []
 for c, n in ST:
     if c == "SXSize":
@@ -128,7 +145,7 @@ for c, n in ST:
         hs = HS[c].replace("XYX", "Y")
         body = body.replace("{HS}", hs).replace("XYX", "Y")
         w(f"    case {PAT[c]}:\n      Arr.C1.Bool.clash.ft(XP(Tar.xt_turn_w(Tar.step(Tar.SXSize{{gz, x, v, path}}, ans), files, W), p), h)")
-        SZ.append("\n# the size's step (the start, whose bound Y is a parameter: a closed 2^52\n# would be unrolled by the checker)\ndef SZ(+p: Nat, +Y: Nat, hV: @n: U32 -> {Nat.is_lt(Tar.xfuel_at(n), 1n+Y) == True{} : Bool}, gz: Bool, +x: Bool, +v: Bool, +path: String, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +h: {Bool.and(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p)) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.step(Tar.SXSize{gz, x, v, path}, ans), files, W), p):\n  match ans:")
+        SZ.append("\n# the size's step (the start, whose bound Y is a parameter: a closed 2^85\n# would be unrolled by the checker)\ndef SZ(+p: Nat, +Y: Nat, hV: @n: U64.U64 -> {Nat.is_lt(pot(Tar.xinner(n), n), 1n+Y) == True{} : Bool}, gz: Bool, +x: Bool, +v: Bool, +path: String, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +h: {Bool.and(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+p)) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.step(Tar.SXSize{gz, x, v, path}, ans), files, W), p):\n  match ans:")
         for ac, an in ANS:
             if ac == a_good:
                 SZ.append(f"    case {a_pat}:\n      (Tar.xt_turn_w(Tar.x_size(gz, x, v, path, n), files, W), ({{==}}, {body}))")
@@ -136,7 +153,7 @@ for c, n in ST:
                 SZ.append(f"    case {pat(ac, an)}:\n      ({DIE}, ({{==}}, {hs}))")
     elif c in GOOD:
         a_good, a_pat, body = GOOD[c]
-        body = body.replace("{HS}", HS[c]).replace("{HW}", HWv).replace("{HF}", HFv)
+        body = body.replace("{HS}", HS[c]).replace("{HW}", HWv.get(c, "")).replace("{HF}", HFv.get(c, ""))
         w(f"    case {PAT[c]}:\n      match ans:")
         for ac, an in ANS:
             if ac == a_good:
@@ -155,13 +172,13 @@ sec("SOI")
 w("""
 # a member's message answered (so_in): the walk on to the next header, or
 # the member's put; any other inner state dies
-def SOI(inner: Tar.St, src: Tar.Src, +f: Nat, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hi: {inn(inner) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(f), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.so_in(inner, src, f), files, W), p):
+def SOI(inner: Tar.St, src: Tar.Src, +f: Nat, +o: U64.U64, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +hs: {Wo.safe_all(files) == True{} : Bool}, +hi: {inn(inner) == True{} : Bool}, +hp: {Nat.is_lt(1n+Nat.double(pot(f, o)), 1n+p) == True{} : Bool}) -> XP(Tar.xt_turn_w(Tar.so_in(inner, src, f, o), files, W), p):
   match inner:""")
 for c, n in ST:
     if c == "SWalk":
-        w("    case Tar.SWalk{q0, a, +off, +size, n, +x, +v}:\n      PLTW(f, Tar.WHead{Tar.next_off(off, size)}, a, src, x, v, files, W, p, hs, {==}, Arr.V.Lt.succ(Nat.double(f), p, hp))")
+        w("    case Tar.SWalk{q0, a, +off, +size, n, +x, +v}:\n      PLTW(f, o, Tar.WSkip{size, (off + 512 : U32), Ustar.padding(size)}, a, src, x, v, files, W, p, hs, {==}, Arr.V.Lt.succ(Nat.double(pot(f, o)), p, hp))")
     elif c == "SXSay":
-        w("    case Tar.SXSay{q0, a, +name, +off, +size, +n, +x, +v}:\n      CUTR(name, a, off, size, n, src, f, x, v, files, W, p, hs, hi, hp)")
+        w("    case Tar.SXSay{q0, a, +name, +off, +size, +n, +x, +v}:\n      CUTR(name, a, off, size, n, src, f, o, x, v, files, W, p, hs, hi, hp)")
     else:
         w(f"    case {pat(c, n)}:\n      ({DIE}, ({{==}}, hs))")
 
@@ -172,7 +189,7 @@ w("""
 def Z(st: Tar.St, +files: List<&2, Tar.Wf>, +h: {okl(st, files, 0n) == True{} : Bool}) -> {False{} == True{} : Bool}:
   match st:""")
 ZB = {
-    "SXFirst": ("Tar.SXFirst{a0, b0, c0, d0, +e0, g0}", "2n+Nat.double(Tar.xfuel_at(e0))", "Nat.is_lt(2n+Nat.double(Tar.xfuel_at(e0)), 0n)"),
+    "SXFirst": ("Tar.SXFirst{a0, b0, c0, d0, +e0, g0}", "2n+Nat.double(pot(Tar.xinner(e0), e0))", "Nat.is_lt(2n+Nat.double(pot(Tar.xinner(e0), e0)), 0n)"),
 }
 for c, n in ST:
     if c in ZB:
@@ -180,13 +197,11 @@ for c, n in ST:
         w(f"    case {p_}:\n      Equal.trans(Bool, False{{}}, {lt}, True{{}}, Equal.sym(Bool, {lt}, False{{}}, Arr.V.Lt.no0({x})), Arr.BP.and.r(Wo.safe_all(files), {lt}, h))")
     elif c == "SXSize":
         w("    case Tar.SXSize{a0, b0, c0, d0}:\n      h")
-    elif c == "SOIn":
-        lt = "Nat.is_lt(1n+Nat.double(f), 0n)"
-        w(f"    case Tar.SOIn{{inner, src, +f}}:\n      Equal.trans(Bool, False{{}}, {lt}, True{{}}, Equal.sym(Bool, {lt}, False{{}}, Arr.V.Lt.no0(1n+Nat.double(f))), Arr.BP.and.r(inn(inner), {lt}, Arr.BP.and.r(Wo.safe_all(files), Bool.and(inn(inner), {lt}), h)))")
-    elif c in ("SOArr", "SOFeed", "SOYield"):
-        lt = "Nat.is_lt(Nat.double(f), 0n)"
-        k = {"SOArr": "Tar.SOArr{ww, src, +f, x, v}", "SOFeed": "Tar.SOFeed{ww, s, start, k, path, +f, x, v}", "SOYield": "Tar.SOYield{ww, s, path, +f, x, v}"}[c]
-        w(f"    case {k}:\n      Equal.trans(Bool, False{{}}, {lt}, True{{}}, Equal.sym(Bool, {lt}, False{{}}, Arr.V.Lt.no0(Nat.double(f))), Arr.BP.and.r(wn(ww), {lt}, Arr.BP.and.r(Wo.safe_all(files), Bool.and(wn(ww), {lt}), h)))")
+    elif c in WS:
+        pt, nm, P = WS[c][0], WS[c][1], WS[c][2]
+        po = po_of(c)
+        lt = f"Nat.is_lt({po}, 0n)"
+        w(f"    case {pt}:\n      Equal.trans(Bool, False{{}}, {lt}, True{{}}, Equal.sym(Bool, {lt}, False{{}}, Arr.V.Lt.no0({po})), Arr.BP.and.r({nm}, {lt}, Arr.BP.and.r(Wo.safe_all(files), Bool.and({nm}, {lt}), h)))")
     else:
         w(f"    case {pat(c, n)}:\n      h")
 

@@ -51,18 +51,18 @@ def GEN(Y: Nat, +hY: {Nat.is_lt(0n, Y) == True{} : Bool}) -> {Nat.is_lt(3n+Nat.d
     case 1n+(+u):
       Nt.le.trans(Nat.double(u), Nat.double(Nat.double(Nat.double(u))), 2n+Nat.double(Nat.double(Nat.double(u))), Nt.le.trans(Nat.double(u), Nat.double(Nat.double(u)), Nat.double(Nat.double(Nat.double(u))), Nt.LE2(Nat.double(u)), Nt.LE2(Nat.double(Nat.double(u)))), Nt.le.addl(2n, Nat.double(Nat.double(Nat.double(u)))))
 
-# the start's potential is below 2^55
-def BIGX() -> {Nat.is_lt(3n+Nat.double(Arr.C4.Nat.up(52n, 1n)), Arr.C4.Nat.up(55n, 1n)) == True{} : Bool}:
-  LTR(3n+Nat.double(Arr.C4.Nat.up(52n, 1n)), Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(52n, 1n)))), Arr.C4.Nat.up(55n, 1n), Equal.sym(Nat, Arr.C4.Nat.up(55n, 1n), Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(52n, 1n)))), G3(52n)), GEN(Arr.C4.Nat.up(52n, 1n), POS(52n)))
+# the start's potential is below 2^88
+def BIGX() -> {Nat.is_lt(3n+Nat.double(Arr.C4.Nat.up(85n, 1n)), Arr.C4.Nat.up(88n, 1n)) == True{} : Bool}:
+  LTR(3n+Nat.double(Arr.C4.Nat.up(85n, 1n)), Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(85n, 1n)))), Arr.C4.Nat.up(88n, 1n), Equal.sym(Nat, Arr.C4.Nat.up(88n, 1n), Nat.double(Nat.double(Nat.double(Arr.C4.Nat.up(85n, 1n)))), G3(85n)), GEN(Arr.C4.Nat.up(85n, 1n), POS(85n)))
 
-# 2^55 requests (xt_run at depth 55, fu's XRE)
-def RUN(t: Tar.Xt, +h: {fin(Fu.xst(Arr.C4.Nat.up(55n, 1n), t)) == True{} : Bool}) -> {fin(Tar.xt_run(55n, t)) == True{} : Bool}:
-  %Equal.sym(Tar.Xt, Tar.xt_run(55n, t), Fu.xst(Arr.C4.Nat.up(55n, 1n), t), Fu.XRE(55n, t, Fu.XR(55n, t))) : {fin(_) == True{} : Bool}
+# 2^88 requests (xt_run at depth 55, fu's XRE)
+def RUN(t: Tar.Xt, +h: {fin(Fu.xst(Arr.C4.Nat.up(88n, 1n), t)) == True{} : Bool}) -> {fin(Tar.xt_run(88n, t)) == True{} : Bool}:
+  %Equal.sym(Tar.Xt, Tar.xt_run(88n, t), Fu.xst(Arr.C4.Nat.up(88n, 1n), t), Fu.XRE(88n, t, Fu.XR(88n, t))) : {fin(_) == True{} : Bool}
   h
 
 # the start: the size's step at 1 + P, then single steps from a state ok
 # at P
-def FS1(+P: Nat, +Y: Nat, hV: @n: U32 -> {Nat.is_lt(Tar.xfuel_at(n), 1n+Y) == True{} : Bool}, gz: Bool, +x: Bool, +v: Bool, +path: String, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +hs: {Wo.safe_all(files) == True{} : Bool}, +hP: {Nat.is_lt(3n+Nat.double(Y), 1n+P) == True{} : Bool}) -> {fin(Fu.xst(1n+P, Tar.Xt{Tar.SXSize{gz, x, v, path}, Tar.Xr{ans, files, False{}}, W})) == True{} : Bool}:
+def FS1(+P: Nat, +Y: Nat, hV: @n: U64.U64 -> {Nat.is_lt(pot(Tar.xinner(n), n), 1n+Y) == True{} : Bool}, gz: Bool, +x: Bool, +v: Bool, +path: String, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +hs: {Wo.safe_all(files) == True{} : Bool}, +hP: {Nat.is_lt(3n+Nat.double(Y), 1n+P) == True{} : Bool}) -> {fin(Fu.xst(1n+P, Tar.Xt{Tar.SXSize{gz, x, v, path}, Tar.Xr{ans, files, False{}}, W})) == True{} : Bool}:
   NX(P, Tar.xt_turn_w(Tar.step(Tar.SXSize{gz, x, v, path}, ans), files, W), SZ(P, Y, hV, gz, x, v, path, ans, files, W, amk(Wo.safe_all(files), Nat.is_lt(3n+Nat.double(Y), 1n+P), hs, hP)), y => hy => IND(P, y, hy))
 
 # a positive number is a successor
@@ -73,14 +73,14 @@ def SUC(Y: Nat, +hY: {Nat.is_lt(0n, Y) == True{} : Bool}) -> Sigma<&1, &1, Nat, 
     case 1n+r:
       (r, {==})
 
-def FIN2(+bytes: List<&2, U32>, +gz: Bool, s: Sigma<&1, &1, Nat, r => {Arr.C4.Nat.up(55n, 1n) == 1n+r : Nat}>) -> {fin(Tar.extract_run(bytes, gz)) == True{} : Bool}:
+def FIN2(+bytes: List<&2, U32>, +gz: Bool, s: Sigma<&1, &1, Nat, r => {Arr.C4.Nat.up(88n, 1n) == 1n+r : Nat}>) -> {fin(Tar.extract_run(bytes, gz)) == True{} : Bool}:
   match s:
     case (+r, +e):
-      RUN(Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]), Equal.trans(Bool, fin(Fu.xst(Arr.C4.Nat.up(55n, 1n), Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), fin(Fu.xst(1n+r, Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), True{}, Equal.cong(Nat, Bool, z => fin(Fu.xst(z, Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), Arr.C4.Nat.up(55n, 1n), 1n+r, e), FS1(r, Arr.C4.Nat.up(52n, 1n), n => VLE(n), gz, True{}, False{}, "in", Tar.ANum{Tar.fsize(bytes)}, [], [Tar.Wf{"in", bytes}], {==}, LTR(3n+Nat.double(Arr.C4.Nat.up(52n, 1n)), Arr.C4.Nat.up(55n, 1n), 1n+r, e, BIGX()))))
+      RUN(Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]), Equal.trans(Bool, fin(Fu.xst(Arr.C4.Nat.up(88n, 1n), Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), fin(Fu.xst(1n+r, Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), True{}, Equal.cong(Nat, Bool, z => fin(Fu.xst(z, Tar.xt_turn_w(Tar.x_start(gz, True{}, False{}, "in"), [], [Tar.Wf{"in", bytes}]))), Arr.C4.Nat.up(88n, 1n), 1n+r, e), FS1(r, Arr.C4.Nat.up(85n, 1n), n => VLE(n), gz, True{}, False{}, "in", Tar.ASize{Tar.fsize(bytes)}, [], [Tar.Wf{"in", bytes}], {==}, LTR(3n+Nat.double(Arr.C4.Nat.up(85n, 1n)), Arr.C4.Nat.up(88n, 1n), 1n+r, e, BIGX()))))
 
 # tar x of any bytes ends stopped, with safe files
 def FIN(+bytes: List<&2, U32>, +gz: Bool) -> {fin(Tar.extract_run(bytes, gz)) == True{} : Bool}:
-  FIN2(bytes, gz, SUC(Arr.C4.Nat.up(55n, 1n), POS(55n)))
+  FIN2(bytes, gz, SUC(Arr.C4.Nat.up(88n, 1n), POS(88n)))
 
 # reversing keeps the names safe
 def SRG(xs: List<&2, Tar.Wf>, +acc: List<&2, Tar.Wf>, +h1: {Wo.safe_all(xs) == True{} : Bool}, +h2: {Wo.safe_all(acc) == True{} : Bool}) -> {Wo.safe_all(List.reverse.go(&2, Tar.Wf, xs, acc)) == True{} : Bool}:
@@ -103,7 +103,7 @@ def FS(t: Tar.Xt, +h: {fin(t) == True{} : Bool}) -> {Wo.safe_all(Tar.xt_out(t)) 
 # Exported
 # --------
 
-# tar x of any bytes stops within its 2^55 requests
+# tar x of any bytes stops within its 2^88 requests
 def TOTAL(+bytes: List<&2, U32>, +gz: Bool) -> {Tar.extract_done(bytes, gz) == True{} : Bool}:
   FD(Tar.extract_run(bytes, gz), FIN(bytes, gz))
 

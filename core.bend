@@ -839,8 +839,8 @@ def walk_next(fuel: Nat, h: Ustar.Hdr, +n: U32, +extract: Bool, +verbose: Bool) 
 # the files written before it stay.
 #
 # Fuel: every look at the window spends a unit of a Nat fuel of at most
-# xinner() = 2^20; when it is spent, the walk asks a yield (QThreads) and
-# goes on with xinner() more, spending a unit of a U64 count o, set to the
+# xinner(o) = 2^20; when it is spent, the walk asks a yield (QThreads) and
+# goes on with xinner(o) more, spending a unit of a U64 count o, set to the
 # input's size at the start (so (size + 1) 2^20 looks in all, and no Nat
 # past 2^20 at run time). A run ends.
 
@@ -852,9 +852,12 @@ def pow2v(d: Nat, +v: Nat) -> Nat:
     case 1n+p:
       Nat.double(pow2v(p, v))
 
-# the looks between two yields
-def xinner() -> Nat:
-  pow2v(20n, 1n)
+# the looks between two yields, 2^20 (it takes the yields' count o apart
+# only so that a proof, o unknown, keeps it folded)
+def xinner(o: U64.U64) -> Nat:
+  match o:
+    case U64.U64{hi, lo}:
+      pow2v(20n, 1n)
 
 # 2^64 - 1: the yields of a walk of the standard input (its size unknown)
 def u64_max() -> U64.U64:
@@ -1125,7 +1128,7 @@ def win_go(r: Src & U32 & Bool, w: Want, a: Array<U32>, f: Nat, +o: U64.U64, +x:
   (src, n, eof) = r
   win_want(w, a, src, n, eof, f, o, x, v)
 
-# the inner fuel spent: a yield, then xinner() more (one of o spent), or
+# the inner fuel spent: a yield, then xinner(o) more (one of o spent), or
 # the step limit
 def park_win(z: Bool, +o: U64.U64, w: Want, a: Array<U32>, src: Src, +x: Bool, +v: Bool) -> Go:
   match z:
@@ -1175,9 +1178,9 @@ def so_in(st: St, src: Src, f: Nat, +o: U64.U64) -> Go:
 def x_gz(z: Bool, a: Array<U32>, +x: Bool, +v: Bool, +path: String, +size: U64.U64, +k: U32) -> Go:
   match z:
     case True{}:
-      pl_go(xinner(), size, AcRd{WHead{0}, Rr.gs_start(a, k, size, 1048576), path}, x, v)
+      pl_go(xinner(size), size, AcRd{WHead{0}, Rr.gs_start(a, k, size, 1048576), path}, x, v)
     case False{}:
-      pl_go(xinner(), size, AcWin{WHead{0}, a, CFile{k, U64.zero(), size, path}}, x, v)
+      pl_go(xinner(size), size, AcWin{WHead{0}, a, CFile{k, U64.zero(), size, path}}, x, v)
 
 def x_first(r: Array<U32> & Bool, gz: Bool, +x: Bool, +v: Bool, +path: String, +size: U64.U64, +k: U32) -> Go:
   (a, magic) = r
@@ -1197,9 +1200,9 @@ def x_start(gz: Bool, +x: Bool, +v: Bool, +path: String) -> Go:
 def in_go(z: Bool, +short: Bool, a: Array<U32>, +got: U32, +x: Bool, +v: Bool) -> Go:
   match z:
     case True{}:
-      pl_go(xinner(), u64_max(), AcRd{WHead{0}, Rr.gs_start(a, got, Bool.pick(U64.U64, short, U64.from_u32(got), u64_max()), 1048576), "/dev/stdin"}, x, v)
+      pl_go(xinner(u64_max()), u64_max(), AcRd{WHead{0}, Rr.gs_start(a, got, Bool.pick(U64.U64, short, U64.from_u32(got), u64_max()), 1048576), "/dev/stdin"}, x, v)
     case False{}:
-      pl_go(xinner(), u64_max(), AcWin{WHead{0}, a, CIn{got, U64.zero(), short, "/dev/stdin"}}, x, v)
+      pl_go(xinner(u64_max()), u64_max(), AcWin{WHead{0}, a, CIn{got, U64.zero(), short, "/dev/stdin"}}, x, v)
 
 def in_peek(r: Array<U32> & Bool, +got: U32, gz: Bool, +x: Bool, +v: Bool) -> Go:
   (a, magic) = r
@@ -1418,10 +1421,10 @@ def step(st: St, ans: Ans) -> Go:
       fed_in(r, w, s, off, start, k, path, f, o, x, v)
     case SOYield{w, s, path, f, o, x, v}, ANum{k}:
       pl_go(f, o, AcRd{w, Rr.gs_go(s), path}, x, v)
-    case SOWin{w, a, src, o, x, v}, ANum{k}:
-      pl_go(xinner(), o, AcWin{w, a, src}, x, v)
-    case SORd{w, q, path, o, x, v}, ANum{k}:
-      pl_go(xinner(), o, AcRd{w, q, path}, x, v)
+    case SOWin{w, a, src, +o, x, v}, ANum{k}:
+      pl_go(xinner(o), o, AcWin{w, a, src}, x, v)
+    case SORd{w, q, path, +o, x, v}, ANum{k}:
+      pl_go(xinner(o), o, AcRd{w, q, path}, x, v)
     case SLSize{path}, ASize{n}:
       ls_start(path, n)
     case SLFirst{path, n, got}, AArr{a}:
