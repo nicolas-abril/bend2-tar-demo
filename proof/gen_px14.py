@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # Writes proof/px14.bend: the plain round trip's walk. One look at a file
 # window keeps px1's invariant (WSTEP: px13's HDX, px8's DTX, px6's WEND),
-# the walk until its next request keeps it (PLX), a member's put after its
-# message (CUTP), the run's step (STD, one case per state and answer, read
-# off core.bend's St and Ans), n steps (IXD), and a stopped run's files
-# (XOUT). Run from bend2-tar-demo: python3 proof/gen_px14.py
+# the inner fuel spent parks the walk for a yield (PARK: the want's
+# potential is below bud(0, o) = 2^20 o, so o is not 0, and bud(xinner(o -
+# 1), o - 1) = bud(0, o)), the walk until its next request keeps it (PLX),
+# a member's put after its message (CUTP), the run's step (STD, one case
+# per state and answer, read off core.bend's St and Ans), n steps (IXD),
+# and a stopped run's files (XOUT). Run from bend2-tar-demo:
+# python3 proof/gen_px14.py
 import re, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
@@ -27,19 +30,21 @@ ANS = ctors('Ans')
 def plain(nm, fields, sfx=''):
     return 'Tar.' + nm + '{' + ', '.join(f + sfx for f in fields) + '}'
 
-Y = "List.drop(&2, U32, X, U32.to_nat(B))"
+Y = "List.drop(&2, U32, X, U64.to_nat(B))"
 A = "Arr.AR.toArr(tr)"
 CFI = 'Tar.CFile{n, B, S, "in"}'
-FXW = "+files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>, +hbig: {BL.large(X) == True{} : Bool}"
-FXA = "files, X, W, hbig"
-WA = "X, n, B, S, tr, hS1, hS2, hB, hX, hn, hp, hu"
-PWF = ["+h0", "+hS1", "+hS2", "+hB", "+hX", "e", "+h5", "w6", "+hn", "wn"]
+FXW = "+files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>"
+FXA = "files, X, W"
+WA = "X, n, B, S, tr, hS, hB, hX, hn, hp, hu"
+PWF = ["+h0", "+hS", "+hB", "+hX", "e", "+h5", "w6", "+hn", "wn"]
 WNF = ["+tr", "+ea", "+hp", "+hu"]
 HKF = ["R", "+hd", "+h2", "+h3", "+H", "+hH", "+q", "+h4", "+hF"]
-DKF = ["+Dp", "+Dr", "+P", "R", "+F0", "+h0", "+h1", "+h2", "+h2n", "+h3", "+h4", "+H", "+hH", "+h5", "+q", "+hq", "+hF"]
-PPF = ["pw", "+he", "+D", "+P", "R", "+h1", "+h2", "+h3", "+h4", "+H", "+hH", "+h5", "+q", "+hq", "+h6", "+h7"]
-TK = "Tar.umin(left, Tar.pick(U32.is_lt(t, n), (n - t : U32), 0))"
+DKF = ["+Dp", "+Dr", "R", "+F0", "+h0", "+h1", "+hP", "+h2", "+h2n", "+h3", "+h4", "+H", "+hH", "+q", "+hq", "+hF"]
+PPF = ["pw", "+he", "+D", "R", "+h1", "+h2", "+h3", "+h4", "+H", "+hH", "+q", "+hq", "+h6", "+h7"]
+TK = "U64.clamp(left, Tar.room_at(t, n))"
 COND = "(U32.is_lt(32768, n) && U32.is_le(t, (n - 32768 : U32)))"
+EOF = "U64.le(U64.sub(S, B), U64.from_u32(n))"
+BUD = "P1.bud(p, o)"
 
 L = []
 def emit(s=""):
@@ -54,10 +59,16 @@ import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/ustar/tar.bend as T
+import ../../bend2-libs/ustar/ustar.bend as Ustar
+import ../../bend2-libs/u64/u64.bend as U64
+import ../../bend2-libs/u64/LAWS.bend as UL
+import ../../bend2-libs/u64/proof/nat.bend as Nx
 import ../core.bend as Tar
 import ./fu.bend as Fu
+import ./sf.bend as Sf
 import ./wk1.bend as W1
 import ./px1.bend as P1
+import ./px3.bend as P3
 import ./px4.bend as P4
 import ./px6.bend as P6
 import ./px8.bend as P8
@@ -68,87 +79,109 @@ import ./px13.bend as P13
 # --------
 ''')
 
-# WS.hd
-G_HD = f"P4.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WHead{{t}}, a, p, True{{}}, v), p, files, X, W)"
+G_HD = f"P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WHead{{t}}, a, p, o, True{{}}, v), {BUD}, files, X, W)"
 emit(f"""# a header want: the window's array is its tree's, its path "in", eof e
-def WS.hd(+t: U32, -a: Array<U32>, +n: U32, +B: U32, +S: U32, +path: String, +p: Nat, +v: Bool, {FXW}, pw: P1.pwin(a, n, B, S, path, X), pk: P1.pwant(Tar.WHead{{t}}, files, {Y}, n, 1n+p, W))
+def WS.hd(+t: U32, -a: Array<U32>, +n: U32, +B: U64.U64, +S: U64.U64, +path: String, +p: Nat, +o: U64.U64, +v: Bool, {FXW}, pw: P1.pwin(a, n, B, S, path, X), pk: P1.pwant(Tar.WHead{{t}}, files, {Y}, n, 1n+{BUD}, W))
     -> {G_HD}:""")
 body = [
-  f"%ea : P4.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WHead{{t}}, _, p, True{{}}, v), p, files, X, W)",
-  f"%Equal.sym(String, path, \"in\", h0) : P4.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, _}}), Tar.WHead{{t}}, {A}, p, True{{}}, v), p, files, X, W)",
-  f"%Equal.sym(Bool, U32.is_le((S - B : U32), n), e, h5) : P4.PAD(Tar.hd_go(_, {COND}, {A}, t, n, {CFI}, p, True{{}}, v), p, files, X, W)",
-  f"P13.HDX(e, {COND}, {WA}, h5, w6, files, W, p, v, t, hbig, {{==}}, pk)",
+  f"%ea : P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WHead{{t}}, _, p, o, True{{}}, v), {BUD}, files, X, W)",
+  f"%Equal.sym(String, path, \"in\", h0) : P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, _}}), Tar.WHead{{t}}, {A}, p, o, True{{}}, v), {BUD}, files, X, W)",
+  f"%Equal.sym(Bool, {EOF}, e, h5) : P3.PAD(Tar.hd_go(_, {COND}, {A}, t, n, {CFI}, p, o, True{{}}, v), {BUD}, files, X, W)",
+  f"P13.HDX(e, {COND}, {WA}, h5, w6, files, W, p, o, v, t, {{==}}, pk)",
 ]
 L.extend(destr("pw", PWF, destr("wn", WNF, body, 0), 2))
 emit("")
 
-G_DT = f"P4.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WData{{name, left, t, next}}, a, p, True{{}}, v), p, files, X, W)"
+G_DT = f"P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WData{{name, left, t, pad}}, a, p, o, True{{}}, v), {BUD}, files, X, W)"
 emit(f"""# a data want
-def WS.dt(+name: String, +left: U32, +t: U32, +next: U32, -a: Array<U32>, +n: U32, +B: U32, +S: U32, +path: String, +p: Nat, +v: Bool, {FXW}, pw: P1.pwin(a, n, B, S, path, X), pk: P1.pwant(Tar.WData{{name, left, t, next}}, files, {Y}, n, 1n+p, W))
+def WS.dt(+name: String, +left: U64.U64, +t: U32, +pad: U32, -a: Array<U32>, +n: U32, +B: U64.U64, +S: U64.U64, +path: String, +p: Nat, +o: U64.U64, +v: Bool, {FXW}, pw: P1.pwin(a, n, B, S, path, X), pk: P1.pwant(Tar.WData{{name, left, t, pad}}, files, {Y}, n, 1n+{BUD}, W))
     -> {G_DT}:""")
 body = [
-  f"%ea : P4.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WData{{name, left, t, next}}, _, p, True{{}}, v), p, files, X, W)",
-  f"%Equal.sym(String, path, \"in\", h0) : P4.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, _}}), Tar.WData{{name, left, t, next}}, {A}, p, True{{}}, v), p, files, X, W)",
-  f"%Equal.sym(Bool, U32.is_le((S - B : U32), n), e, h5) : P4.PAD(Tar.dt_go(U32.is_eq(left, 0), U32.is_eq({TK}, 0), _, name, left, {TK}, t, next, {A}, {CFI}, p, True{{}}, v), p, files, X, W)",
-  f"P8.DTX(U32.is_eq(left, 0), U32.is_eq({TK}, 0), e, {WA}, h5, w6, files, W, p, v, name, left, t, next, {{==}}, {{==}}, pk)",
+  f"%ea : P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WData{{name, left, t, pad}}, _, p, o, True{{}}, v), {BUD}, files, X, W)",
+  f"%Equal.sym(String, path, \"in\", h0) : P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, _}}), Tar.WData{{name, left, t, pad}}, {A}, p, o, True{{}}, v), {BUD}, files, X, W)",
+  f"%Equal.sym(Bool, {EOF}, e, h5) : P3.PAD(Tar.dt_go(U64.is_zero(left), U32.is_eq({TK}, 0), _, name, left, {TK}, t, pad, {A}, {CFI}, p, o, True{{}}, v), {BUD}, files, X, W)",
+  f"P8.DTX(U64.is_zero(left), U32.is_eq({TK}, 0), e, {WA}, h5, w6, files, W, p, o, v, name, left, t, pad, {{==}}, {{==}}, pk)",
 ]
 L.extend(destr("pw", PWF, destr("wn", WNF, body, 0), 2))
 emit("")
 
-emit(f"""def WS.g(w: Tar.Want, -a: Array<U32>, +n: U32, +B: U32, +S: U32, +path: String, +p: Nat, +v: Bool, {FXW}, pw: P1.pwin(a, n, B, S, path, X), pk: P1.pwant(w, files, {Y}, n, 1n+p, W))
-    -> P4.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), w, a, p, True{{}}, v), p, files, X, W):
+emit(f"""def WS.g(w: Tar.Want, -a: Array<U32>, +n: U32, +B: U64.U64, +S: U64.U64, +path: String, +p: Nat, +o: U64.U64, +v: Bool, {FXW}, pw: P1.pwin(a, n, B, S, path, X), pk: P1.pwant(w, files, {Y}, n, 1n+{BUD}, W))
+    -> P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), w, a, p, o, True{{}}, v), {BUD}, files, X, W):
   match w:
     case Tar.WHead{{+t}}:
-      WS.hd(t, a, n, B, S, path, p, v, {FXA}, pw, pk)
-    case Tar.WData{{+name, +left, +t, +next}}:
-      WS.dt(name, left, t, next, a, n, B, S, path, p, v, {FXA}, pw, pk)
+      WS.hd(t, a, n, B, S, path, p, o, v, {FXA}, pw, pk)
+    case Tar.WData{{+name, +left, +t, +pad}}:
+      WS.dt(name, left, t, pad, a, n, B, S, path, p, o, v, {FXA}, pw, pk)
+    case Tar.WSkip{{left, t, pad}}:
+      Empty.absurd(P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WSkip{{left, t, pad}}, a, p, o, True{{}}, v), {BUD}, files, X, W), pk)
     case Tar.WEnd{{}}:
       match pk:
         case (+hr, +hp0):
-          P6.WEND(U32.is_le((S - B : U32), n), a, n, B, S, path, p, v, files, X, W, hr)
+          P6.WEND({EOF}, a, n, B, S, path, p, o, v, {BUD}, files, X, W, hr)
 
 # one look at the window, a unit of fuel spent
-def WSTEP(w: Tar.Want, -a: Array<U32>, src: Tar.Src, +p: Nat, +v: Bool, {FXW}, pi: P1.pwi(w, a, src, 1n+p, files, X, W))
-    -> P4.PAD(Tar.win_go(Tar.src_win(src), w, a, p, True{{}}, v), p, files, X, W):
+def WSTEP(w: Tar.Want, -a: Array<U32>, src: Tar.Src, +p: Nat, +o: U64.U64, +v: Bool, {FXW}, pi: P1.pwi(w, a, src, 1n+{BUD}, files, X, W))
+    -> P3.PAD(Tar.win_go(Tar.src_win(src), w, a, p, o, True{{}}, v), {BUD}, files, X, W):
   match src:
     case Tar.CFile{{+n, +B, +S, +path}}:
       match pi:
         case (pw, pk):
-          WS.g(w, a, n, B, S, path, p, v, {FXA}, pw, pk)
-    case Tar.CMem{{n}}:
-      Empty.absurd(P4.PAD(Tar.win_go(Tar.src_win(Tar.CMem{{n}}), w, a, p, True{{}}, v), p, files, X, W), pi)
+          WS.g(w, a, n, B, S, path, p, o, v, {FXA}, pw, pk)
+    case Tar.CIn{{n, base, eof, path}}:
+      Empty.absurd(P3.PAD(Tar.win_go(Tar.src_win(Tar.CIn{{n, base, eof, path}}), w, a, p, o, True{{}}, v), {BUD}, files, X, W), pi)
     case Tar.CGz{{s, n, eof, path}}:
-      Empty.absurd(P4.PAD(Tar.win_go(Tar.src_win(Tar.CGz{{s, n, eof, path}}), w, a, p, True{{}}, v), p, files, X, W), pi)
+      Empty.absurd(P3.PAD(Tar.win_go(Tar.src_win(Tar.CGz{{s, n, eof, path}}), w, a, p, o, True{{}}, v), {BUD}, files, X, W), pi)
 
-# no look without fuel
-def PWZ(w: Tar.Want, +files: List<&2, Tar.Wf>, +Y: List<&2, U32>, +n: U32, +W: List<&2, Tar.Wf>, pk: P1.pwant(w, files, Y, n, 0n, W)) -> Empty:
-  match w:
-    case Tar.WHead{{+t}}:""")
-L.extend(destr("pk", HKF, ["Nt.lt0.no(Empty, P1.ph(Pk.lenn(Y), H, 1n), hF)"], 6))
-emit("    case Tar.WData{+name, +left, +t, +next}:")
-L.extend(destr("pk", DKF, ["Nt.lt0.no(Empty, P1.ph(Pk.lenn(Y), H, P1.dph(left, t, n)), hF)"], 6))
-body = [
-  "%he : GX(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), size}, off, size, _, Tar.CFile{n2, B, S, path}, f, True{}, v), files, X, W)",
-  "%ea : GX(Tar.cut(Tar.QPut{name, _, (off + 512 : U32), size}, off, size, n2, Tar.CFile{n2, B, S, path}, f, True{}, v), files, X, W)",
-  f"%Equal.sym(String, path, \"in\", h0) : GX(Tar.cut(Tar.QPut{{name, {A}, (off + 512 : U32), size}}, off, size, n2, Tar.CFile{{n2, B, S, _}}, f, True{{}}, v), files, X, W)",
-  f"(Tar.cut(Tar.QPut{{name, {A}, (off + 512 : U32), size}}, off, size, n2, Tar.CFile{{n2, B, S, \"in\"}}, f, True{{}}, v), ({{==}}, P11.CUT(X, W, files, n2, B, S, f, v, tr, P8.PWB(X, n2, B, S, tr, hS1, hS2, hB, hX, hn, hp, hu, e, h5, w6), hp, hu, hn, name, off, size, D, P, R, h1, h2, h3, h4, H, hH, h5p, q, hq,",
-  "  Equal.trans(Bool, Nat.is_lt(U32.to_nat(n2), U32.to_nat((off + 512 : U32))), Nat.is_lt(U32.to_nat(n), U32.to_nat((off + 512 : U32))), False{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(z), U32.to_nat((off + 512 : U32))), n2, n, he), h6), h7)))",
-]
-emit(f"""    case Tar.WEnd{{}}:
-      match pk:
-        case (+hr, +h0):
-          Nt.lt0.no(Empty, 0n, h0)
+# The yield
+# ---------
 
-def PW0(w: Tar.Want, -a: Array<U32>, src: Tar.Src, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>, h: P1.pwi(w, a, src, 0n, files, X, W)) -> Empty:
-  match src:
-    case Tar.CFile{{+n, +B, +S, +path}}:
-      match h:
-        case (pw, pk):
-          PWZ(w, files, {Y}, n, W, pk)
-    case Tar.CMem{{n}}:
-      h
-    case Tar.CGz{{s, n, eof, path}}:
-      h
+# x < F: F is positive
+def LTP0(+x: Nat, F: Nat, +h: {{Nat.is_lt(x, F) == True{{}} : Bool}}) -> {{Nat.is_lt(0n, F) == True{{}} : Bool}}:
+  match F:
+    case 0n:
+      Arr.C1.Bool.clash.tf({{Nat.is_lt(0n, 0n) == True{{}} : Bool}}, Equal.trans(Bool, True{{}}, Nat.is_lt(x, 0n), False{{}}, Equal.sym(Bool, Nat.is_lt(x, 0n), True{{}}, h), P4.LTZ(x)))
+    case 1n+r:
+      {{==}}
+
+# 2^20 T positive: T is not 0
+def UZ(T: Nat, +h: {{Nat.is_lt(0n, U64.up(20n, T)) == True{{}} : Bool}}) -> {{Nat.is_eq(T, 0n) == False{{}} : Bool}}:
+  match T:
+    case 0n:
+      Arr.C1.Bool.clash.ft({{Nat.is_eq(0n, 0n) == False{{}} : Bool}}, h)
+    case 1n+r:
+      {{==}}
+
+def OZ(+o: U64.U64, +h: {{Nat.is_lt(0n, {BUD.replace('p,', '0n,')}) == True{{}} : Bool}}) -> {{U64.is_zero(o) == False{{}} : Bool}}:
+  Equal.trans(Bool, U64.is_zero(o), Nat.is_eq(U64.to_nat(o), 0n), False{{}}, UL.is_zero(o), UZ(U64.to_nat(o), h))
+
+# the inner fuel is 2^20 (o taken apart)
+# (as a Bool, computed: comparing the two unary 2^20s as terms overflows)
+def XIB(o: U64.U64) -> {{Nat.is_eq(Tar.xinner(o), U64.up(20n, 1n)) == True{{}} : Bool}}:
+  match o:
+    case U64.U64{{hi, lo}}:
+      {{==}}
+
+def XI(+o: U64.U64) -> {{Tar.xinner(o) == U64.up(20n, 1n) : Nat}}:
+  Pk.eq.true(Tar.xinner(o), U64.up(20n, 1n), XIB(o))
+
+# after a yield the budget is the same (d kept abstract: 2^20 is never
+# expanded)
+def EQFg(+d: Nat, +o: U64.U64, +hz: {{U64.is_zero(o) == False{{}} : Bool}}, +Ki: Nat, +eK: {{Ki == U64.up(d, 1n) : Nat}})
+    -> {{U64.up(d, U64.to_nat(o)) == Nat.add(Ki, U64.up(d, U64.to_nat(U64.sub_u32(o, 1)))) : Nat}}:
+  +T1 = U64.to_nat(U64.sub_u32(o, 1))
+  Equal.trans(Nat, U64.up(d, U64.to_nat(o)), U64.up(d, 1n+T1), Nat.add(Ki, U64.up(d, T1)),
+    Equal.cong(Nat, Nat, z => U64.up(d, z), U64.to_nat(o), 1n+T1, Sf.YE(o, hz)),
+    Equal.trans(Nat, U64.up(d, 1n+T1), Nat.add(U64.up(d, 1n), U64.up(d, T1)), Nat.add(Ki, U64.up(d, T1)),
+      Nx.upadd(d, 1n, T1),
+      Equal.cong(Nat, Nat, z => Nat.add(z, U64.up(d, T1)), U64.up(d, 1n), Ki, Equal.sym(Nat, Ki, U64.up(d, 1n), eK))))
+
+def EQF(+o: U64.U64, +hz: {{U64.is_zero(o) == False{{}} : Bool}}) -> {{P1.bud(0n, o) == P1.bud(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1)) : Nat}}:
+  EQFg(20n, o, hz, Tar.xinner(U64.sub_u32(o, 1)), XI(U64.sub_u32(o, 1)))
+
+# a window and want, moved to an equal budget
+def PWT(-w: Tar.Want, -a: Array<U32>, -src: Tar.Src, +F1: Nat, +F2: Nat, +e: {{F2 == F1 : Nat}}, {FXW}, h: P1.pwi(w, a, src, F2, files, X, W)) -> P1.pwi(w, a, src, F1, files, X, W):
+  %e : P1.pwi(w, a, src, _, files, X, W)
+  h
 
 # The walk
 # --------
@@ -157,8 +190,49 @@ def PW0(w: Tar.Want, -a: Array<U32>, src: Tar.Src, +files: List<&2, Tar.Wf>, +X:
 def GX(e: Tar.Go, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>) -> Type:
   Sigma<&1, &1, Tar.Go, y => Sigma<&1, &1, {{e == y : Tar.Go}}, h => P1.pgi(y, files, X, W)>>
 
+# the inner fuel spent (o not 0): a yield, answered with the budget kept
+def PARK.k(+o: U64.U64, w: Tar.Want, a: Array<U32>, src: Tar.Src, +v: Bool, {FXW}, +hz: {{U64.is_zero(o) == False{{}} : Bool}}, h: P1.pwi(w, a, src, P1.bud(0n, o), files, X, W))
+    -> GX(Tar.park_win(U64.is_zero(o), o, w, a, src, True{{}}, v), files, X, W):
+  %Equal.sym(Bool, U64.is_zero(o), False{{}}, hz) : GX(Tar.park_win(_, o, w, a, src, True{{}}, v), files, X, W)
+  (Tar.park_win(False{{}}, o, w, a, src, True{{}}, v), ({{==}}, ({{==}}, ({{==}}, PWT(w, a, src, P1.bud(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1)), P1.bud(0n, o), EQF(o, hz), {FXA}, h)))))
+
+# o is not 0: the want's potential is below bud(0, o) (each case rebuilt)
+def PARK.w(+o: U64.U64, w: Tar.Want, a: Array<U32>, +n: U32, +B: U64.U64, +S: U64.U64, +path: String, +v: Bool, {FXW}, pw: P1.pwin(a, n, B, S, path, X), pk: P1.pwant(w, files, {Y}, n, P1.bud(0n, o), W))
+    -> GX(Tar.park_win(U64.is_zero(o), o, w, a, Tar.CFile{{n, B, S, path}}, True{{}}, v), files, X, W):
+  match w:
+    case Tar.WHead{{+t}}:""")
+def tup(fs):
+    ns = [f.lstrip('+') for f in fs]
+    s = ns[-1]
+    for x in reversed(ns[:-1]):
+        s = f"({x}, {s})"
+    return s
+PCF = 'Tar.CFile{n, B, S, path}'
+L.extend(destr("pk", HKF, [f"PARK.k(o, Tar.WHead{{t}}, a, {PCF}, v, {FXA}, OZ(o, LTP0(P1.ph(Pk.lenn({Y}), H, 1n), P1.bud(0n, o), hF)), (pw, {tup(HKF)}))"], 6))
+emit("    case Tar.WData{+name, +left, +t, +pad}:")
+L.extend(destr("pk", DKF, [f"PARK.k(o, Tar.WData{{name, left, t, pad}}, a, {PCF}, v, {FXA}, OZ(o, LTP0(P1.ph(Pk.lenn({Y}), H, P1.dph(left, t, n)), P1.bud(0n, o), hF)), (pw, {tup(DKF)}))"], 6))
+emit(f"""    case Tar.WSkip{{left, t, pad}}:
+      Empty.absurd(GX(Tar.park_win(U64.is_zero(o), o, Tar.WSkip{{left, t, pad}}, a, {PCF}, True{{}}, v), files, X, W), pk)
+    case Tar.WEnd{{}}:
+      match pk:
+        case (+hr, +h0):
+          PARK.k(o, Tar.WEnd{{}}, a, {PCF}, v, {FXA}, OZ(o, h0), (pw, (hr, h0)))
+
+def PARK(+o: U64.U64, w: Tar.Want, a: Array<U32>, src: Tar.Src, +v: Bool, {FXW}, h: P1.pwi(w, a, src, P1.bud(0n, o), files, X, W))
+    -> GX(Tar.park_win(U64.is_zero(o), o, w, a, src, True{{}}, v), files, X, W):
+  match src:
+    case Tar.CFile{{+n, +B, +S, +path}}:
+      match h:
+        case (pw, pk):
+          PARK.w(o, w, a, n, B, S, path, v, {FXA}, pw, pk)
+    case Tar.CIn{{n, base, eof, path}}:
+      Empty.absurd(GX(Tar.park_win(U64.is_zero(o), o, w, a, Tar.CIn{{n, base, eof, path}}, True{{}}, v), files, X, W), h)
+    case Tar.CGz{{s, n, eof, path}}:
+      Empty.absurd(GX(Tar.park_win(U64.is_zero(o), o, w, a, Tar.CGz{{s, n, eof, path}}, True{{}}, v), files, X, W), h)
+""")
+emit(f"""
 # the walk until its next request keeps the invariant
-def PLX(+F: Nat, -act0: Tar.Act, {FXW}, +v: Bool, r: P4.PAD(act0, F, files, X, W)) -> GX(Tar.pl_go(F, act0, True{{}}, v), files, X, W):
+def PLX(+F: Nat, +o: U64.U64, -act0: Tar.Act, {FXW}, +v: Bool, r: P3.PAD(act0, P1.bud(F, o), files, X, W)) -> GX(Tar.pl_go(F, o, act0, True{{}}, v), files, X, W):
   match F:
     case 0n:
       match r:
@@ -167,16 +241,17 @@ def PLX(+F: Nat, -act0: Tar.Act, {FXW}, +v: Bool, r: P4.PAD(act0, F, files, X, W
             case Tar.AcGo{{g}}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcGo{{g}}, e) : GX(Tar.pl_go(0n, _, True{{}}, v), files, X, W)
+                  %Equal.sym(Tar.Act, act0, Tar.AcGo{{g}}, e) : GX(Tar.pl_go(0n, o, _, True{{}}, v), files, X, W)
                   (g, ({{==}}, hy))
             case Tar.AcWin{{w, a, src}}:
               match q:
                 case (e, hy):
-                  Empty.absurd(GX(Tar.pl_go(0n, act0, True{{}}, v), files, X, W), PW0(w, a, src, files, X, W, hy))
+                  %Equal.sym(Tar.Act, act0, Tar.AcWin{{w, a, src}}, e) : GX(Tar.pl_go(0n, o, _, True{{}}, v), files, X, W)
+                  PARK(o, w, a, src, v, {FXA}, hy)
             case Tar.AcRd{{w, b, path}}:
               match q:
                 case (e, hy):
-                  Empty.absurd(GX(Tar.pl_go(0n, act0, True{{}}, v), files, X, W), hy)
+                  Empty.absurd(GX(Tar.pl_go(0n, o, act0, True{{}}, v), files, X, W), hy)
     case 1n+(+p):
       match r:
         case (y, q):
@@ -184,37 +259,45 @@ def PLX(+F: Nat, -act0: Tar.Act, {FXW}, +v: Bool, r: P4.PAD(act0, F, files, X, W
             case Tar.AcGo{{g}}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcGo{{g}}, e) : GX(Tar.pl_go(1n+p, _, True{{}}, v), files, X, W)
+                  %Equal.sym(Tar.Act, act0, Tar.AcGo{{g}}, e) : GX(Tar.pl_go(1n+p, o, _, True{{}}, v), files, X, W)
                   (g, ({{==}}, hy))
             case Tar.AcWin{{w, a, src}}:
               match q:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcWin{{w, a, src}}, e) : GX(Tar.pl_go(1n+p, _, True{{}}, v), files, X, W)
-                  PLX(p, Tar.win_go(Tar.src_win(src), w, a, p, True{{}}, v), {FXA}, v, WSTEP(w, a, src, p, v, {FXA}, hy))
+                  %Equal.sym(Tar.Act, act0, Tar.AcWin{{w, a, src}}, e) : GX(Tar.pl_go(1n+p, o, _, True{{}}, v), files, X, W)
+                  PLX(p, o, Tar.win_go(Tar.src_win(src), w, a, p, o, True{{}}, v), {FXA}, v, WSTEP(w, a, src, p, o, v, {FXA}, hy))
             case Tar.AcRd{{w, b, path}}:
               match q:
                 case (e, hy):
-                  Empty.absurd(GX(Tar.pl_go(1n+p, act0, True{{}}, v), files, X, W), hy)
+                  Empty.absurd(GX(Tar.pl_go(1n+p, o, act0, True{{}}, v), files, X, W), hy)
+""")
 
-# a member's put after its message (so_in's SXSay): cut to the window
-def CUTW(+n2: U32, +B: U32, +S: U32, +path: String, -a: Array<U32>, +name: String, +off: U32, +size: U32, +n: U32, +f: Nat, +v: Bool, {FXW}, pw: P1.pwin(a, n2, B, S, path, X), +he: {{n2 == n : U32}},
-    +D: List<&2, U32>, +P: Nat, R: List<&1, T.Member>, +h1: {{List.drop(&2, U32, {Y}, U32.to_nat((off + 512 : U32))) == BL.app(D, BL.app(BL.zeros(P), T.xarchive(R))) : List<&2, U32>}}, +h2: {{Pk.lenn(D) == U32.to_nat(size) : Nat}},
+# CUTW
+body = [
+  "%he : GX(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), 0}, off, size, _, Tar.CFile{n2, B, S, path}, f, o, True{}, v), files, X, W)",
+  "%ea : GX(Tar.cut(Tar.QPut{name, _, (off + 512 : U32), 0}, off, size, n2, Tar.CFile{n2, B, S, path}, f, o, True{}, v), files, X, W)",
+  f"%Equal.sym(String, path, \"in\", h0) : GX(Tar.cut(Tar.QPut{{name, {A}, (off + 512 : U32), 0}}, off, size, n2, Tar.CFile{{n2, B, S, _}}, f, o, True{{}}, v), files, X, W)",
+  f"(Tar.cut(Tar.QPut{{name, {A}, (off + 512 : U32), 0}}, off, size, n2, Tar.CFile{{n2, B, S, \"in\"}}, f, o, True{{}}, v), ({{==}}, P11.CUT(X, W, files, n2, B, S, f, o, v, tr, P8.PWB(X, n2, B, S, tr, hS, hB, hX, hn, hp, hu, e, h5, w6), hp, hu, hn, name, off, size, D, R, h1, h2, h3, h4, H, hH, q, hq,",
+  "  Equal.trans(Bool, Nat.is_lt(U32.to_nat(n2), U32.to_nat((off + 512 : U32))), Nat.is_lt(U32.to_nat(n), U32.to_nat((off + 512 : U32))), False{}, Equal.cong(U32, Bool, z => Nat.is_lt(U32.to_nat(z), U32.to_nat((off + 512 : U32))), n2, n, he), h6), h7)))",
+]
+emit(f"""# a member's put after its message (so_in's SXSay): cut to the window
+def CUTW(+n2: U32, +B: U64.U64, +S: U64.U64, +path: String, -a: Array<U32>, +name: String, +off: U32, +size: U64.U64, +n: U32, +f: Nat, +o: U64.U64, +v: Bool, {FXW}, pw: P1.pwin(a, n2, B, S, path, X), +he: {{n2 == n : U32}},
+    +D: List<&2, U32>, R: List<&1, T.Member>, +h1: {{List.drop(&2, U32, {Y}, U32.to_nat((off + 512 : U32))) == BL.app(D, BL.app(BL.zeros(U32.to_nat(Ustar.padding(size))), T.xarchive(R))) : List<&2, U32>}}, +h2: {{Pk.lenn(D) == U64.to_nat(size) : Nat}},
     +h3: {{W1.wcat(List.reverse(&2, Tar.Wf, files), Con{{Tar.Wf{{name, D}}, W1.wfs(R)}}) == W : List<&2, Tar.Wf>}}, +h4: {{P1.mok(R) == True{{}} : Bool}}, +H: Nat, +hH: {{P1.mn(R) == H : Nat}},
-    +h5p: {{U32.to_nat(Tar.next_off(off, size)) == Nat.add(Nat.add(U32.to_nat((off + 512 : U32)), Pk.lenn(D)), P) : Nat}}, +q: Nat, +hq: {{P1.q4(q) == U32.to_nat(Tar.next_off(off, size)) : Nat}},
-    +h6: {{Nat.is_lt(U32.to_nat(n), U32.to_nat((off + 512 : U32))) == False{{}} : Bool}}, +h7: {{Nat.is_lt(P1.ph(Pk.lenn({Y}), H, 4n), f) == True{{}} : Bool}})
-    -> GX(Tar.cut(Tar.QPut{{name, a, (off + 512 : U32), size}}, off, size, n, Tar.CFile{{n2, B, S, path}}, f, True{{}}, v), files, X, W):""")
+    +q: Nat, +hq: {{P1.q4(q) == Nat.add(Nat.add(U32.to_nat((off + 512 : U32)), Pk.lenn(D)), U32.to_nat(Ustar.padding(size))) : Nat}},
+    +h6: {{Nat.is_lt(U32.to_nat(n), U32.to_nat((off + 512 : U32))) == False{{}} : Bool}}, +h7: {{Nat.is_lt(P1.ph(Pk.lenn({Y}), H, 4n), P1.bud(f, o)) == True{{}} : Bool}})
+    -> GX(Tar.cut(Tar.QPut{{name, a, (off + 512 : U32), 0}}, off, size, n, Tar.CFile{{n2, B, S, path}}, f, o, True{{}}, v), files, X, W):""")
 L.extend(destr("pw", PWF, destr("wn", WNF, body, 0), 2))
 emit(f"""
-def CUTP(src: Tar.Src, -a: Array<U32>, +name: String, +off: U32, +size: U32, +n: U32, +f: Nat, +v: Bool, {FXW}, pp: P1.pput(a, name, off, size, n, src, f, files, X, W))
-    -> GX(Tar.cut(Tar.QPut{{name, a, (off + 512 : U32), size}}, off, size, n, src, f, True{{}}, v), files, X, W):
+def CUTP(src: Tar.Src, -a: Array<U32>, +name: String, +off: U32, +size: U64.U64, +n: U32, +f: Nat, +o: U64.U64, +v: Bool, {FXW}, pp: P1.pput(a, name, off, size, n, src, P1.bud(f, o), files, X, W))
+    -> GX(Tar.cut(Tar.QPut{{name, a, (off + 512 : U32), 0}}, off, size, n, src, f, o, True{{}}, v), files, X, W):
   match src:
     case Tar.CFile{{+n2, +B, +S, +path}}:""")
-PPF2 = ["pw", "+he", "+D", "+P", "R", "+h1", "+h2", "+h3", "+h4", "+H", "+hH", "+h5p", "+q", "+hq", "+h6", "+h7"]
-L.extend(destr("pp", PPF2, ["CUTW(n2, B, S, path, a, name, off, size, n, f, v, " + FXA + ", pw, he, D, P, R, h1, h2, h3, h4, H, hH, h5p, q, hq, h6, h7)"], 6))
-emit(f"""    case Tar.CMem{{n2}}:
-      Empty.absurd(GX(Tar.cut(Tar.QPut{{name, a, (off + 512 : U32), size}}, off, size, n, Tar.CMem{{n2}}, f, True{{}}, v), files, X, W), pp)
+L.extend(destr("pp", PPF, ["CUTW(n2, B, S, path, a, name, off, size, n, f, o, v, " + FXA + ", pw, he, D, R, h1, h2, h3, h4, H, hH, q, hq, h6, h7)"], 6))
+emit(f"""    case Tar.CIn{{n2, base, eof, path}}:
+      Empty.absurd(GX(Tar.cut(Tar.QPut{{name, a, (off + 512 : U32), 0}}, off, size, n, Tar.CIn{{n2, base, eof, path}}, f, o, True{{}}, v), files, X, W), pp)
     case Tar.CGz{{s, n2, eof, path}}:
-      Empty.absurd(GX(Tar.cut(Tar.QPut{{name, a, (off + 512 : U32), size}}, off, size, n, Tar.CGz{{s, n2, eof, path}}, f, True{{}}, v), files, X, W), pp)
+      Empty.absurd(GX(Tar.cut(Tar.QPut{{name, a, (off + 512 : U32), 0}}, off, size, n, Tar.CGz{{s, n2, eof, path}}, f, o, True{{}}, v), files, X, W), pp)
 
 # The run
 # -------
@@ -239,18 +322,18 @@ def TGX(-g0: Tar.Go, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, T
 
 # SII
 emit("# a message answered: the walk state inside it goes on")
-emit(f"def SII(inner: Tar.St, src: Tar.Src, +f: Nat, {FXW}, h: P1.pin(inner, src, f, files, X, W)) -> GS(Tar.SOIn{{inner, src, f}}, Tar.AGo{{}}, files, X, W):")
+emit(f"def SII(inner: Tar.St, src: Tar.Src, +f: Nat, +o: U64.U64, {FXW}, h: P1.pin(inner, src, P1.bud(f, o), files, X, W)) -> GS(Tar.SOIn{{inner, src, f, o}}, Tar.AGo{{}}, files, X, W):")
 emit("  match inner:")
 for nm, fs in ST:
     if nm == 'SXSay':
         emit("    case Tar.SXSay{p0, a, +name, +off, +size, +n, x, +v}:")
         emit("      match h:")
         emit("        case (+hx, pp):")
-        emit("          %Equal.sym(Bool, x, True{}, hx) : GS(Tar.SOIn{Tar.SXSay{p0, a, name, off, size, n, _, v}, src, f}, Tar.AGo{}, files, X, W)")
-        emit("          TGX(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), size}, off, size, n, src, f, True{}, v), files, X, W, CUTP(src, a, name, off, size, n, f, v, " + FXA + ", pp))")
+        emit("          %Equal.sym(Bool, x, True{}, hx) : GS(Tar.SOIn{Tar.SXSay{p0, a, name, off, size, n, _, v}, src, f, o}, Tar.AGo{}, files, X, W)")
+        emit("          TGX(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), 0}, off, size, n, src, f, o, True{}, v), files, X, W, CUTP(src, a, name, off, size, n, f, o, v, " + FXA + ", pp))")
     else:
         emit("    case " + plain(nm, fs, '_i') + ":")
-        emit("      Empty.absurd(GS(Tar.SOIn{" + plain(nm, fs, '_i') + ", src, f}, Tar.AGo{}, files, X, W), h)")
+        emit("      Empty.absurd(GS(Tar.SOIn{" + plain(nm, fs, '_i') + ", src, f, o}, Tar.AGo{}, files, X, W), h)")
 emit("")
 
 def waiting(fn, params, stterm, keep, body):
@@ -265,14 +348,20 @@ def waiting(fn, params, stterm, keep, body):
             emit(f"      Empty.absurd(GS({stterm}, {plain(nm, fs)}, files, X, W), h)")
     emit("")
 
-waiting('SAD', 'w: Tar.Want, src: Tar.Src, +f: Nat, x: Bool, +v: Bool', 'Tar.SOArr{w, src, f, x, v}', 'AArr', [
+waiting('SAD', 'w: Tar.Want, src: Tar.Src, +f: Nat, +o: U64.U64, x: Bool, +v: Bool', 'Tar.SOArr{w, src, f, o, x, v}', 'AArr', [
     "match h:",
     "  case (+hx, hp):",
-    "    %Equal.sym(Bool, x, True{}, hx) : GS(Tar.SOArr{w, src, f, _, v}, Tar.AArr{a}, files, X, W)",
-    f"    TGX(Tar.pl_go(f, Tar.AcWin{{w, a, src}}, True{{}}, v), files, X, W, PLX(f, Tar.AcWin{{w, a, src}}, {FXA}, v, (Tar.AcWin{{w, a, src}}, ({{==}}, hp))))",
+    "    %Equal.sym(Bool, x, True{}, hx) : GS(Tar.SOArr{w, src, f, o, _, v}, Tar.AArr{a}, files, X, W)",
+    f"    TGX(Tar.pl_go(f, o, Tar.AcWin{{w, a, src}}, True{{}}, v), files, X, W, PLX(f, o, Tar.AcWin{{w, a, src}}, {FXA}, v, (Tar.AcWin{{w, a, src}}, ({{==}}, hp))))",
 ])
-waiting('SID', 'inner: Tar.St, src: Tar.Src, +f: Nat', 'Tar.SOIn{inner, src, f}', 'AGo', [
-    f"SII(inner, src, f, {FXA}, h)",
+waiting('SID', 'inner: Tar.St, src: Tar.Src, +f: Nat, +o: U64.U64', 'Tar.SOIn{inner, src, f, o}', 'AGo', [
+    f"SII(inner, src, f, o, {FXA}, h)",
+])
+waiting('SWD', 'w: Tar.Want, a: Array<U32>, src: Tar.Src, +o: U64.U64, x: Bool, +v: Bool', 'Tar.SOWin{w, a, src, o, x, v}', 'ANum', [
+    "match h:",
+    "  case (+hx, hp):",
+    "    %Equal.sym(Bool, x, True{}, hx) : GS(Tar.SOWin{w, a, src, o, _, v}, Tar.ANum{n}, files, X, W)",
+    f"    TGX(Tar.pl_go(Tar.xinner(o), o, Tar.AcWin{{w, a, src}}, True{{}}, v), files, X, W, PLX(Tar.xinner(o), o, Tar.AcWin{{w, a, src}}, {FXA}, v, (Tar.AcWin{{w, a, src}}, ({{==}}, hp))))",
 ])
 
 emit("# the step keeps the invariant")
@@ -280,11 +369,14 @@ emit(f"def STD(st: Tar.St, ans: Tar.Ans, {FXW}, h: P1.prun(st, ans, files, X, W)
 emit("  match st:")
 for nm, fs in ST:
     if nm == 'SOArr':
-        emit("    case Tar.SOArr{w, src, +f, x, +v}:")
-        emit(f"      SAD(w, src, f, x, v, ans, {FXA}, h)")
+        emit("    case Tar.SOArr{w, src, +f, +o, x, +v}:")
+        emit(f"      SAD(w, src, f, o, x, v, ans, {FXA}, h)")
     elif nm == 'SOIn':
-        emit("    case Tar.SOIn{inner, src, +f}:")
-        emit(f"      SID(inner, src, f, ans, {FXA}, h)")
+        emit("    case Tar.SOIn{inner, src, +f, +o}:")
+        emit(f"      SID(inner, src, f, o, ans, {FXA}, h)")
+    elif nm == 'SOWin':
+        emit("    case Tar.SOWin{w, a, src, +o, x, +v}:")
+        emit(f"      SWD(w, a, src, o, x, v, ans, {FXA}, h)")
     else:
         emit("    case " + plain(nm, fs) + ":")
         emit(f"      Empty.absurd(GS({plain(nm, fs)}, ans, files, X, W), h)")
@@ -300,7 +392,7 @@ def IXN(+p: Nat, -t: Tar.Xt, +X: List<&2, U32>, +W: List<&2, Tar.Wf>, r: XP(t, X
           k(y, hy)
 
 # a run of n steps keeps it (k: the rest of the run, from the next state)
-def IX1(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, stop: Bool, +w: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>, +hbig: {{BL.large(X) == True{{}} : Bool}}, h: P1.pxi(Tar.Xt{{st, Tar.Xr{{ans, files, stop}}, w}}, X, W), k: @y: Tar.Xt -> @hy: P1.pxi(y, X, W) -> P1.pxi(Fu.xst(p, y), X, W)) -> P1.pxi(Fu.xst(1n+p, Tar.Xt{{st, Tar.Xr{{ans, files, stop}}, w}}), X, W):
+def IX1(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, stop: Bool, +w: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>, h: P1.pxi(Tar.Xt{{st, Tar.Xr{{ans, files, stop}}, w}}, X, W), k: @y: Tar.Xt -> @hy: P1.pxi(y, X, W) -> P1.pxi(Fu.xst(p, y), X, W)) -> P1.pxi(Fu.xst(1n+p, Tar.Xt{{st, Tar.Xr{{ans, files, stop}}, w}}), X, W):
   match stop:
     case True{{}}:
       k(Tar.Xt{{st, Tar.Xr{{ans, files, True{{}}}}, w}}, h)
@@ -310,14 +402,14 @@ def IX1(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, stop: Bool,
           %Equal.sym(List<&2, Tar.Wf>, w, P1.wz(X), hw) : P1.pxi(Fu.xst(1n+p, Tar.Xt{{st, Tar.Xr{{ans, files, False{{}}}}, _}}), X, W)
           IXN(p, Tar.xt_turn_w(Tar.step(st, ans), files, P1.wz(X)), X, W, STD(st, ans, {FXA}, hx), k)
 
-def IXD(+n: Nat, t: Tar.Xt, +X: List<&2, U32>, +W: List<&2, Tar.Wf>, +hbig: {{BL.large(X) == True{{}} : Bool}}, h: P1.pxi(t, X, W)) -> P1.pxi(Fu.xst(n, t), X, W):
+def IXD(+n: Nat, t: Tar.Xt, +X: List<&2, U32>, +W: List<&2, Tar.Wf>, h: P1.pxi(t, X, W)) -> P1.pxi(Fu.xst(n, t), X, W):
   match n:
     case 0n:
       h
     case 1n+(+p):
       match t:
         case Tar.Xt{{st, Tar.Xr{{ans, +files, stop}}, +w}}:
-          IX1(p, st, ans, files, stop, w, X, W, hbig, h, y => hy => IXD(p, y, X, W, hbig, hy))
+          IX1(p, st, ans, files, stop, w, X, W, h, y => hy => IXD(p, y, X, W, hy))
 
 # a stopped run wrote W
 def STP(st: Tar.St, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, h: P1.pstop(st, files, W)) -> {{List.reverse(&2, Tar.Wf, files) == W : List<&2, Tar.Wf>}}:

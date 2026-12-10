@@ -152,7 +152,11 @@ def prun(st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, 
         case _:
           Empty
     case Tar.SOWin{w, a, src, o, x, v}:
-      Sigma<&1, &1, {x == True{} : Bool}, hx => pwi(w, a, src, bud(Tar.xinner(o), o), files, X, W)>
+      match ans:
+        case Tar.ANum{k}:
+          Sigma<&1, &1, {x == True{} : Bool}, hx => pwi(w, a, src, bud(Tar.xinner(o), o), files, X, W)>
+        case _:
+          Empty
     case _:
       Empty
 
