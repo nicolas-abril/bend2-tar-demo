@@ -163,7 +163,7 @@ def RFD.f(+X: List<&2, U32>, +S: U32, +B: U32, +ss: U32, +T1: Nat, +H: Nat, +p: 
 # a data want at the window's end (t = 1 + T1 of Y), refilled
 def RFD.k(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +S: U32, +B: U32, +t: U32, +ss: U32, +T1: Nat, +p: Nat, +v: Bool, +tr: Arr.D.BT, +name: String, +left: U32, +next: U32,
     +Dp: List<&2, U32>, +Dr: List<&2, U32>, +P: Nat, R: List<&1, T.Member>, +F0: List<&2, Tar.Wf>, +Wc: U32, +qw: Nat, +qn: Nat, +q: Nat, +H: Nat, +hH: {P1.mn(R) == H : Nat},
-    +hqw: {P1.q4(qw) == U32.to_nat(Wc) : Nat}, +hW: {Nat.is_lt(U32.to_nat(Wc), Lk.Bd(18n)) == True{} : Bool}, +h32: {U32.is_lt(32768, Wc) == True{} : Bool}, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat},
+    +hqw: {P1.q4(qw) == U32.to_nat(Wc) : Nat}, +hW: {Nat.is_lt(U32.to_nat(Wc), Lk.Bd(18n)) == True{} : Bool}, +h32: {U32.is_lt(32768, Wc) == True{} : Bool}, +hWc: {Wc == Tar.wcap() : U32}, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat},
     +hB: {Nat.is_lt(Pk.lenn(X), U32.to_nat(B)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool}, +ht: {U32.to_nat(t) == 1n+T1 : Nat}, +hss: {U32.to_nat(ss) == 1n+T1 : Nat},
     +hT: {Nat.is_lt(1n+T1, Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B)))) == True{} : Bool},
     +h0: {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, +h1: {List.drop(&2, U32, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(P), T.xarchive(R))) : List<&2, U32>},
@@ -173,7 +173,7 @@ def RFD.k(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +S:
     -> P1.pgi(Tar.Go{Tar.QFill{"in", (B + ss : U32), Arr.AR.toArr(tr), 0, Tar.umin(Wc, (S - (B + ss : U32) : U32))}, Tar.SOArr{Tar.WData{name, left, (t - ss : U32), (next - ss : U32)}, Tar.CFile{Tar.umin(Wc, (S - (B + ss : U32) : U32)), (B + ss : U32), S, "in"}, p, True{}, v}}, files, X, W):
   match r:
     case (+q2, +e2):
-      ({==}, ({==}, (P2.PFU(X, S, (B + ss : U32), Wc, qw, hqw, hW, h32, tr, hp, hS1, hS2, P3.b2.b(X, S, B, ss, 1n+T1, hS2, hB, hss, hT), hX),
+      ({==}, ({==}, (P2.PFU(X, S, (B + ss : U32), Wc, qw, hqw, hW, h32, hWc, tr, hp, hS1, hS2, P3.b2.b(X, S, B, ss, 1n+T1, hS2, hB, hss, hT), hX),
         (Dp, (Dr, (P, (R, (F0, (h0, (SHD(X, S, B, ss, t, T1, BL.app(Dr, BL.app(BL.zeros(P), T.xarchive(R))), hS2, hB, ht, hss, hT, h1), (h2,
         (Equal.trans(Bool, Nat.is_lt(U32.to_nat(Tar.umin(Wc, (S - (B + ss : U32) : U32))), U32.to_nat((t - ss : U32))), Nat.is_lt(U32.to_nat(Tar.umin(Wc, (S - (B + ss : U32) : U32))), 0n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(U32.to_nat(Tar.umin(Wc, (S - (B + ss : U32) : U32))), z), U32.to_nat((t - ss : U32)), 0n, P3.SUB0(t, ss, 1n+T1, ht, hss)), LTZ(U32.to_nat(Tar.umin(Wc, (S - (B + ss : U32) : U32))))),
         (h3, (h4, (H, (hH, (RFD.nx(t, ss, next, T1, Pk.lenn(Dr), P, ht, hss, h5), (q2, (e2,
@@ -181,7 +181,7 @@ def RFD.k(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +S:
 
 def RFD(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +S: U32, +B: U32, +t: U32, +ss: U32, +T1: Nat, +p: Nat, +v: Bool, +tr: Arr.D.BT, +name: String, +left: U32, +next: U32,
     +Dp: List<&2, U32>, +Dr: List<&2, U32>, +P: Nat, R: List<&1, T.Member>, +F0: List<&2, Tar.Wf>, +Wc: U32, +qw: Nat, +qn: Nat, +q: Nat, +H: Nat, +hH: {P1.mn(R) == H : Nat},
-    +hqw: {P1.q4(qw) == U32.to_nat(Wc) : Nat}, +hW: {Nat.is_lt(U32.to_nat(Wc), Lk.Bd(18n)) == True{} : Bool}, +h32: {U32.is_lt(32768, Wc) == True{} : Bool}, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat},
+    +hqw: {P1.q4(qw) == U32.to_nat(Wc) : Nat}, +hW: {Nat.is_lt(U32.to_nat(Wc), Lk.Bd(18n)) == True{} : Bool}, +h32: {U32.is_lt(32768, Wc) == True{} : Bool}, +hWc: {Wc == Tar.wcap() : U32}, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat},
     +hB: {Nat.is_lt(Pk.lenn(X), U32.to_nat(B)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool}, +ht: {U32.to_nat(t) == 1n+T1 : Nat}, +hss: {U32.to_nat(ss) == 1n+T1 : Nat},
     +hT: {Nat.is_lt(1n+T1, Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B)))) == True{} : Bool},
     +h0: {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, +h1: {List.drop(&2, U32, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(P), T.xarchive(R))) : List<&2, U32>},
@@ -189,4 +189,4 @@ def RFD(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +S: U
     +h5: {U32.to_nat(next) == Nat.add(Nat.add(U32.to_nat(t), Pk.lenn(Dr)), P) : Nat}, +hqn: {P1.q4(qn) == 1n+T1 : Nat}, +hq: {P1.q4(q) == U32.to_nat(next) : Nat},
     +hF: {Nat.is_lt(P1.ph(Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B))), H, 3n), 1n+p) == True{} : Bool})
     -> P1.pgi(Tar.Go{Tar.QFill{"in", (B + ss : U32), Arr.AR.toArr(tr), 0, Tar.umin(Wc, (S - (B + ss : U32) : U32))}, Tar.SOArr{Tar.WData{name, left, (t - ss : U32), (next - ss : U32)}, Tar.CFile{Tar.umin(Wc, (S - (B + ss : U32) : U32)), (B + ss : U32), S, "in"}, p, True{}, v}}, files, X, W):
-  RFD.k(X, W, files, S, B, t, ss, T1, p, v, tr, name, left, next, Dp, Dr, P, R, F0, Wc, qw, qn, q, H, hH, hqw, hW, h32, hp, hS1, hS2, hB, hX, ht, hss, hT, h0, h1, h2, h3, h4, h5, hqn, hq, hF, RFD.q(t, ss, next, T1, Pk.lenn(Dr), P, qn, q, ht, hss, h5, hqn, hq))
+  RFD.k(X, W, files, S, B, t, ss, T1, p, v, tr, name, left, next, Dp, Dr, P, R, F0, Wc, qw, qn, q, H, hH, hqw, hW, h32, hWc, hp, hS1, hS2, hB, hX, ht, hss, hT, h0, h1, h2, h3, h4, h5, hqn, hq, hF, RFD.q(t, ss, next, T1, Pk.lenn(Dr), P, qn, q, ht, hss, h5, hqn, hq))

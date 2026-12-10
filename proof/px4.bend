@@ -80,4 +80,4 @@ def HRF2(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +S: 
     +hF: {Nat.is_lt(P1.ph(Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B))), H, 1n), 1n+p) == True{} : Bool})
     -> PAD(Tar.refill(p, Tar.WHead{t}, t, Arr.AR.toArr(tr), Tar.CFile{n, B, S, "in"}, True{}, v), p, files, X, W):
   (Tar.refill(p, Tar.WHead{t}, t, Arr.AR.toArr(tr), Tar.CFile{n, B, S, "in"}, True{}, v), ({==},
-    P3.RFH(X, W, files, S, B, t, Tar.umin(t, (S - B : U32)), T1, p, v, tr, R, (R2, (e, hx)), Tar.wcap(), qw, H, hH, hqw, Mg.BD18(), {==}, hp, hS1, hS2, hB, hX, ht, TSS(X, S, B, t, T1, R, hS2, hB, ht, hd, hx), hd, h2, h3, hF)))
+    P3.RFH(X, W, files, S, B, t, Tar.umin(t, (S - B : U32)), T1, p, v, tr, R, (R2, (e, hx)), Tar.wcap(), qw, H, hH, hqw, Mg.BD18(), {==}, {==}, hp, hS1, hS2, hB, hX, ht, TSS(X, S, B, t, T1, R, hS2, hB, ht, hd, hx), hd, h2, h3, hF)))
