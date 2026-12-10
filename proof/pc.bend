@@ -7,6 +7,7 @@ import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ../world.bend as Wo
 import ./cm.bend as CM
 import ./fm.bend as M
@@ -54,7 +55,7 @@ def PLAINF(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{
     +hd: {Nat.is_lt(U32.to_nat(dep(th)), 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+U32.to_nat(dep(th)), 32n) == True{} : Bool},
     +hk: {PL.plok(nb, g0(W), dep(th), pay(th), W) == True{} : Bool}, +hv: {PL2.plv(nb, g0(W), dep(th), pay(th), W) == True{} : Bool},
     +hn: {PL.pldone(nb, g0(W), pay(th), W) == True{} : Bool}, +hW: {Wo.distinct(W) == True{} : Bool},
-    +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool},
+    +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], U64.zero(), True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool},
     +hF: {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 1n+PL.plt(nb, g0(W), pay(th), W)), F) == True{} : Bool})
     -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), False{}, vb, ot, level), [], W, th), W, th) == T.xarchive(Wo.members(W)) : List<&2, U32>}:
   -L = List<&2, U32>
