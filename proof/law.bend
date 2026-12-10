@@ -38,7 +38,7 @@ def PLAINX(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout"
   +ec = RCC.PLAIN(vb, ot, hot, W, level, th, Arr.AR.P2(44n), CF.hd(th), CF.h2(th), PD.k(W, th, ok), PD.v(W, th, ok), PD.n(W, th, ok), PD4.hW(W, ok), hf, hok, hs, PD.Fv(vb, W, th, ok))
   Equal.trans(List<&2, Tar.Wf>, Tar.run_extract_v(Tar.run_create_v(W, Wo.names(W), False{}, vb, ot, level, th), False{}, xv), Tar.run_extract_v(T.xarchive(Wo.members(W)), False{}, xv), W,
     Equal.cong(L, List<&2, Tar.Wf>, z => Tar.run_extract_v(z, False{}, xv), Tar.run_create_v(W, Wo.names(W), False{}, vb, ot, level, th), T.xarchive(Wo.members(W)), ec),
-    RC.XPW(xv, W, PD4.mo(W, ok), PD4.big(W, ok), PD4.nl(W, ok), sn))
+    RC.XPW(xv, W, PD4.mo(W, ok), PD4.nl(W, ok), sn, PD4.LB(W, ok)))
 
 def RXFGz(+xv: Bool, F: Nat, +xs: List<&2, U32>) -> {GX.RXF.gz(xv, F, xs) == Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{True{}, True{}, xv}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, Words.depth_for(((Tar.llen(xs, 0) >> 2n) + 4 : U32)), 0), 0), Tar.llen(xs, 0))}), [])) : List<&2, Tar.Wf>}:
   {==}
