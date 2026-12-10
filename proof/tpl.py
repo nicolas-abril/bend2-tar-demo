@@ -3,23 +3,23 @@
 # expanded, longest names first
 import sys
 
-Y = "List.drop(&2, U32, X, U32.to_nat(B))"
-O = "(t + Ustar.entry_len(name) - 512 : U32)"
+Y = "List.drop(&2, U32, X, U64.to_nat(B))"
+O = "(t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32)"
 M = {
     "@Y": Y,
     "@A": "Arr.AR.toArr(tr)",
     "@CF": 'Tar.CFile{n, B, S, "in"}',
     "@O5": f"({O} + 512 : U32)",
     "@O": O,
-    "@WP": ("+X: List<&2, U32>, +n: U32, +B: U32, +S: U32, +tr: Arr.D.BT, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat}, "
-            "+hB: {Nat.is_lt(Pk.lenn(X), U32.to_nat(B)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool}, +hn: {U32.is_le(n, Tar.wcap()) == True{} : Bool}, "
+    "@WP": ("+X: List<&2, U32>, +n: U32, +B: U64.U64, +S: U64.U64, +tr: Arr.D.BT, +hS: {U64.to_nat(S) == Pk.lenn(X) : Nat}, "
+            "+hB: {Nat.is_lt(Pk.lenn(X), U64.to_nat(B)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool}, +hn: {U32.is_le(n, Tar.wcap()) == True{} : Bool}, "
             "+hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hu: {List.take(&2, U32, " + Y + ", U32.to_nat(n)) == Lk.UL(18n, tr, U32.to_nat(n), []) : List<&2, U32>}"),
-    "@WA": "X, n, B, S, tr, hS1, hS2, hB, hX, hn, hp, hu",
-    "@RP": "+files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +v: Bool, +t: U32",
-    "@RA": "files, W, p, v, t",
+    "@WA": "X, n, B, S, tr, hS, hB, hX, hn, hp, hu",
+    "@RP": "+files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, +p: Nat, +o: U64.U64, +v: Bool, +t: U32",
+    "@RA": "files, W, p, o, v, t",
     "@HF": ("+hd: {List.drop(&2, U32, " + Y + ", U32.to_nat(t)) == T.xarchive(R) : List<&2, U32>}, +h2: {W1.wcat(List.reverse(&2, Tar.Wf, files), W1.wfs(R)) == W : List<&2, Tar.Wf>}, "
             "+h3: {P1.mok(R) == True{} : Bool}, +H: Nat, +hH: {P1.mn(R) == H : Nat}, +q: Nat, +h4: {P1.q4(q) == U32.to_nat(t) : Nat}, "
-            "+hF: {Nat.is_lt(P1.ph(Pk.lenn(" + Y + "), H, 1n), 1n+p) == True{} : Bool}"),
+            "+hF: {Nat.is_lt(P1.ph(Pk.lenn(" + Y + "), H, 1n), 1n+P1.bud(p, o)) == True{} : Bool}"),
     "@HA": "hd, h2, h3, H, hH, q, h4, hF",
 }
 import os
