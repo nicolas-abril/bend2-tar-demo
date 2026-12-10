@@ -72,7 +72,7 @@ def GPL(+c: Nat, +D: Nat, +p: Nat, +hc: {Nat.is_lt(c, 8n) == True{} : Bool}, +h:
 
 # a source step paid: G = 1 + G1
 def GP1(+G: Nat, +G1: Nat, +H: Nat, +c: Nat, +p: Nat, +eG: {G == 1n+G1 : Nat}, +hc: {Nat.is_lt(c, 8n) == True{} : Bool}, +h: {Nat.is_lt(GX1.gph(G, H, 0n), 1n+p) == True{} : Bool}) -> {Nat.is_lt(GX1.gph(G1, H, c), p) == True{} : Bool}:
-  GPL(c, Nat.double(P1.q4(Nat.add(G1, H))), p, hc, Equal.trans(Bool, Nat.is_lt(GX1.gph(1n+G1, H, 0n), 1n+p), Nat.is_lt(GX1.gph(G, H, 0n), 1n+p), True{}, Equal.cong(Nat, Bool, g => Nat.is_lt(GX1.gph(g, H, 0n), 1n+p), 1n+G1, G, Equal.sym(Nat, G, 1n+G1, eG)), h))
+  GPL(c, P1.q4(Nat.add(Nat.double(G1), H)), p, hc, Equal.trans(Bool, Nat.is_lt(GX1.gph(1n+G1, H, 0n), 1n+p), Nat.is_lt(GX1.gph(G, H, 0n), 1n+p), True{}, Equal.cong(Nat, Bool, g => Nat.is_lt(GX1.gph(g, H, 0n), 1n+p), 1n+G1, G, Equal.sym(Nat, G, 1n+G1, eG)), h))
 
 def D27(b1: Bool, b2: Bool) -> {Nat.is_lt(1n+P1.dph2(b1, b2), 8n) == True{} : Bool}:
   match b1:

@@ -13,10 +13,11 @@
 # A want (gwant), offsets in the window, H the members not yet written:
 # as px1's pwant without the window's n and the fuel (the gzip window does
 # not end at a known offset: a want may lie past it).
-# Fuel: a phase + 8 (G + H) is below the walk's fuel. Phases: at the
+# Fuel: a phase + 4 (2 G + H) is below the walk's fuel. Phases: at the
 # source's request 0, at a window: the end 1, a head 2, data 1 + px1's dph
 # (done 3, at the window's end 4, appending 5), a put pending 5. Every
-# look at a window, or step of the source, lowers it.
+# look at a window, or step of the source, lowers it (a drive step pays 8
+# for a phase below 8, a member 4 for its head's 2 to its data's 5).
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
@@ -29,9 +30,9 @@ import ./wk1.bend as W1
 import ./px1.bend as P1
 import ./gz1.bend as G1
 
-# the potential: c + 8 (G + H)
+# the potential: c + 4 (2 G + H)
 def gph(+G: Nat, +H: Nat, +c: Nat) -> Nat:
-  Nat.add(c, Nat.double(P1.q4(Nat.add(G, H))))
+  Nat.add(c, P1.q4(Nat.add(Nat.double(G), H)))
 
 # a window's phase
 def gwp(w: Tar.Want, +n: U32) -> Nat:
