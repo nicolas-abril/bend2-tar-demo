@@ -7,6 +7,7 @@ import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/crc32/crc32.bend as Crc32
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ../world.bend as Wo
 import ./crcb.bend as CB
 import ./gzl2.bend as GZ2

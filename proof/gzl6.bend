@@ -18,6 +18,7 @@ import ../../bend2-libs/gzip-frame/gzip.bend as Gz
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ../world.bend as Wo
 import ./cm.bend as CM
 import ./fm.bend as M
@@ -127,7 +128,7 @@ def FINN(+nb: Nat, +W: List<&2, Tar.Wf>, +th: U32, +level: U32, +n: U32, +hk: {G
 
 def GZC(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +nb: Nat, +F: Nat,
     +hk: {G2.gzok(nb, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool}, +hW: {Wo.distinct(W) == True{} : Bool},
-    +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], 0, True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool},
+    +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], U64.zero(), True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool},
     +hF: {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+gztT(nb, W, th, level)), F) == True{} : Bool})
     -> {Tar.wc_go(F, Tar.wc_turn(Tar.create_start(Wo.names(W), True{}, vb, ot, level), [], W, th), W, th) == GR.gz_stream(level, crcT(nb, W, th), bsT(nb, W, th), BL.len(T.xarchive(Wo.members(W)))) : List<&2, U32>}:
   -L = List<&2, U32>
