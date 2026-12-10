@@ -15,7 +15,9 @@
 # dropping all it may, dmax(n)) at base b + dmax(n), fuel G (gq's gnxq).
 # A want (gwant), offsets in the window, H the members not yet written:
 # as px1's pwant without the window's n and the fuel (the gzip window does
-# not end at a known offset: a want may lie past it).
+# not end at a known offset: a want may lie past it); a data want's t is
+# at most out_lim instead (so t + pad does not wrap). A pending put's head
+# ends in the window (off + 512 <= n), as px1's pput.
 # Fuel: a phase + 4 (2 G + H) is below the walk's budget (px1's bud(f, o)).
 # Phases: at the source's request 0, at a window: the end 1, a head 2,
 # data 1 + px1's dph (done 3, at the window's end 4, appending 5), a put
@@ -65,7 +67,7 @@ def gwant(w: Tar.Want, +files: List<&2, Tar.Wf>, +Y: List<&2, U32>, +H: Nat, +W:
     case Tar.WHead{t}:
       Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == T.xarchive(R) : List<&2, U32>}, h1 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, files), W1.wfs(R)) == W : List<&2, Tar.Wf>}, h2 => Sigma<&1, &1, {P1.mok(R) == True{} : Bool}, h3 => Sigma<&1, &1, {P1.mn(R) == H : Nat}, hH => Sigma<&1, &1, Nat, q => {P1.q4(q) == U32.to_nat(t) : Nat}>>>>>>
     case Tar.WData{name, left, t, pad}:
-      Sigma<&1, &1, List<&2, U32>, Dp => Sigma<&1, &1, List<&2, U32>, Dr => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, List<&2, Tar.Wf>, F0 => Sigma<&1, &1, {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, h0 => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(U32.to_nat(pad)), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Nat.is_lt(U32.to_nat(pad), 512n) == True{} : Bool}, hP => Sigma<&1, &1, {Pk.lenn(Dr) == U64.to_nat(left) : Nat}, h2 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, F0), Con{Tar.Wf{name, BL.app(Dp, Dr)}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {P1.mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, {P1.mn(R) == H : Nat}, hH => Sigma<&1, &1, Nat, q => {P1.q4(q) == Nat.add(Nat.add(U32.to_nat(t), Pk.lenn(Dr)), U32.to_nat(pad)) : Nat}>>>>>>>>>>>>
+      Sigma<&1, &1, List<&2, U32>, Dp => Sigma<&1, &1, List<&2, U32>, Dr => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, List<&2, Tar.Wf>, F0 => Sigma<&1, &1, {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, h0 => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(U32.to_nat(pad)), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Nat.is_lt(U32.to_nat(pad), 512n) == True{} : Bool}, hP => Sigma<&1, &1, {U32.is_le(t, Rr.out_lim()) == True{} : Bool}, hT => Sigma<&1, &1, {Pk.lenn(Dr) == U64.to_nat(left) : Nat}, h2 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, F0), Con{Tar.Wf{name, BL.app(Dp, Dr)}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {P1.mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, {P1.mn(R) == H : Nat}, hH => Sigma<&1, &1, Nat, q => {P1.q4(q) == Nat.add(Nat.add(U32.to_nat(t), Pk.lenn(Dr)), U32.to_nat(pad)) : Nat}>>>>>>>>>>>>>
     case Tar.WSkip{left, t, pad}:
       Empty
     case Tar.WEnd{}:
@@ -94,7 +96,7 @@ def gput(-a: Array<U32>, +name: String, +off: U32, +size: U64.U64, +n: U32, src:
     case Tar.CIn{n2, base, eof, path}:
       Empty
     case Tar.CGz{s, n2, eof, path}:
-      Sigma<&1, &1, U64.U64, b => Sigma<&1, &1, Nat, G => Sigma<&1, &1, gwin(a, s, n2, eof, path, out, z, b, G), h => Sigma<&1, &1, {n2 == n : U32}, he => Sigma<&1, &1, List<&2, U32>, D => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, {List.drop(&2, U32, List.drop(&2, U32, out, U64.to_nat(b)), U32.to_nat((off + 512 : U32))) == BL.app(D, BL.app(BL.zeros(U32.to_nat(Ustar.padding(size))), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Pk.lenn(D) == U64.to_nat(size) : Nat}, h2 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, files), Con{Tar.Wf{name, D}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {P1.mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, Nat, H => Sigma<&1, &1, {P1.mn(R) == H : Nat}, hH => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {P1.q4(q) == Nat.add(Nat.add(U32.to_nat((off + 512 : U32)), Pk.lenn(D)), U32.to_nat(Ustar.padding(size))) : Nat}, h6 => {Nat.is_lt(gph(G, H, 5n), F) == True{} : Bool}>>>>>>>>>>>>>>
+      Sigma<&1, &1, U64.U64, b => Sigma<&1, &1, Nat, G => Sigma<&1, &1, gwin(a, s, n2, eof, path, out, z, b, G), h => Sigma<&1, &1, {n2 == n : U32}, he => Sigma<&1, &1, List<&2, U32>, D => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, {List.drop(&2, U32, List.drop(&2, U32, out, U64.to_nat(b)), U32.to_nat((off + 512 : U32))) == BL.app(D, BL.app(BL.zeros(U32.to_nat(Ustar.padding(size))), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Pk.lenn(D) == U64.to_nat(size) : Nat}, h2 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, files), Con{Tar.Wf{name, D}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {P1.mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, Nat, H => Sigma<&1, &1, {P1.mn(R) == H : Nat}, hH => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {P1.q4(q) == Nat.add(Nat.add(U32.to_nat((off + 512 : U32)), Pk.lenn(D)), U32.to_nat(Ustar.padding(size))) : Nat}, h6 => Sigma<&1, &1, {Nat.is_lt(U32.to_nat(n), U32.to_nat((off + 512 : U32))) == False{} : Bool}, h7 => {Nat.is_lt(gph(G, H, 5n), F) == True{} : Bool}>>>>>>>>>>>>>>>
 
 # The run
 # -------
