@@ -58,12 +58,6 @@ def nl_ok(ms: List<&1, T.Member>) -> Bool:
     case Con{T.Member{name, data}, t}:
       Bool.and(Nat.is_lt(String.length(name), 4097n), nl_ok(t))
 
-# distinct names of at most 4096 bytes, no NUL, characters and data bytes
-# below 256 (T.xmembers_ok), and the archive tar c writes (a pax block
-# before a long or magic name) at most 2^30 bytes (BL.large)
-def world_ok(+ws: List<&2, Tar.Wf>) -> Bool:
-  Bool.and(distinct(ws), Bool.and(T.xmembers_ok(members(ws)), Bool.and(nl_ok(members(ws)), BL.large(T.xarchive(members(ws))))))
-
 # every file's name is one tar x writes as it is: relative, not empty, no
 # ".." component (Tar.name_ok)
 def safe_all(fs: List<&2, Tar.Wf>) -> Bool:
@@ -106,6 +100,14 @@ def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U64.U64:
 def create_ok(+ws: List<&2, Tar.Wf>) -> Bool:
   +ns = names(ws)
   Bool.and(good(ns), Tar.room(total(ws, ns)))
+
+# distinct names of at most 4096 bytes, no NUL, characters and data bytes
+# below 256 (T.xmembers_ok), and a world tar c goes ahead on (create_ok:
+# the archive it writes is at most 2^62 bytes). (Used by the proofs only;
+# the bound stays a U64 comparison, so no proof ever unfolds a closed
+# 2^62.)
+def world_ok(+ws: List<&2, Tar.Wf>) -> Bool:
+  Bool.and(distinct(ws), Bool.and(T.xmembers_ok(members(ws)), Bool.and(nl_ok(members(ws)), create_ok(ws))))
 
 # Command lines
 # -------------
