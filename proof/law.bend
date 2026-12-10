@@ -26,6 +26,10 @@ import ./gzl2.bend as G2
 import ./gzl6.bend as G6
 import ./gx.bend as GX
 import ./gxk.bend as GK
+import ./gxs.bend as Gxs
+import ./gx11.bend as GX11
+import ./rf.bend as RF
+import ../../bend2-libs/gzip-frame/SPEC.bend as G
 import ./pg.bend as PG
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../../bend2-libs/byte-words/lists.bend as BL
@@ -40,14 +44,6 @@ def PLAINX(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout"
     Equal.cong(L, List<&2, Tar.Wf>, z => Tar.run_extract_v(z, False{}, xv), Tar.run_create_v(W, Wo.names(W), False{}, vb, ot, level, th), T.xarchive(Wo.members(W)), ec),
     RC.XPW(xv, W, PD4.mo(W, ok), PD4.nl(W, ok), sn, PD4.LB(W, ok)))
 
-def RXFGz(+xv: Bool, F: Nat, +xs: List<&2, U32>) -> {GX.RXF.gz(xv, F, xs) == Tar.xt_go(F, Tar.xt_turn(Tar.step(Tar.SXRead{True{}, True{}, xv}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, Words.depth_for(((Tar.llen(xs, 0) >> 2n) + 4 : U32)), 0), 0), Tar.llen(xs, 0))}), [])) : List<&2, Tar.Wf>}:
-  {==}
-
-def RXZ(+xv: Bool, +xs: List<&2, U32>) -> {Tar.run_extract_v(xs, True{}, xv) == GX.RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), xs) : List<&2, Tar.Wf>}:
-  Equal.trans(List<&2, Tar.Wf>, Tar.run_extract_v(xs, True{}, xv), Tar.xt_go(Arr.C4.Nat.up(32n, 1n), Tar.xt_turn(Tar.step(Tar.SXRead{True{}, True{}, xv}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, Words.depth_for(((Tar.llen(xs, 0) >> 2n) + 4 : U32)), 0), 0), Tar.llen(xs, 0))}), [])), GX.RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), xs),
-    RC.RXG(xv, xs, True{}),
-    Equal.sym(List<&2, Tar.Wf>, GX.RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), xs), Tar.xt_go(Arr.C4.Nat.up(32n, 1n), Tar.xt_turn(Tar.step(Tar.SXRead{True{}, True{}, xv}, Tar.AData{(Tar.wb_go(xs, Array.new(U32, Words.depth_for(((Tar.llen(xs, 0) >> 2n) + 4 : U32)), 0), 0), Tar.llen(xs, 0))}), [])), RXFGz(xv, Arr.C4.Nat.up(32n, 1n), xs)))
-
 # tar czf's output: tar c's gzip stream of the world's batches (2^44 of
 # them at most), its trailer's size the archive's mod 2^32
 def GZC0(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool}, +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], U64.zero(), True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool})
@@ -60,24 +56,26 @@ def GZC0(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} 
     RCC.RC(vb, ot, hot, W, Wo.names(W), True{}, level, th),
     G6.GZC(vb, ot, hot, W, level, th, nb, F, PG.k(W, th, ok), PD4.hW(W, ok), hf, hok, hs, PG.Fv(vb, W, th, level, ok)))
 
-# tar czf then tar xzf, given the gzip batches' facts and fuel
-def GZX(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool}, +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], U64.zero(), True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool}, +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool},
-    +hk: {G2.gzok(4096n, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool},
-    +hF: {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+G6.gztT(4096n, W, th, level)), U32.to_nat(4294967295)) == True{} : Bool})
+# tar cz's stream of the world, its archive A as SPEC's Gzip
+def GVA(-o1: List<&2, U32>, -o2: List<&2, U32>, e: {o1 == o2 : List<&2, U32>}, -Z: List<&2, U32>, v: G.Gzip<Z, o1>) -> G.Gzip<Z, o2>:
+  %e : G.Gzip<Z, _>
+  v
+
+# tar czf then tar xzf: tar cz writes GR.gz_stream of the world's batches
+# (GZC0), a gzip file of the world's archive (gxk's GZV) below 2^64 bytes
+# (gxs's GZH) and 18 bytes or more (gx11's Z16), the archive below 2^63
+# bytes (pd4's LB); tar xz of it gives the world back (gx's GXW)
+def GZX(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool}, +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], U64.zero(), True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool}, +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool})
     -> {Tar.run_extract_v(Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), True{}, xv) == W : List<&2, Tar.Wf>}:
   -L = List<&2, U32>
-  -Wl = List<&2, Tar.Wf>
-  +hW = PD4.hW(W, ok)
-  +N = BL.len(T.xarchive(Wo.members(W)))
-  +cr = G6.crcT(4096n, W, th)
-  +ec = Equal.trans(L, Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), Tar.wc_go(Arr.C4.Nat.up(32n, 1n), Tar.wc_turn(Tar.create_start(Wo.names(W), True{}, vb, ot, level), [], W, th), W, th), GR.gz_stream(level, cr, G6.bsT(4096n, W, th), N),
-    RC.RC(vb, ot, hot, W, Wo.names(W), True{}, level, th),
-    G6.GZC(vb, ot, hot, W, level, th, 4096n, Arr.C4.Nat.up(32n, 1n), hk, hW, hf, hok, hs, RC.TOUP(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+G6.gztT(4096n, W, th, level)), hF)))
-  Equal.trans(Wl, Tar.run_extract_v(Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), True{}, xv), Tar.run_extract_v(GR.gz_stream(level, cr, G6.bsT(4096n, W, th), N), True{}, xv), W,
-    Equal.cong(L, Wl, z => Tar.run_extract_v(z, True{}, xv), Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), GR.gz_stream(level, cr, G6.bsT(4096n, W, th), N), ec),
-    Equal.trans(Wl, Tar.run_extract_v(GR.gz_stream(level, cr, G6.bsT(4096n, W, th), N), True{}, xv), GX.RXF.gz(xv, Arr.C4.Nat.up(32n, 1n), GR.gz_stream(level, cr, G6.bsT(4096n, W, th), N)), W,
-      RXZ(xv, GR.gz_stream(level, cr, G6.bsT(4096n, W, th), N)),
-      GX.GXW(xv, W, level, cr, G6.bsT(4096n, W, th), GK.CRT(W, th, 4096n, hk, hW), G6.GZA(W, th, 4096n, hk, hW), G6.GZB(W, th, 4096n, hk), PD4.mo(W, ok), PD4.big(W, ok), sn, PD4.nl(W, ok))))
+  +A = T.xarchive(Wo.members(W))
+  +Z = GR.gz_stream(level, G6.crcT(Arr.AR.P2(44n), W, th), G6.bsT(Arr.AR.P2(44n), W, th), U32.from_nat(Pk.lenn(A)))
+  +mo = PD4.mo(W, ok)
+  +nl = PD4.nl(W, ok)
+  +v = GVA(BL.bytes(A), A, RF.BOK(A, PD4.BOKW(W, mo, nl)), Z, GK.GZV(level, W, th, Arr.AR.P2(44n), PG.k(W, th, ok), PD4.hW(W, ok)))
+  Equal.trans(List<&2, Tar.Wf>, Tar.run_extract_v(Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), True{}, xv), Tar.run_extract_v(Z, True{}, xv), W,
+    Equal.cong(L, List<&2, Tar.Wf>, z => Tar.run_extract_v(z, True{}, xv), Tar.run_create_v(W, Wo.names(W), True{}, vb, ot, level, th), Z, GZC0(vb, ot, hot, W, level, th, ok, hf, hok, hs)),
+    GX.GXW(xv, W, Z, v, Gxs.GZH(level, W, th, ok, PG.k(W, th, ok)), GX11.LT64(Pk.lenn(A), PD4.LB(W, ok)), GX11.Z16(level, G6.crcT(Arr.AR.P2(44n), W, th), G6.bsT(Arr.AR.P2(44n), W, th), U32.from_nat(Pk.lenn(A))), mo, nl, sn))
 
 # Laws.tar_real: plain or gzip'd
 def TR(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, gz: Bool, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool}, +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], U64.zero(), True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool}, +sn: {W1.nm_ok(Wo.members(W)) == True{} : Bool})
@@ -86,7 +84,7 @@ def TR(+xv: Bool, +vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") ==
     case False{}:
       PLAINX(xv, vb, ot, hot, W, level, th, ok, hf, hok, hs, sn)
     case True{}:
-      GZX(xv, vb, ot, hot, W, level, th, ok, hf, hok, hs, sn, PG.k(W, th, ok), PG.Fv(vb, W, th, level, ok))
+      GZX(xv, vb, ot, hot, W, level, th, ok, hf, hok, hs, sn)
 
 # tar c's output, plain and gzip'd, is never empty when its check passes
 def NEP(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +level: U32, +th: U32, +ok: {Wo.world_ok(W) == True{} : Bool}, +hf: {CM.allf(W, Wo.names(W)) == True{} : Bool}, +hok: {CM.ckok(CM.mrev(W, Wo.names(W), []), [], [], U64.zero(), True{}) == True{} : Bool}, +hs: {GL.small(W, Wo.names(W)) == True{} : Bool})
