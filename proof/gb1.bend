@@ -127,52 +127,52 @@ def RQF(+n: U32, +s: U32, +h: {U32.is_le(32768, s) == True{} : Bool}) -> RQ(n, s
 # The drive, a step at a time
 # ---------------------------
 
-def dnext(ds: Dr.Ds, +z: List<&2, U32>) -> Dr.Ds:
+def dnext(ds: Dr.Ds, +z: List<&2, U32>, +lim: U32) -> Dr.Ds:
   match ds:
     case Dr.DQ{q, ss, base, acc}:
-      Dr.dstep(q, z, ss, base, acc)
+      Dr.dstep(lim, q, z, ss, base, acc)
     case Dr.DEnd{acc, st}:
       Dr.DEnd{acc, st}
 
 # m steps
-def dst(m: Nat, ds: Dr.Ds, +z: List<&2, U32>) -> Dr.Ds:
+def dst(m: Nat, ds: Dr.Ds, +z: List<&2, U32>, +lim: U32) -> Dr.Ds:
   match m:
     case 0n:
       ds
     case 1n+p:
-      dst(p, dnext(ds, z), z)
+      dst(p, dnext(ds, z, lim), z, lim)
 
 # a step more is a step after
-def DC(m: Nat, -ds: Dr.Ds, +z: List<&2, U32>) -> {dst(1n+m, ds, z) == dnext(dst(m, ds, z), z) : Dr.Ds}:
+def DC(m: Nat, -ds: Dr.Ds, +z: List<&2, U32>, +lim: U32) -> {dst(1n+m, ds, z, lim) == dnext(dst(m, ds, z, lim), z, lim) : Dr.Ds}:
   match m:
     case 0n:
       {==}
     case 1n+p:
-      DC(p, dnext(ds, z), z)
+      DC(p, dnext(ds, z, lim), z, lim)
 
 # a stopped drive at any fuel
-def DEK(F: Nat, -acc: List<&2, Dr.Wv>, -st: Rr.Rs, +z: List<&2, U32>) -> {Dr.drive(F, Dr.DEnd{acc, st}, z) == Dr.Dv{List.reverse(&2, Dr.Wv, acc), st} : Dr.Dv}:
+def DEK(F: Nat, -acc: List<&2, Dr.Wv>, -st: Rr.Rs, +z: List<&2, U32>, +lim: U32) -> {Dr.drive(F, Dr.DEnd{acc, st}, z, lim) == Dr.Dv{List.reverse(&2, Dr.Wv, acc), st} : Dr.Dv}:
   match F:
     case 0n:
       {==}
     case 1n+p:
       {==}
 
-def den.e(+X: Nat, -acc: List<&2, Dr.Wv>, -st: Rr.Rs, +z: List<&2, U32>, -R: Dr.Dv, ih: {Dr.drive(X, Dr.DEnd{acc, st}, z) == R : Dr.Dv}) -> {Dr.drive(1n+X, Dr.DEnd{acc, st}, z) == R : Dr.Dv}:
-  Equal.trans(Dr.Dv, Dr.drive(1n+X, Dr.DEnd{acc, st}, z), Dr.drive(X, Dr.DEnd{acc, st}, z), R, Equal.trans(Dr.Dv, Dr.drive(1n+X, Dr.DEnd{acc, st}, z), Dr.Dv{List.reverse(&2, Dr.Wv, acc), st}, Dr.drive(X, Dr.DEnd{acc, st}, z), DEK(1n+X, acc, st, z), Equal.sym(Dr.Dv, Dr.drive(X, Dr.DEnd{acc, st}, z), Dr.Dv{List.reverse(&2, Dr.Wv, acc), st}, DEK(X, acc, st, z))), ih)
+def den.e(+X: Nat, -acc: List<&2, Dr.Wv>, -st: Rr.Rs, +z: List<&2, U32>, +lim: U32, -R: Dr.Dv, ih: {Dr.drive(X, Dr.DEnd{acc, st}, z, lim) == R : Dr.Dv}) -> {Dr.drive(1n+X, Dr.DEnd{acc, st}, z, lim) == R : Dr.Dv}:
+  Equal.trans(Dr.Dv, Dr.drive(1n+X, Dr.DEnd{acc, st}, z, lim), Dr.drive(X, Dr.DEnd{acc, st}, z, lim), R, Equal.trans(Dr.Dv, Dr.drive(1n+X, Dr.DEnd{acc, st}, z, lim), Dr.Dv{List.reverse(&2, Dr.Wv, acc), st}, Dr.drive(X, Dr.DEnd{acc, st}, z, lim), DEK(1n+X, acc, st, z, lim), Equal.sym(Dr.Dv, Dr.drive(X, Dr.DEnd{acc, st}, z, lim), Dr.Dv{List.reverse(&2, Dr.Wv, acc), st}, DEK(X, acc, st, z, lim))), ih)
 
 # a drive that stopped after m steps stops there at fuel m + F
-def DEN(m: Nat, ds: Dr.Ds, +z: List<&2, U32>, +F: Nat, -A: List<&2, Dr.Wv>, -st: Rr.Rs, e: {dst(m, ds, z) == Dr.DEnd{A, st} : Dr.Ds}) -> {Dr.drive(Nat.add(m, F), ds, z) == Dr.Dv{List.reverse(&2, Dr.Wv, A), st} : Dr.Dv}:
+def DEN(m: Nat, ds: Dr.Ds, +z: List<&2, U32>, +lim: U32, +F: Nat, -A: List<&2, Dr.Wv>, -st: Rr.Rs, e: {dst(m, ds, z, lim) == Dr.DEnd{A, st} : Dr.Ds}) -> {Dr.drive(Nat.add(m, F), ds, z, lim) == Dr.Dv{List.reverse(&2, Dr.Wv, A), st} : Dr.Dv}:
   match m:
     case 0n:
-      %Equal.sym(Dr.Ds, ds, Dr.DEnd{A, st}, e) : {Dr.drive(F, _, z) == Dr.Dv{List.reverse(&2, Dr.Wv, A), st} : Dr.Dv}
-      DEK(F, A, st, z)
+      %Equal.sym(Dr.Ds, ds, Dr.DEnd{A, st}, e) : {Dr.drive(F, _, z, lim) == Dr.Dv{List.reverse(&2, Dr.Wv, A), st} : Dr.Dv}
+      DEK(F, A, st, z, lim)
     case 1n+(+p):
       match ds:
         case Dr.DQ{q, ss, base, acc}:
-          DEN(p, Dr.dstep(q, z, ss, base, acc), z, F, A, st, e)
+          DEN(p, Dr.dstep(lim, q, z, ss, base, acc), z, lim, F, A, st, e)
         case Dr.DEnd{acc, s2}:
-          den.e(Nat.add(p, F), acc, s2, z, Dr.Dv{List.reverse(&2, Dr.Wv, A), st}, DEN(p, Dr.DEnd{acc, s2}, z, F, A, st, e))
+          den.e(Nat.add(p, F), acc, s2, z, lim, Dr.Dv{List.reverse(&2, Dr.Wv, A), st}, DEN(p, Dr.DEnd{acc, s2}, z, lim, F, A, st, e))
 
 # The requests
 # ------------

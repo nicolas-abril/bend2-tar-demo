@@ -12,6 +12,7 @@ import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/ustar/proof/wb.bend as WB
+import ../../bend2-libs/u64/u64.bend as U64
 
 # The loops
 # ---------
@@ -73,7 +74,7 @@ def HKL(+t: Arr.D.BT, k: Nat, +s: U32, +j: U32) -> {Ustar.hk_loop(k, Ustar.Hk{Ar
 # -------
 
 type HD is Data:
-  HD{name: String, size: U32, kind: U32, off: U32, end: Bool}
+  HD{name: String, size: U64.U64, kind: U32, off: U32, end: Bool}
 
 def hmk(a: Array<U32>, d: HD) -> Ustar.Hdr:
   match d:
@@ -85,8 +86,8 @@ def HK(+t: Arr.D.BT, h: Ustar.Hdr) -> Type:
   Sigma<&2, &2, HD, d => {h == hmk(Arr.AR.toArr(t), d) : Ustar.Hdr}>
 
 def HSZ(+t: Arr.D.BT, +ds: String, +name: String, +off: U32) -> HK(t, Ustar.hdr_size((Arr.AR.toArr(t), ds), name, off)):
-  %Equal.sym(Array<U32> & U32, Words.byte_at(Arr.AR.toArr(t), (off + 156 : U32)), (Arr.AR.toArr(t), WB.MB(t, U32.to_nat((off + 156 : U32)))), WB.BAM(t, (off + 156 : U32), U32.to_nat((off + 156 : U32)), {==})) : HK(t, Ustar.hdr_kind(_, name, Ustar.unoctal(ds, 0, Ustar.head_digit(ds)), off))
-  (HD{name, Ustar.unoctal(ds, 0, Ustar.head_digit(ds)), WB.MB(t, U32.to_nat((off + 156 : U32))), off, False{}}, {==})
+  %Equal.sym(Array<U32> & U32, Words.byte_at(Arr.AR.toArr(t), (off + 156 : U32)), (Arr.AR.toArr(t), WB.MB(t, U32.to_nat((off + 156 : U32)))), WB.BAM(t, (off + 156 : U32), U32.to_nat((off + 156 : U32)), {==})) : HK(t, Ustar.hdr_kind(_, name, U64.from_nat(Ustar.unoctn(ds, 0n, Ustar.head_digit(ds))), off))
+  (HD{name, U64.from_nat(Ustar.unoctn(ds, 0n, Ustar.head_digit(ds))), WB.MB(t, U32.to_nat((off + 156 : U32))), off, False{}}, {==})
 
 def HPRE(+t: Arr.D.BT, +raw: String, +name: String, +off: U32) -> HK(t, Ustar.hdr_pre((Arr.AR.toArr(t), raw), name, off)):
   %Equal.sym(Array<U32> & String, Ustar.bytes_str(Arr.AR.toArr(t), (off + 124 : U32), 12), (Arr.AR.toArr(t), SS(t, (off + 124 : U32), 12)), BS(t, (off + 124 : U32), 12)) : HK(t, Ustar.hdr_size(_, Ustar.hdr_path(name, Ustar.cstr(raw, "", Ustar.head_is(raw, 0))), off))
@@ -111,7 +112,7 @@ def HOK(ok: Bool, +t: Arr.D.BT, +off: U32) -> HK(t, Ustar.hdr_ok(ok, Arr.AR.toAr
       %Equal.sym(Array<U32> & String, Ustar.bytes_str(Arr.AR.toArr(t), off, 100), (Arr.AR.toArr(t), SS(t, off, 100)), BS(t, off, 100)) : HK(t, Ustar.hdr_name(_, off))
       HNAME(t, SS(t, off, 100), off)
     case False{}:
-      (HD{"", 0, Ustar.bad_kind(), off, False{}}, {==})
+      (HD{"", U64.zero(), Ustar.bad_kind(), off, False{}}, {==})
 
 def HSUM(+t: Arr.D.BT, +sum: U32, +off: U32) -> HK(t, Ustar.hdr_sum((Arr.AR.toArr(t), sum), off)):
   %Equal.sym(Array<U32> & String, Ustar.bytes_str(Arr.AR.toArr(t), (off + 148 : U32), 8), (Arr.AR.toArr(t), SS(t, (off + 148 : U32), 8)), BS(t, (off + 148 : U32), 8)) : HK(t, Ustar.hdr_cmp(_, sum, off))
@@ -120,7 +121,7 @@ def HSUM(+t: Arr.D.BT, +sum: U32, +off: U32) -> HK(t, Ustar.hdr_sum((Arr.AR.toAr
 def HLIVE(zero: Bool, +t: Arr.D.BT, +off: U32) -> HK(t, Ustar.hdr_live((Arr.AR.toArr(t), zero), off)):
   match zero:
     case True{}:
-      (HD{"", 0, 0, off, True{}}, {==})
+      (HD{"", U64.zero(), 0, off, True{}}, {==})
     case False{}:
       %Equal.sym(Ustar.Hk, Ustar.hk_loop(148n, Ustar.Hk{Arr.AR.toArr(t), 0}, off), Ustar.Hk{Arr.AR.toArr(t), hkm(t, 148n, 0, off)}, HKL(t, 148n, 0, off)) : HK(t, Ustar.hdr_sum(Ustar.hk_of(Ustar.hk_loop(356n, Ustar.hk_field(_), (off + 156 : U32))), off))
       %Equal.sym(Ustar.Hk, Ustar.hk_loop(356n, Ustar.Hk{Arr.AR.toArr(t), Ustar.ssum("        ", hkm(t, 148n, 0, off))}, (off + 156 : U32)), Ustar.Hk{Arr.AR.toArr(t), hkm(t, 356n, Ustar.ssum("        ", hkm(t, 148n, 0, off)), (off + 156 : U32))}, HKL(t, 356n, Ustar.ssum("        ", hkm(t, 148n, 0, off)), (off + 156 : U32))) : HK(t, Ustar.hdr_sum(Ustar.hk_of(_), off))
@@ -129,7 +130,7 @@ def HLIVE(zero: Bool, +t: Arr.D.BT, +off: U32) -> HK(t, Ustar.hdr_live((Arr.AR.t
 def HGO(past: Bool, +t: Arr.D.BT, +off: U32) -> HK(t, Ustar.hdr_go(Arr.AR.toArr(t), off, past)):
   match past:
     case True{}:
-      (HD{"", 0, 0, off, True{}}, {==})
+      (HD{"", U64.zero(), 0, off, True{}}, {==})
     case False{}:
       %Equal.sym(Ustar.Hz, Ustar.hz_loop(128n, Ustar.Hz{Arr.AR.toArr(t), True{}}, (off >> 2n : U32)), Ustar.Hz{Arr.AR.toArr(t), hzm(t, 128n, True{}, (off >> 2n : U32))}, HZ(t, 128n, True{}, (off >> 2n : U32))) : HK(t, Ustar.hdr_live(Ustar.hz_of(_), off))
       HLIVE(hzm(t, 128n, True{}, (off >> 2n : U32)), t, off)
@@ -149,13 +150,45 @@ def HREN(+t: Arr.D.BT, +p: String, -h: Ustar.Hdr, r: HK(t, h)) -> HK(t, Ustar.hx
           %Equal.sym(Ustar.Hdr, h, hmk(Arr.AR.toArr(t), HD{name, size, kind, off, end}), e) : HK(t, Ustar.hx_rename(p, _))
           (HD{Ustar.pick_s(String.eq(p, ""), name, p), size, kind, off, end}, {==})
 
-# x: the records, then the header after the block, renamed
-def HXN(+t: Arr.D.BT, +off: U32, +size: U32, +n: U32) -> HK(t, Ustar.hx_name(Ustar.bytes_str(Arr.AR.toArr(t), (off + 512 : U32), Ustar.pick(U32.is_le(size, n), size, 0)), (off + 512 + size + Ustar.padding(size) : U32), n)):
-  %Equal.sym(Array<U32> & String, Ustar.bytes_str(Arr.AR.toArr(t), (off + 512 : U32), Ustar.pick(U32.is_le(size, n), size, 0)), (Arr.AR.toArr(t), SS(t, (off + 512 : U32), Ustar.pick(U32.is_le(size, n), size, 0))), BS(t, (off + 512 : U32), Ustar.pick(U32.is_le(size, n), size, 0))) : HK(t, Ustar.hx_name(_, (off + 512 + size + Ustar.padding(size) : U32), n))
-  HREN(t, Ustar.pax_path(String.length(SS(t, (off + 512 : U32), Ustar.pick(U32.is_le(size, n), size, 0))), SS(t, (off + 512 : U32), Ustar.pick(U32.is_le(size, n), size, 0)), ""), Ustar.header_at(Arr.AR.toArr(t), (off + 512 + size + Ustar.padding(size) : U32), n), HAT(t, (off + 512 + size + Ustar.padding(size) : U32), n))
+# the size= record's value over a kept header
+def HRZ(+t: Arr.D.BT, +z: U64.U64, ov: Bool, -h: Ustar.Hdr, r: HK(t, h)) -> HK(t, Ustar.hx_resize((z, ov), h)):
+  match ov:
+    case False{}:
+      match r:
+        case (+d, +e):
+          match d:
+            case HD{+name, +size, +kind, +off, +end}:
+              %Equal.sym(Ustar.Hdr, h, hmk(Arr.AR.toArr(t), HD{name, size, kind, off, end}), e) : HK(t, Ustar.hx_resize((z, False{}), _))
+              (HD{name, z, kind, off, end}, {==})
+    case True{}:
+      match r:
+        case (+d, +e):
+          match d:
+            case HD{+name, +size, +kind, +off, +end}:
+              %Equal.sym(Ustar.Hdr, h, hmk(Arr.AR.toArr(t), HD{name, size, kind, off, end}), e) : HK(t, Ustar.hx_resize((z, True{}), _))
+              (HD{"", U64.zero(), Ustar.bad_kind(), off, False{}}, {==})
+
+def HRES(+t: Arr.D.BT, v: U64.U64 & Bool, -h: Ustar.Hdr, r: HK(t, h)) -> HK(t, Ustar.hx_resize(v, h)):
+  match v:
+    case (z, ov):
+      HRZ(t, z, ov, h, r)
+
+def HSI(+t: Arr.D.BT, empty: Bool, +z: String, -h: Ustar.Hdr, r: HK(t, h)) -> HK(t, Ustar.hx_size_if(empty, z, h)):
+  match empty:
+    case True{}:
+      r
+    case False{}:
+      HRES(t, Ustar.undec(z, U64.zero(), False{}, Ustar.head_digit_dec(z)), h, r)
+
+# x: the records, then the header after the block, renamed and resized
+def HXN(+t: Arr.D.BT, +off: U32, +m: U32, +next: U32, +n: U32) -> HK(t, Ustar.hx_name(Ustar.bytes_str(Arr.AR.toArr(t), (off + 512 : U32), m), next, n)):
+  +S = SS(t, (off + 512 : U32), m)
+  %Equal.sym(Array<U32> & String, Ustar.bytes_str(Arr.AR.toArr(t), (off + 512 : U32), m), (Arr.AR.toArr(t), S), BS(t, (off + 512 : U32), m)) : HK(t, Ustar.hx_name(_, next, n))
+  HSI(t, String.eq(Ustar.pax_size(String.length(S), S, ""), ""), Ustar.pax_size(String.length(S), S, ""), Ustar.hx_rename(Ustar.pax_path(String.length(S), S, ""), Ustar.header_at(Arr.AR.toArr(t), next, n)),
+    HREN(t, Ustar.pax_path(String.length(S), S, ""), Ustar.header_at(Arr.AR.toArr(t), next, n), HAT(t, next, n)))
 
 # a header kept, classified and read on (ih: hx_kind on any class)
-def HXG(+p: Nat, +t: Arr.D.BT, -h: Ustar.Hdr, +n: U32, r: HK(t, h), ih: @x: Bool -> @g: Bool -> @+name: String -> @+size: U32 -> @+kind: U32 -> @+off: U32 -> @+end: Bool -> HK(t, Ustar.hx_kind(p, Ustar.Hx{x, g, Arr.AR.toArr(t), name, size, kind, off, end}, n))) -> HK(t, Ustar.hx_kind(p, Ustar.hx_class(h), n)):
+def HXG(+p: Nat, +t: Arr.D.BT, -h: Ustar.Hdr, +n: U32, r: HK(t, h), ih: @x: Bool -> @g: Bool -> @+name: String -> @+size: U64.U64 -> @+kind: U32 -> @+off: U32 -> @+end: Bool -> HK(t, Ustar.hx_kind(p, Ustar.Hx{x, g, Arr.AR.toArr(t), name, size, kind, off, end}, n))) -> HK(t, Ustar.hx_kind(p, Ustar.hx_class(h), n)):
   match r:
     case (+d, +e):
       match d:
@@ -163,18 +196,18 @@ def HXG(+p: Nat, +t: Arr.D.BT, -h: Ustar.Hdr, +n: U32, r: HK(t, h), ih: @x: Bool
           %Equal.sym(Ustar.Hdr, h, hmk(Arr.AR.toArr(t), HD{name, size, kind, off, end}), e) : HK(t, Ustar.hx_kind(p, Ustar.hx_class(_), n))
           ih(U32.is_eq(kind, 120), U32.is_eq(kind, 103), name, size, kind, off, end)
 
-def HXK(fuel: Nat, +t: Arr.D.BT, x: Bool, g: Bool, +name: String, +size: U32, +kind: U32, +off: U32, +end: Bool, +n: U32) -> HK(t, Ustar.hx_kind(fuel, Ustar.Hx{x, g, Arr.AR.toArr(t), name, size, kind, off, end}, n)):
+def HXK(fuel: Nat, +t: Arr.D.BT, x: Bool, g: Bool, +name: String, +size: U64.U64, +kind: U32, +off: U32, +end: Bool, +n: U32) -> HK(t, Ustar.hx_kind(fuel, Ustar.Hx{x, g, Arr.AR.toArr(t), name, size, kind, off, end}, n)):
   match fuel:
     case 0n:
       (HD{name, size, kind, off, end}, {==})
     case 1n+(+p):
       match x:
         case True{}:
-          HXN(t, off, size, n)
+          HXN(t, off, Ustar.pick(U64.le(size, U64.from_u32(n)), U64.clamp(size, n), 0), Ustar.hx_next(off, U64.clamp(size, n)), n)
         case False{}:
           match g:
             case True{}:
-              HXG(p, t, Ustar.header_at(Arr.AR.toArr(t), (off + 512 + size + Ustar.padding(size) : U32), n), n, HAT(t, (off + 512 + size + Ustar.padding(size) : U32), n), x2 => g2 => nm => sz => kd => of => en => HXK(p, t, x2, g2, nm, sz, kd, of, en, n))
+              HXG(p, t, Ustar.header_at(Arr.AR.toArr(t), Ustar.hx_next(off, U64.clamp(size, n)), n), n, HAT(t, Ustar.hx_next(off, U64.clamp(size, n)), n), x2 => g2 => nm => sz => kd => of => en => HXK(p, t, x2, g2, nm, sz, kd, of, en, n))
             case False{}:
               (HD{name, size, kind, off, end}, {==})
 
