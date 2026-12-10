@@ -10,8 +10,8 @@ import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ../world.bend as Wo
-import ./wkx.bend as WX
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 import ./md.bend as MD
@@ -126,14 +126,14 @@ def CL0(s: String) -> {Tar.clean(s, False{}) == s : String}:
       {==}
 
 # a regular member with a safe name is put as it is
-def EMIT(+p: Nat, -a: Array<U32>, +name: String, +sz: U32, +off: U32, +n: U32, +h: {Tar.name_ok(name) == True{} : Bool}) -> {Tar.walk_emit(True{}, True{}, False{}, p, a, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), sz}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}:
-  %Equal.sym(Bool, Ustar.head_is(name, 47), False{}, nok.h(name, h)) : {Tar.walk_put(Tar.unsafe(Tar.clean(name, _)), False{}, p, a, Tar.clean(name, _), name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), sz}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
-  %Equal.sym(String, Tar.clean(name, False{}), name, CL0(name)) : {Tar.walk_put(Tar.unsafe(_), False{}, p, a, _, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), sz}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
-  %Equal.sym(Bool, Tar.unsafe(name), False{}, nok.u(name, h)) : {Tar.walk_put(_, False{}, p, a, name, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), sz}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
+def EMIT(+p: Nat, -a: Array<U32>, +name: String, +sz: U64.U64, +off: U32, +n: U32, +h: {Tar.name_ok(name) == True{} : Bool}) -> {Tar.walk_emit(True{}, True{}, False{}, p, a, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), 0}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}:
+  %Equal.sym(Bool, Ustar.head_is(name, 47), False{}, nok.h(name, h)) : {Tar.walk_put(Tar.unsafe(Tar.clean(name, _)), False{}, p, a, Tar.clean(name, _), name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), 0}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
+  %Equal.sym(String, Tar.clean(name, False{}), name, CL0(name)) : {Tar.walk_put(Tar.unsafe(_), False{}, p, a, _, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), 0}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
+  %Equal.sym(Bool, Tar.unsafe(name), False{}, nok.u(name, h)) : {Tar.walk_put(_, False{}, p, a, name, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), 0}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
   {==}
 
 # verbose, its line comes first
-def EMITv(+p: Nat, -a: Array<U32>, +name: String, +sz: U32, +off: U32, +n: U32, +h: {Tar.name_ok(name) == True{} : Bool}) -> {Tar.walk_emit(True{}, True{}, True{}, p, a, name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}:
+def EMITv(+p: Nat, -a: Array<U32>, +name: String, +sz: U64.U64, +off: U32, +n: U32, +h: {Tar.name_ok(name) == True{} : Bool}) -> {Tar.walk_emit(True{}, True{}, True{}, p, a, name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}:
   %Equal.sym(Bool, Ustar.head_is(name, 47), False{}, nok.h(name, h)) : {Tar.walk_put(Tar.unsafe(Tar.clean(name, _)), True{}, p, a, Tar.clean(name, _), name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}
   %Equal.sym(String, Tar.clean(name, False{}), name, CL0(name)) : {Tar.walk_put(Tar.unsafe(_), True{}, p, a, _, name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}
   %Equal.sym(Bool, Tar.unsafe(name), False{}, nok.u(name, h)) : {Tar.walk_put(_, True{}, p, a, name, name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}

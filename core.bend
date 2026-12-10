@@ -1478,9 +1478,9 @@ def found(ws: List<&2, Wf>, +name: String) -> Bool:
     case Con{Wf{n, b}, t}:
       String.eq(n, name) || found(t, name)
 
-# one more, but 2^64 - 1 stays
+# one more, but 2^64 - 1 stays (the one value whose successor carries)
 def inc_sat(+c: U64.U64) -> U64.U64:
-  Bool.pick(U64.U64, U64.eq(c, u64_max()), c, U64.add_u32(c, 1))
+  Bool.pick(U64.U64, U64.carry(c, U64.from_u32(1)), c, U64.add(c, U64.from_u32(1)))
 
 # xs's length counted on from acc, at most 2^64 - 1
 def len64(xs: List<&2, U32>, +acc: U64.U64) -> U64.U64:
