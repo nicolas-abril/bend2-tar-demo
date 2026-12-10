@@ -1,26 +1,34 @@
 # tar x of a plain archive X (the world [in: X]) gives the files W back:
-# the invariant of the streaming walk (px2.bend walks a window, px3.bend
-# steps the run, px4.bend starts it and concludes XPW).
+# the invariant of the streaming walk on the current machine (U64 sizes and
+# offsets, the yields' fuel). px2.. walk a window, step the run, start it
+# and conclude XPW.
 #
 # A window (pwin): the array a of a CFile{n, B, S, "in"} source is a
-# perfect tree holding X's bytes from B (Y = drop(X, B)), n of them, n =
-# at most wcap, S = |X|; at the input's end (eof) n is all of Y, else
-# n = wcap (4q) and Y is longer; n <= wcap always. A want (pwant), offsets in the window:
+# perfect tree holding X's bytes from B (Y = drop(X, B)), n of them,
+# n <= wcap, S = |X| (U64s); at the input's end (eof: S - B <= n, as
+# src_win tests it) n is all of Y, else n = 4q > 32768 and Y is longer.
+# A want (pwant), offsets in the window:
 # - WHead{t}: Y from t is the archive of the members R not yet written,
 #   the files written so far then R's are W, t = 4q;
-# - WData{name, left, t, next}: Y from t is the member's data not yet
-#   written (Dr, left bytes), its padding, then R's archive; the latest
-#   file is the member's first bytes (Dp), next (= t + left + padding) the
-#   next header's offset, 4q;
+# - WData{name, left, t, pad}: Y from t is the member's data not yet
+#   written (Dr, left bytes), pad zeros, then R's archive; the latest file
+#   is the member's first bytes (Dp); t + left + pad (the next header) is
+#   4q;
+# - WSkip: never (every member of the world is a regular file with a safe
+#   name, so tar x writes it);
 # - WEnd: the files written are W.
-# Fuel: each look at the window spends a unit; the want's potential
-# (4 (|Y| + |R|) + a phase) is below the fuel, and every look lowers it.
+# Fuel: each look at the window spends a unit of the inner fuel f, a
+# yield sets f to xinner(o) = 2^20 and spends one of o: the budget
+# bud(f, o) = f + 2^20 o is what is left, and the want's potential
+# (4 (|Y| + |R|) + a phase) stays below it, every look lowering it.
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/ustar/tar.bend as T
+import ../../bend2-libs/ustar/ustar.bend as Ustar
+import ../../bend2-libs/u64/u64.bend as U64
 import ../core.bend as Tar
 import ../world.bend as Wo
 import ./wk1.bend as W1
@@ -47,6 +55,10 @@ def mok(ms: List<&1, T.Member>) -> Bool:
 def q4(n: Nat) -> Nat:
   Nat.double(Nat.double(n))
 
+# the looks left: the inner fuel f, and 2^20 for each of the o yields
+def bud(+f: Nat, o: U64.U64) -> Nat:
+  Nat.add(f, U64.up(20n, U64.to_nat(o)))
+
 # the potential: 4 (D + H) + c
 def ph(+D: Nat, +H: Nat, +c: Nat) -> Nat:
   Nat.add(q4(Nat.add(D, H)), c)
@@ -61,8 +73,9 @@ def dph2(done: Bool, none: Bool) -> Nat:
     case False{}, True{}:
       3n
 
-def dph(+left: U32, +t: U32, +n: U32) -> Nat:
-  dph2(U32.is_eq(left, 0), U32.is_eq(Tar.umin(left, Tar.pick(U32.is_lt(t, n), (n - t : U32), 0)), 0))
+# (win_want's tests: done, and no bytes to take in the window)
+def dph(+left: U64.U64, +t: U32, +n: U32) -> Nat:
+  dph2(U64.is_zero(left), U32.is_eq(U64.clamp(left, Tar.room_at(t, n)), 0))
 
 # The window
 # ----------
@@ -74,8 +87,8 @@ def wmd(e: Bool, +n: U32, +N: Nat, +D: Nat) -> Type:
     case False{}:
       Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == U32.to_nat(n) : Nat}, h => Sigma<&1, &1, {U32.is_lt(32768, n) == True{} : Bool}, hb => {Nat.is_lt(N, D) == True{} : Bool}>>>
 
-def pwin(-a: Array<U32>, +n: U32, +B: U32, +S: U32, +path: String, +X: List<&2, U32>) -> Type:
-  Sigma<&1, &1, {path == "in" : String}, h0 => Sigma<&1, &1, {S == BL.len(X) : U32}, h1 => Sigma<&1, &1, {U32.to_nat(S) == Pk.lenn(X) : Nat}, h2 => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(X), U32.to_nat(B)) == False{} : Bool}, h3 => Sigma<&1, &1, {BL.bytes_ok(X) == True{} : Bool}, hx => Sigma<&1, &1, Bool, e => Sigma<&1, &1, {U32.is_le((S - B : U32), n) == e : Bool}, h5 => Sigma<&1, &1, wmd(e, n, U32.to_nat(n), Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B)))), h6 => Sigma<&1, &1, {U32.is_le(n, Tar.wcap()) == True{} : Bool}, hn => RF.Wn(a, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(n))>>>>>>>>>
+def pwin(-a: Array<U32>, +n: U32, +B: U64.U64, +S: U64.U64, +path: String, +X: List<&2, U32>) -> Type:
+  Sigma<&1, &1, {path == "in" : String}, h0 => Sigma<&1, &1, {U64.to_nat(S) == Pk.lenn(X) : Nat}, h2 => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(X), U64.to_nat(B)) == False{} : Bool}, h3 => Sigma<&1, &1, {BL.bytes_ok(X) == True{} : Bool}, hx => Sigma<&1, &1, Bool, e => Sigma<&1, &1, {U64.le(U64.sub(S, B), U64.from_u32(n)) == e : Bool}, h5 => Sigma<&1, &1, wmd(e, n, U32.to_nat(n), Pk.lenn(List.drop(&2, U32, X, U64.to_nat(B)))), h6 => Sigma<&1, &1, {U32.is_le(n, Tar.wcap()) == True{} : Bool}, hn => RF.Wn(a, List.drop(&2, U32, X, U64.to_nat(B)), U32.to_nat(n))>>>>>>>>
 
 # The want
 # --------
@@ -84,8 +97,10 @@ def pwant(w: Tar.Want, +files: List<&2, Tar.Wf>, +Y: List<&2, U32>, +n: U32, +F:
   match w:
     case Tar.WHead{t}:
       Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == T.xarchive(R) : List<&2, U32>}, h1 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, files), W1.wfs(R)) == W : List<&2, Tar.Wf>}, h2 => Sigma<&1, &1, {mok(R) == True{} : Bool}, h3 => Sigma<&1, &1, Nat, H => Sigma<&1, &1, {mn(R) == H : Nat}, hH => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == U32.to_nat(t) : Nat}, h4 => {Nat.is_lt(ph(Pk.lenn(Y), H, 1n), F) == True{} : Bool}>>>>>>>>
-    case Tar.WData{name, left, t, next}:
-      Sigma<&1, &1, List<&2, U32>, Dp => Sigma<&1, &1, List<&2, U32>, Dr => Sigma<&1, &1, Nat, P => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, List<&2, Tar.Wf>, F0 => Sigma<&1, &1, {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, h0 => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(P), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Pk.lenn(Dr) == U32.to_nat(left) : Nat}, h2 => Sigma<&1, &1, {Nat.is_lt(U32.to_nat(n), U32.to_nat(t)) == False{} : Bool}, h2n => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, F0), Con{Tar.Wf{name, BL.app(Dp, Dr)}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, Nat, H => Sigma<&1, &1, {mn(R) == H : Nat}, hH => Sigma<&1, &1, {U32.to_nat(next) == Nat.add(Nat.add(U32.to_nat(t), Pk.lenn(Dr)), P) : Nat}, h5 => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == U32.to_nat(next) : Nat}, h6 => {Nat.is_lt(ph(Pk.lenn(Y), H, dph(left, t, n)), F) == True{} : Bool}>>>>>>>>>>>>>>>>
+    case Tar.WData{name, left, t, pad}:
+      Sigma<&1, &1, List<&2, U32>, Dp => Sigma<&1, &1, List<&2, U32>, Dr => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, List<&2, Tar.Wf>, F0 => Sigma<&1, &1, {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, h0 => Sigma<&1, &1, {List.drop(&2, U32, Y, U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(U32.to_nat(pad)), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Pk.lenn(Dr) == U64.to_nat(left) : Nat}, h2 => Sigma<&1, &1, {Nat.is_lt(U32.to_nat(n), U32.to_nat(t)) == False{} : Bool}, h2n => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, F0), Con{Tar.Wf{name, BL.app(Dp, Dr)}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, Nat, H => Sigma<&1, &1, {mn(R) == H : Nat}, hH => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == Nat.add(Nat.add(U32.to_nat(t), Pk.lenn(Dr)), U32.to_nat(pad)) : Nat}, h6 => {Nat.is_lt(ph(Pk.lenn(Y), H, dph(left, t, n)), F) == True{} : Bool}>>>>>>>>>>>>>>
+    case Tar.WSkip{left, t, pad}:
+      Empty
     case Tar.WEnd{}:
       Sigma<&1, &1, {List.reverse(&2, Tar.Wf, files) == W : List<&2, Tar.Wf>}, h => {Nat.is_lt(0n, F) == True{} : Bool}>
 
@@ -93,19 +108,19 @@ def pwant(w: Tar.Want, +files: List<&2, Tar.Wf>, +Y: List<&2, U32>, +n: U32, +F:
 def pwi(w: Tar.Want, -a: Array<U32>, src: Tar.Src, +F: Nat, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>) -> Type:
   match src:
     case Tar.CFile{n, B, S, path}:
-      Sigma<&1, &1, pwin(a, n, B, S, path, X), h => pwant(w, files, List.drop(&2, U32, X, U32.to_nat(B)), n, F, W)>
-    case Tar.CMem{n}:
+      Sigma<&1, &1, pwin(a, n, B, S, path, X), h => pwant(w, files, List.drop(&2, U32, X, U64.to_nat(B)), n, F, W)>
+    case Tar.CIn{n, base, eof, path}:
       Empty
     case Tar.CGz{s, n, eof, path}:
       Empty
 
 # a member's put, pending (its message said): the member's data D from
 # off + 512 in the window, then its padding and R's archive
-def pput(-a: Array<U32>, +name: String, +off: U32, +size: U32, +n: U32, src: Tar.Src, +F: Nat, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>) -> Type:
+def pput(-a: Array<U32>, +name: String, +off: U32, +size: U64.U64, +n: U32, src: Tar.Src, +F: Nat, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>) -> Type:
   match src:
     case Tar.CFile{n2, B, S, path}:
-      Sigma<&1, &1, pwin(a, n2, B, S, path, X), h => Sigma<&1, &1, {n2 == n : U32}, he => Sigma<&1, &1, List<&2, U32>, D => Sigma<&1, &1, Nat, P => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, {List.drop(&2, U32, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat((off + 512 : U32))) == BL.app(D, BL.app(BL.zeros(P), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Pk.lenn(D) == U32.to_nat(size) : Nat}, h2 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, files), Con{Tar.Wf{name, D}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, Nat, H => Sigma<&1, &1, {mn(R) == H : Nat}, hH => Sigma<&1, &1, {U32.to_nat(Tar.next_off(off, size)) == Nat.add(Nat.add(U32.to_nat((off + 512 : U32)), Pk.lenn(D)), P) : Nat}, h5 => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == U32.to_nat(Tar.next_off(off, size)) : Nat}, h6 => Sigma<&1, &1, {Nat.is_lt(U32.to_nat(n), U32.to_nat((off + 512 : U32))) == False{} : Bool}, h7 => {Nat.is_lt(ph(Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B))), H, 4n), F) == True{} : Bool}>>>>>>>>>>>>>>>
-    case Tar.CMem{n2}:
+      Sigma<&1, &1, pwin(a, n2, B, S, path, X), h => Sigma<&1, &1, {n2 == n : U32}, he => Sigma<&1, &1, List<&2, U32>, D => Sigma<&1, &1, List<&1, T.Member>, R => Sigma<&1, &1, {List.drop(&2, U32, List.drop(&2, U32, X, U64.to_nat(B)), U32.to_nat((off + 512 : U32))) == BL.app(D, BL.app(BL.zeros(U32.to_nat(Ustar.padding(size))), T.xarchive(R))) : List<&2, U32>}, h1 => Sigma<&1, &1, {Pk.lenn(D) == U64.to_nat(size) : Nat}, h2 => Sigma<&1, &1, {W1.wcat(List.reverse(&2, Tar.Wf, files), Con{Tar.Wf{name, D}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, h3 => Sigma<&1, &1, {mok(R) == True{} : Bool}, h4 => Sigma<&1, &1, Nat, H => Sigma<&1, &1, {mn(R) == H : Nat}, hH => Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == Nat.add(Nat.add(U32.to_nat((off + 512 : U32)), Pk.lenn(D)), U32.to_nat(Ustar.padding(size))) : Nat}, h6 => Sigma<&1, &1, {Nat.is_lt(U32.to_nat(n), U32.to_nat((off + 512 : U32))) == False{} : Bool}, h7 => {Nat.is_lt(ph(Pk.lenn(List.drop(&2, U32, X, U64.to_nat(B))), H, 4n), F) == True{} : Bool}>>>>>>>>>>>>>
+    case Tar.CIn{n2, base, eof, path}:
       Empty
     case Tar.CGz{s, n2, eof, path}:
       Empty
@@ -120,20 +135,24 @@ def pin(inner: Tar.St, src: Tar.Src, +F: Nat, +files: List<&2, Tar.Wf>, +X: List
     case _:
       Empty
 
+# waiting for an answer: a window filled (SOArr), a message said (SOIn), a
+# yield answered (SOWin: the inner fuel set again)
 def prun(st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>) -> Type:
   match st:
-    case Tar.SOArr{w, src, f, x, v}:
+    case Tar.SOArr{w, src, f, o, x, v}:
       match ans:
         case Tar.AArr{a}:
-          Sigma<&1, &1, {x == True{} : Bool}, hx => pwi(w, a, src, f, files, X, W)>
+          Sigma<&1, &1, {x == True{} : Bool}, hx => pwi(w, a, src, bud(f, o), files, X, W)>
         case _:
           Empty
-    case Tar.SOIn{inner, src, f}:
+    case Tar.SOIn{inner, src, f, o}:
       match ans:
         case Tar.AGo{}:
-          pin(inner, src, f, files, X, W)
+          pin(inner, src, bud(f, o), files, X, W)
         case _:
           Empty
+    case Tar.SOWin{w, a, src, o, x, v}:
+      Sigma<&1, &1, {x == True{} : Bool}, hx => pwi(w, a, src, bud(Tar.xinner(o), o), files, X, W)>
     case _:
       Empty
 
