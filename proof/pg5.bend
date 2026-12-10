@@ -1,8 +1,8 @@
 # tar cz's batches from the world (pg.bend), part 5: the fuel. gzok's
 # batches make at most C requests each (k <= 16384 fills, fewer than 64
 # parts from gralha-deflate's law compress_parts, 2 for the end), C = 16384 + 63 + 2 kept abstract
-# (GT); at 4096 batches that is below 2^27, and names + requests + 2 stay
-# below 2^32 (F).
+# (GT); at 2^44 batches that is at most 2^59 (K59), and names + requests
+# + 2 stay below 2^64, the run's fuel (Fv).
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
@@ -28,6 +28,7 @@ import ./pd4.bend as D
 import ./pg2.bend as Q
 import ./pg3.bend as P3
 import ./pg4.bend as P4
+import ./pd.bend as PD
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 
@@ -121,53 +122,39 @@ def GT(n: Nat, b: Bool, +th: U32, +W: List<&2, Tar.Wf>, +g: M.GsD, +H: List<&2, 
           GL(m, False{}, th, W, g, H, dc, k, level, B23, P24, B29, e24, Ck, Cp, C, eK, eP, eC, hok, eb, GS(m, False{}, th, W, g, H, dc, k, level, B23, P24, B29, e24, Ck, Cp, C, eK, eP, eC, hok, eb, G2.pick_n(M.pf.done(G1.fr(g, H, dc, PC.pay(th), W)), G2.gzt(m, M.pf.g(G1.fr(g, H, dc, PC.pay(th), W)), R.push_bytes(G1.pb(g, dc, PC.pay(th), W), H), 32768, level, PC.dep(th), PC.pay(th), W)), HF(m, th, W, g, H, dc, k, level, B23, P24, B29, e24, Ck, Cp, C, eK, eP, eC, hok, eb,
             GT(m, M.pf.done(G1.fr(M.pf.g(G1.fr(g, H, dc, PC.pay(th), W)), R.push_bytes(G1.pb(g, dc, PC.pay(th), W), H), 32768, PC.pay(th), W)), th, W, M.pf.g(G1.fr(g, H, dc, PC.pay(th), W)), R.push_bytes(G1.pb(g, dc, PC.pay(th), W), H), 32768, (k + 1 : U32), level, B23, P24, B29, e24, Ck, Cp, C, eK, eP, eC, NX(m, th, W, g, H, dc, k, level, B23, P24, B29, e24, Ck, Cp, C, eK, eP, eC, hok, eb), P4.W.rb(M.pf.done(G1.fr(M.pf.g(G1.fr(g, H, dc, PC.pay(th), W)), R.push_bytes(G1.pb(g, dc, PC.pay(th), W), H), 32768, PC.pay(th), W)))))))
 
-# 4096 C <= 2^27
-def K27() -> {Nat.is_lt(Nat.mul(4096n, Nat.add(16384n, Nat.add(63n, 2n))), 1n+Arr.AR.P2(27n)) == True{} : Bool}:
-  +a3 = Nt.MR(4096n, Nat.add(16384n, Nat.add(63n, 2n)), Arr.C4.Nat.up(15n, 1n), Nt.nlt.le(Nat.add(16384n, Nat.add(63n, 2n)), Arr.C4.Nat.up(15n, 1n), {==}))
-  +e = Equal.trans(Nat, Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), Arr.C4.Nat.up(15n, 4096n), Arr.AR.P2(27n), A.mup(15n, 4096n),
-    Equal.trans(Nat, Arr.C4.Nat.up(15n, 4096n), Arr.C4.Nat.up(15n, Arr.C4.Nat.up(12n, 1n)), Arr.AR.P2(27n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(15n, z), 4096n, Arr.C4.Nat.up(12n, 1n), {==}),
-      Equal.trans(Nat, Arr.C4.Nat.up(15n, Arr.C4.Nat.up(12n, 1n)), Arr.C4.Nat.up(Nat.add(15n, 12n), 1n), Arr.AR.P2(27n), Nt.upa(15n, 12n, 1n),
-        Equal.trans(Nat, Arr.C4.Nat.up(Nat.add(15n, 12n), 1n), Arr.C4.Nat.up(27n, 1n), Arr.AR.P2(27n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), Nat.add(15n, 12n), 27n, {==}), Equal.sym(Nat, Arr.AR.P2(27n), Arr.C4.Nat.up(27n, 1n), A.p2u(27n))))))
-  I.ltR(Nat.mul(4096n, Nat.add(16384n, Nat.add(63n, 2n))), 1n+Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), 1n+Arr.AR.P2(27n), True{}, Equal.cong(Nat, Nat, z => 1n+z, Nat.mul(4096n, Arr.C4.Nat.up(15n, 1n)), Arr.AR.P2(27n), e), a3)
+# 2^44 C <= 2^59 (C < 2^15)
+def K59() -> {Nat.is_lt(Nat.mul(Arr.AR.P2(44n), Nat.add(16384n, Nat.add(63n, 2n))), 1n+Arr.AR.P2(59n)) == True{} : Bool}:
+  +n = Arr.AR.P2(44n)
+  +a3 = Nt.MR(n, Nat.add(16384n, Nat.add(63n, 2n)), Arr.C4.Nat.up(15n, 1n), Nt.nlt.le(Nat.add(16384n, Nat.add(63n, 2n)), Arr.C4.Nat.up(15n, 1n), {==}))
+  +e = Equal.trans(Nat, Nat.mul(n, Arr.C4.Nat.up(15n, 1n)), Arr.C4.Nat.up(15n, n), Arr.AR.P2(59n), A.mup(15n, n),
+    Equal.trans(Nat, Arr.C4.Nat.up(15n, n), Arr.C4.Nat.up(15n, Arr.C4.Nat.up(44n, 1n)), Arr.AR.P2(59n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(15n, z), n, Arr.C4.Nat.up(44n, 1n), A.p2u(44n)),
+      Equal.trans(Nat, Arr.C4.Nat.up(15n, Arr.C4.Nat.up(44n, 1n)), Arr.C4.Nat.up(Nat.add(15n, 44n), 1n), Arr.AR.P2(59n), Nt.upa(15n, 44n, 1n),
+        Equal.trans(Nat, Arr.C4.Nat.up(Nat.add(15n, 44n), 1n), Arr.C4.Nat.up(59n, 1n), Arr.AR.P2(59n), Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), Nat.add(15n, 44n), 59n, {==}), Equal.sym(Nat, Arr.AR.P2(59n), Arr.C4.Nat.up(59n, 1n), A.p2u(59n))))))
+  I.ltR(Nat.mul(n, Nat.add(16384n, Nat.add(63n, 2n))), 1n+Nat.mul(n, Arr.C4.Nat.up(15n, 1n)), 1n+Arr.AR.P2(59n), True{}, Equal.cong(Nat, Nat, z => 1n+z, Nat.mul(n, Arr.C4.Nat.up(15n, 1n)), Arr.AR.P2(59n), e), a3)
 
 # gztT unfolded, at any nb
 def GTE(+nb: Nat, +W: List<&2, Tar.Wf>, +th: U32, +level: U32) -> {G2.gzt(nb, PC.g0(W), [], 0, level, PC.dep(th), PC.pay(th), W) == G6.gztT(nb, W, th, level) : Nat}:
   {==}
 
-# the world's 4096 batches: their requests
-def GTW(+W: List<&2, Tar.Wf>, +th: U32, +level: U32, +hok: {G2.gzok(4096n, PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool})
-    -> {Nat.is_lt(G2.gzt(4096n, PC.g0(W), [], 0, level, PC.dep(th), PC.pay(th), W), 1n+Nat.mul(4096n, Nat.add(16384n, Nat.add(63n, 2n)))) == True{} : Bool}:
-  GT(4096n, M.pf.done(G1.fr(PC.g0(W), [], 0, PC.pay(th), W)), th, W, PC.g0(W), [], 0, 0, level, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), P4.W.rf(1n+Arr.AR.P2(24n)),
+# the world's 2^44 batches: their requests
+def GTW(+W: List<&2, Tar.Wf>, +th: U32, +level: U32, +hok: {G2.gzok(Arr.AR.P2(44n), PC.g0(W), [], 0, 0, PC.dep(th), PC.pay(th), W, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n)) == True{} : Bool})
+    -> {Nat.is_lt(G2.gzt(Arr.AR.P2(44n), PC.g0(W), [], 0, level, PC.dep(th), PC.pay(th), W), 1n+Nat.mul(Arr.AR.P2(44n), Nat.add(16384n, Nat.add(63n, 2n)))) == True{} : Bool}:
+  GT(Arr.AR.P2(44n), M.pf.done(G1.fr(PC.g0(W), [], 0, PC.pay(th), W)), th, W, PC.g0(W), [], 0, 0, level, Lk.Bd(23n), 1n+Arr.AR.P2(24n), Lk.Bd(29n), P4.W.rf(1n+Arr.AR.P2(24n)),
     16384n, 63n, Nat.add(16384n, Nat.add(63n, 2n)), P4.W.rf(16384n), P4.W.rf(63n), P4.W.rf(Nat.add(16384n, Nat.add(63n, 2n))), hok, P4.W.rb(M.pf.done(G1.fr(PC.g0(W), [], 0, PC.pay(th), W))))
 
 def GTT(+W: List<&2, Tar.Wf>, +th: U32, +level: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
-    -> {Nat.is_lt(G6.gztT(4096n, W, th, level), 1n+Nat.mul(4096n, Nat.add(16384n, Nat.add(63n, 2n)))) == True{} : Bool}:
-  I.ltL(G2.gzt(4096n, PC.g0(W), [], 0, level, PC.dep(th), PC.pay(th), W), G6.gztT(4096n, W, th, level), 1n+Nat.mul(4096n, Nat.add(16384n, Nat.add(63n, 2n))), True{}, GTE(4096n, W, th, level), GTW(W, th, level, P4.GZ0(W, th, ok)))
+    -> {Nat.is_lt(G6.gztT(Arr.AR.P2(44n), W, th, level), 1n+Nat.mul(Arr.AR.P2(44n), Nat.add(16384n, Nat.add(63n, 2n)))) == True{} : Bool}:
+  I.ltL(G2.gzt(Arr.AR.P2(44n), PC.g0(W), [], 0, level, PC.dep(th), PC.pay(th), W), G6.gztT(Arr.AR.P2(44n), W, th, level), 1n+Nat.mul(Arr.AR.P2(44n), Nat.add(16384n, Nat.add(63n, 2n))), True{}, GTE(Arr.AR.P2(44n), W, th, level), GTW(W, th, level, P4.GZ0(W, th, ok)))
 
-# the fuel: names + requests + 2 < 2^32
-def F(+W: List<&2, Tar.Wf>, +th: U32, +level: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
-    -> {Nat.is_lt(1n+Nat.add(CM.nlen(Wo.names(W)), 2n+G6.gztT(4096n, W, th, level)), U32.to_nat(4294967295)) == True{} : Bool}:
-  +NL = CM.nlen(Wo.names(W))
-  +TG = G6.gztT(4096n, W, th, level)
-  +Y = Arr.AR.P2(1n+29n)
-  +h1 = Nt.le.trans(TG, Nat.mul(4096n, Nat.add(16384n, Nat.add(63n, 2n))), Arr.AR.P2(27n), GTT(W, th, level, ok), K27())
-  +h2 = Nt.lelt(TG, Arr.AR.P2(27n), Y, h1, Arr.AR.p2.lt(27n, 1n+29n, {==}))
-  +fu = A.FU2(Y, NL, 1n+TG, D.NL(W, ok), A.ltS(TG, Y, h2), A.hY())
-  +hf = I.ltR(2n+Nat.add(NL, 1n+(1n+TG)), Nat.double(Nat.double(Y)), Arr.C4.Nat.up(32n, 1n), True{}, A.E32(), fu)
-  +hg = I.ltL(2n+Nat.add(NL, 1n+(1n+TG)), 1n+(1n+Nat.add(NL, 1n+(1n+TG))), Arr.C4.Nat.up(32n, 1n), True{}, {==}, hf)
-  +fs = A.FUS(U32.to_nat(4294967295), 1n+Nat.add(NL, 1n+(1n+TG)), A.ONEx(4294967295, {==}), hg)
-  I.ltL(1n+Nat.add(NL, 1n+(1n+TG)), 1n+Nat.add(NL, 2n+TG), U32.to_nat(4294967295), True{}, {==}, fs)
-
-# the same, verbose or not
+# the fuel: names + requests + 2 < 2^64, verbose or not
 def Fv(+vb: Bool, +W: List<&2, Tar.Wf>, +th: U32, +level: U32, +ok: {Wo.world_ok(W) == True{} : Bool})
-    -> {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+G6.gztT(4096n, W, th, level)), U32.to_nat(4294967295)) == True{} : Bool}:
+    -> {Nat.is_lt(1n+Nat.add(CM.nlv(vb, Wo.names(W)), 2n+G6.gztT(Arr.AR.P2(44n), W, th, level)), Arr.C4.Nat.up(64n, 1n)) == True{} : Bool}:
   +NL = CM.nlv(vb, Wo.names(W))
-  +TG = G6.gztT(4096n, W, th, level)
-  +Y = Arr.AR.P2(1n+29n)
-  +h1 = Nt.le.trans(TG, Nat.mul(4096n, Nat.add(16384n, Nat.add(63n, 2n))), Arr.AR.P2(27n), GTT(W, th, level, ok), K27())
-  +h2 = Nt.lelt(TG, Arr.AR.P2(27n), Y, h1, Arr.AR.p2.lt(27n, 1n+29n, {==}))
-  +fu = A.FU2(Y, NL, 1n+TG, D.NLv(vb, W, ok), A.ltS(TG, Y, h2), A.hY())
-  +hf = I.ltR(2n+Nat.add(NL, 1n+(1n+TG)), Nat.double(Nat.double(Y)), Arr.C4.Nat.up(32n, 1n), True{}, A.E32(), fu)
-  +hg = I.ltL(2n+Nat.add(NL, 1n+(1n+TG)), 1n+(1n+Nat.add(NL, 1n+(1n+TG))), Arr.C4.Nat.up(32n, 1n), True{}, {==}, hf)
-  +fs = A.FUS(U32.to_nat(4294967295), 1n+Nat.add(NL, 1n+(1n+TG)), A.ONEx(4294967295, {==}), hg)
-  I.ltL(1n+Nat.add(NL, 1n+(1n+TG)), 1n+Nat.add(NL, 2n+TG), U32.to_nat(4294967295), True{}, {==}, fs)
+  +TG = G6.gztT(Arr.AR.P2(44n), W, th, level)
+  +Y = Arr.AR.P2(1n+61n)
+  +S = Nat.add(NL, 1n+(1n+TG))
+  +h1 = Nt.le.trans(TG, Nat.mul(Arr.AR.P2(44n), Nat.add(16384n, Nat.add(63n, 2n))), Arr.AR.P2(59n), GTT(W, th, level, ok), K59())
+  +h2 = Nt.lelt(TG, Arr.AR.P2(59n), Y, h1, Arr.AR.p2.lt(59n, 1n+61n, {==}))
+  +fu = A.FU2(Y, NL, 1n+TG, D.NLv(vb, W, ok), A.ltS(TG, Y, h2), PD.hYL())
+  +hf = I.ltR(2n+S, Nat.double(Nat.double(Y)), Arr.C4.Nat.up(64n, 1n), True{}, PD.E64(), fu)
+  Arr.BP.lt.trans(1n+Nat.add(NL, 2n+TG), 2n+S, Arr.C4.Nat.up(64n, 1n), Nt.le.refl(1n+S), hf)
