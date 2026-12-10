@@ -16,6 +16,7 @@ import ./ap.bend as AP
 import ./sk1.bend as S1
 import ./lw.bend as LW
 import ./gz1.bend as G1
+import ../../bend2-libs/u64/u64.bend as U64
 import ./rw.bend as RW
 
 # leq is equality
@@ -83,18 +84,35 @@ def UNW(+t: Arr.D.BT, +n: U32) -> {BL.unpack(Arr.AR.toArr(t), n) == G1.wbs(t, n)
   Equal.trans(List<&2, U32>, BL.unpack(Arr.AR.toArr(t), n), S1.LA(t, U32.to_nat(n), 0n), G1.wbs(t, n), S1.RS(t, U32.to_nat(n), n, {==}), Equal.sym(List<&2, U32>, G1.wbs(t, n), S1.LA(t, U32.to_nat(n), 0n), WBL(t, n)))
 
 # a window read out holds out's bytes from its base
-def WIN(+t: Arr.D.BT, +n: U32, +b: U32, +out: List<&2, U32>, +big: {BL.large(out) == True{} : Bool}, +hw: {Dr.win_ok(out, Dr.Wv{b, G1.wbs(t, n)}) == True{} : Bool})
-    -> {BL.unpack(Arr.AR.toArr(t), n) == List.take(&2, U32, List.drop(&2, U32, out, U32.to_nat(b)), U32.to_nat(n)) : List<&2, U32>}:
+# BL.len counts below 2^32 (deflate's wdi LEN)
+def LEN(xs: List<&2, U32>, +a: U32, +A: Nat, +ha: {U32.to_nat(a) == A : Nat}, +U: Nat, +eU: {U == Arr.C4.Nat.up(32n, 1n) : Nat}, +h: {Nat.is_lt(Nat.add(Pk.lenn(xs), A), U) == True{} : Bool}) -> {U32.to_nat(BL.len_go(xs, a)) == Nat.add(Pk.lenn(xs), A) : Nat}:
+  match xs:
+    case Nil{}:
+      ha
+    case Con{+x, +t}:
+      +e = Arr.C4.Nat.add_succ(Pk.lenn(t), A)
+      +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(t), 1n+A), U), Nat.is_lt(1n+Nat.add(Pk.lenn(t), A), U), True{}, Equal.cong(Nat, Bool, v => Nat.is_lt(v, U), Nat.add(Pk.lenn(t), 1n+A), 1n+Nat.add(Pk.lenn(t), A), e), h)
+      +h1 = Nt.to32(1n+A, U, eU, Nt.lelt(1n+A, Nat.add(Pk.lenn(t), 1n+A), U, Nt.le.addl(Pk.lenn(t), 1n+A), h2))
+      Equal.trans(Nat, U32.to_nat(BL.len_go(t, (a + 1 : U32))), Nat.add(Pk.lenn(t), 1n+A), 1n+Nat.add(Pk.lenn(t), A), LEN(t, (a + 1 : U32), 1n+A, Nt.succ.gen(a, A, ha, h1), U, eU, h2), e)
+
+# a window's n bytes count n
+def WLN(+t: Arr.D.BT, +n: U32) -> {U32.to_nat(BL.len(G1.wbs(t, n))) == U32.to_nat(n) : Nat}:
   -L = List<&2, U32>
   +W = G1.wbs(t, n)
-  +Y = List.drop(&2, U32, out, U32.to_nat(b))
+  +eL = Equal.trans(Nat, Pk.lenn(W), Pk.lenn(S1.LA(t, U32.to_nat(n), 0n)), U32.to_nat(n), Equal.cong(L, Nat, z => Pk.lenn(z), W, S1.LA(t, U32.to_nat(n), 0n), WBL(t, n)), LLA(t, U32.to_nat(n), 0n))
+  +eA = Equal.trans(Nat, Nat.add(Pk.lenn(W), 0n), Pk.lenn(W), U32.to_nat(n), Arr.C4.Nat.add_zero(Pk.lenn(W)), eL)
+  +hb = Nt.lt.rw(Nat.add(Pk.lenn(W), 0n), U32.to_nat(n), Arr.C4.Nat.up(32n, 1n), eA, Nt.u.val(n))
+  Equal.trans(Nat, U32.to_nat(BL.len(W)), Nat.add(Pk.lenn(W), 0n), U32.to_nat(n), LEN(W, 0, 0n, {==}, Arr.C4.Nat.up(32n, 1n), {==}, hb), eA)
+
+def WIN(+t: Arr.D.BT, +n: U32, +b: U64.U64, +out: List<&2, U32>, +hw: {Dr.win_ok(out, Dr.Wv{b, G1.wbs(t, n)}) == True{} : Bool})
+    -> {BL.unpack(Arr.AR.toArr(t), n) == List.take(&2, U32, List.drop(&2, U32, out, U64.to_nat(b)), U32.to_nat(n)) : List<&2, U32>}:
+  -L = List<&2, U32>
+  +W = G1.wbs(t, n)
+  +Y = List.drop(&2, U32, out, U64.to_nat(b))
   +K = U32.to_nat(BL.len(W))
   +e1 = LEQ(W, List.take(&2, U32, Y, K), hw)
-  +bw = Equal.trans(Bool, BL.large(W), BL.large(List.take(&2, U32, Y, K)), True{}, Equal.cong(L, Bool, z => BL.large(z), W, List.take(&2, U32, Y, K), e1), LW.LWN(out, U32.to_nat(b), K, big))
-  +eK = Equal.trans(Nat, K, Pk.lenn(W), U32.to_nat(n), Lk.OUT.n(W, bw),
-    Equal.trans(Nat, Pk.lenn(W), Pk.lenn(S1.LA(t, U32.to_nat(n), 0n)), U32.to_nat(n), Equal.cong(L, Nat, z => Pk.lenn(z), W, S1.LA(t, U32.to_nat(n), 0n), WBL(t, n)), LLA(t, U32.to_nat(n), 0n)))
   Equal.trans(L, BL.unpack(Arr.AR.toArr(t), n), W, List.take(&2, U32, Y, U32.to_nat(n)), UNW(t, n),
-    Equal.trans(L, W, List.take(&2, U32, Y, K), List.take(&2, U32, Y, U32.to_nat(n)), e1, Equal.cong(Nat, L, k => List.take(&2, U32, Y, k), K, U32.to_nat(n), eK)))
+    Equal.trans(L, W, List.take(&2, U32, Y, K), List.take(&2, U32, Y, U32.to_nat(n)), e1, Equal.cong(Nat, L, k => List.take(&2, U32, Y, k), K, U32.to_nat(n), WLN(t, n))))
 
 # Slices
 # ------
