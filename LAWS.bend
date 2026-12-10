@@ -11,12 +11,14 @@ import ./world.bend as Wo
 import ../bend2-libs/gzip-frame/SPEC.bend as G
 import ../bend2-libs/deflate/SPEC.bend as Sp
 import ../bend2-libs/byte-words/lists.bend as BL
+import ../bend2-libs/proof-kit/packed.bend as Pk
+import ../bend2-libs/u64/u64.bend as U64
 
 # tar c / tar x, the real tool (core.bend). Before writing anything,
 # tar c checks the world's names (Wo.create_ok, world.bend): each name
 # is safe (relative, not empty, no ".." component), at most 4096 bytes and
-# named once; each file is at most 2^30 bytes; and the archive is at most
-# 1 GiB. A name over 100 bytes, or one that starts with gzip's magic (which
+# named once; and the archive is at most 2^62 bytes (files of any size
+# below that; sizes and offsets are 64-bit). A name over 100 bytes, or one that starts with gzip's magic (which
 # tar x would take for a gzip'd archive), goes in a pax 'x' header before
 # its member. If the check fails, tar c dies with a message, having
 # written nothing. The one remaining condition is that the world's files
@@ -64,8 +66,9 @@ law tar_dead_empty:
   {Tar.run_create(world, names, gz, level, threads) == [] : List<&2, U32>}
 
 # tar x of any bytes, plain or gzip'd (gz; gzip'd input is detected by its
-# magic either way), stops within its 2^32 requests (the walk's fuel is the
-# archive's block count) ...
+# magic either way), stops within its 2^88 requests (the walk's fuel is
+# (size + 1) 2^20 looks at the window: a Nat of at most 2^20 looks between
+# yields, and a U64 count of yields set to the input's size) ...
 law tar_total:
   for bytes: List<&2, U32>
   for gz: Bool
@@ -86,7 +89,7 @@ law tar_safe:
 # SPEC.bend calls damaged (G.Damaged: no bytes; members, perhaps none, then
 # bytes that cannot begin a member; or members then one whose CRC32 or
 # ISIZE is not its data's, then anything), it and what its members up to
-# the damage decompress to at most 1 GiB, makes tar x die (it reports the
+# the damage decompress to below 2^64 bytes, makes tar x die (it reports the
 # damage and exits 1). Files written before the damage was read may
 # remain; nothing is claimed about them (a member's CRC is only known at
 # its end) ...
@@ -98,8 +101,8 @@ law tar_gz_bad:
   for out: List<&2, U32>
   for v: G.Damaged<bytes, out>
   for isb: {Sp.is_bytes(bytes) == True{} : Bool}
-  for okz: {BL.large(bytes) == True{} : Bool}
-  for ok: {BL.large(out) == True{} : Bool}
+  for hz: {Nat.is_lt(Pk.lenn(bytes), U64.up(64n, 1n)) == True{} : Bool}
+  for ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}
   for gin: {Wo.gz_in(bytes, gz) == True{} : Bool}
   {Tar.extract_died(bytes, gz) == True{} : Bool}
 
@@ -112,7 +115,7 @@ law tar_bad_header:
   for f: Nat
   for a: Array<U32>
   for name: String
-  for size: U32
+  for size: U64.U64
   for off: U32
   for n: U32
   for extract: Bool

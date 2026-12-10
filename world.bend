@@ -7,6 +7,7 @@ import ../bend2-libs/gzip-frame/gzip.bend as Gzip
 import ../bend2-libs/crc32/crc32.bend as Crc32
 import ../bend2-libs/byte-words/words.bend as Words
 import ../bend2-libs/byte-words/lists.bend as BL
+import ../bend2-libs/u64/u64.bend as U64
 
 # the files' names, in order: what tar c is given
 def names(ws: List<&2, Tar.Wf>) -> List<&2, String>:
@@ -74,36 +75,37 @@ def safe_all(fs: List<&2, Tar.Wf>) -> Bool:
 
 # What tar c checks before it writes anything (Tar.ck_go); it dies on a
 # world that fails it. size_of is the size tar c is told for a name: the
-# first file of that name, its length (2^32 - 1 past 2^30 bytes, Tar.fsize).
-def size_of(+ws: List<&2, Tar.Wf>, +n: String) -> U32:
+# first file of that name, its length (2^64 - 1 for a longer one,
+# Tar.fsize).
+def size_of(+ws: List<&2, Tar.Wf>, +n: String) -> U64.U64:
   Tar.fsize(Tar.look(ws, n))
 
-# each name safe (Tar.name_ok), at most 4096 bytes (Tar.fits), its file
-# at most 2^30 bytes (Tar.tm_ok), and none of the later names (Tar.unseen)
-def good(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
+# each name safe (Tar.name_ok) and at most 4096 bytes (Tar.tm_ok), and
+# none of the later names (Tar.unseen)
+def good(xs: List<&2, String>) -> Bool:
   match xs:
     case Nil{}:
       True{}
     case Con{h, +t}:
       +nm = h
-      Bool.and(Bool.and(Tar.tm_ok(nm, size_of(ws, nm)), Tar.unseen(nm, t)), good(ws, t))
+      Bool.and(Bool.and(Tar.tm_ok(nm), Tar.unseen(nm, t)), good(t))
 
 # the archive's members' bytes (a head, the data, its padding each),
-# summed from the last name, saturated at 2^30 + 1 (Tar.tot_add)
-def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U32:
+# summed from the last name, saturated at 2^62 + 1 (Tar.tot_add)
+def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U64.U64:
   match xs:
     case Nil{}:
-      0
+      U64.zero()
     case Con{h, t}:
       +nm = h
       Tar.tot_add(total(ws, t), nm, size_of(ws, nm))
 
-# tar c of the world's names goes ahead: every member good (a long name,
+# tar c of the world's names goes ahead: every name good (a long name,
 # or one with gzip's magic, goes in a pax header), and the archive
-# (members and two zero blocks) at most 2^30 bytes
+# (members and two zero blocks) at most 2^62 bytes
 def create_ok(+ws: List<&2, Tar.Wf>) -> Bool:
   +ns = names(ws)
-  Bool.and(good(ws, ns), Tar.room(total(ws, ns)))
+  Bool.and(good(ns), Tar.room(total(ws, ns)))
 
 # Command lines
 # -------------
