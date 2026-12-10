@@ -5,7 +5,7 @@
 # A window (pwin): the array a of a CFile{n, B, S, "in"} source is a
 # perfect tree holding X's bytes from B (Y = drop(X, B)), n of them, n =
 # at most wcap, S = |X|; at the input's end (eof) n is all of Y, else
-# n = wcap and Y is longer. A want (pwant), offsets in the window:
+# n = wcap (4q) and Y is longer. A want (pwant), offsets in the window:
 # - WHead{t}: Y from t is the archive of the members R not yet written,
 #   the files written so far then R's are W, t = 4q;
 # - WData{name, left, t, next}: Y from t is the member's data not yet
@@ -72,7 +72,7 @@ def wmd(e: Bool, +n: U32, +N: Nat, +D: Nat) -> Type:
     case True{}:
       {N == D : Nat}
     case False{}:
-      Sigma<&1, &1, {n == Tar.wcap() : U32}, h => {Nat.is_lt(N, D) == True{} : Bool}>
+      Sigma<&1, &1, Nat, q => Sigma<&1, &1, {q4(q) == U32.to_nat(n) : Nat}, h => {Nat.is_lt(N, D) == True{} : Bool}>>
 
 def pwin(-a: Array<U32>, +n: U32, +B: U32, +S: U32, +path: String, +X: List<&2, U32>) -> Type:
   Sigma<&1, &1, {path == "in" : String}, h0 => Sigma<&1, &1, {S == BL.len(X) : U32}, h1 => Sigma<&1, &1, {U32.to_nat(S) == Pk.lenn(X) : Nat}, h2 => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(X), U32.to_nat(B)) == False{} : Bool}, h3 => Sigma<&1, &1, Bool, e => Sigma<&1, &1, {U32.is_le((S - B : U32), n) == e : Bool}, h5 => Sigma<&1, &1, wmd(e, n, U32.to_nat(n), Pk.lenn(List.drop(&2, U32, X, U32.to_nat(B)))), h6 => RF.Wn(a, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(n))>>>>>>>
