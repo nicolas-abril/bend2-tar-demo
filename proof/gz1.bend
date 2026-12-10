@@ -245,6 +245,66 @@ def GY(G: Nat, -s: Rr.Gs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, h: gd
         case (+A, +e):
           (G1, ({==}, (A, e)))
 
+# the source's damage request, never GBad{RDone} (gs_after makes only
+# bad ones: the walk carries isd(q) == False for its requests)
+def isd(q: Rr.Gq) -> Bool:
+  match q:
+    case Rr.GBad{st}:
+      match st:
+        case Rr.RDone{}:
+          True{}
+        case _:
+          False{}
+    case _:
+      False{}
+
+def GBE(-T: Type, F: Nat, st: Rr.Rs, -A: List<&2, Dr.Wv>, +out: List<&2, U32>, +z: List<&2, U32>, +hn: {isd(Rr.GBad{st}) == False{} : Bool}, +e: {Dr.ok(out, Dr.drive(F, Dr.DEnd{A, st}, z)) == True{} : Bool}) -> T:
+  match F:
+    case 0n:
+      match st:
+        case Rr.RGo{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RFull{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RIn{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RDone{}:
+          Arr.C1.Bool.clash.tf(T, hn)
+        case Rr.RBadCrc{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RBadSize{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RBadData{}:
+          Arr.C1.Bool.clash.ft(T, e)
+    case 1n+p:
+      match st:
+        case Rr.RGo{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RFull{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RIn{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RDone{}:
+          Arr.C1.Bool.clash.tf(T, hn)
+        case Rr.RBadCrc{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RBadSize{}:
+          Arr.C1.Bool.clash.ft(T, e)
+        case Rr.RBadData{}:
+          Arr.C1.Bool.clash.ft(T, e)
+
+# damage: a read-out drive never meets it
+def GBD(-T: Type, G: Nat, st: Rr.Rs, +b: U32, +out: List<&2, U32>, +z: List<&2, U32>, +hn: {isd(Rr.GBad{st}) == False{} : Bool}, h: gd(Rr.GBad{st}, b, out, z, G)) -> T:
+  match G:
+    case 0n:
+      match h:
+        case (+A, +e):
+          Arr.C1.Bool.clash.ft(T, e)
+    case 1n+(+G1):
+      match h:
+        case (+A, +e):
+          GBE(T, G1, st, A, out, z, hn, e)
+
 # the start: a read-out drive from Dr.run's start (gb2's d0, its first
 # window's array a0 abstract: see gb4's HAT) is gd at the source's first
 # request, at base 0
