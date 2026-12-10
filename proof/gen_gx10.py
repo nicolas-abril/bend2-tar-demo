@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # Writes proof/gx10.bend: the gzip round trip's walk and run, px14's over
-# gx1's invariant. The walk until its next request keeps it (GXL: a look
-# at a window is gx9's GWSTEP, a source request gx2's RDS), a member's put
+# gx1's invariant (the current machine: inner fuel o, budget bud(f, o)).
+# The walk until its next request keeps it (PLX: a look at a window is
+# gx9's GWSTEP, a source request gx2's RDS; the inner fuel spent parks the
+# walk, PARK / PARKR: the potential is below bud(0, o), so o is not 0, and
+# bud(xinner(o - 1), o - 1) = bud(0, o), px14's OZ / EQF), a member's put
 # after its message (GCUTP), the run's step (STD, one case per state and
 # answer, read off core.bend's St and Ans), n steps (IXD), and a stopped
 # run's files (XOUT). Run from bend2-tar-demo: python3 proof/gen_gx10.py
@@ -27,10 +30,19 @@ ANS = ctors('Ans')
 def plain(nm, fields, sfx=''):
     return 'Tar.' + nm + '{' + ', '.join(f + sfx for f in fields) + '}'
 
-FXW = "+files: List<&2, Tar.Wf>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +big: {BL.large(out) == True{} : Bool}"
-FXA = "files, out, z, W, big"
+FXW = "+files: List<&2, Tar.Wf>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>"
+FXA = "files, out, z, W"
 OZW = "+out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>"
 A = "Arr.AR.toArr(tr)"
+B0 = "P1.bud(0n, o)"
+BX = "P1.bud(Tar.xinner(U64.sub_u32(o, 1)), U64.sub_u32(o, 1))"
+
+def tup(fs):
+    ns = [f.lstrip('+') for f in fs]
+    s = ns[-1]
+    for x in reversed(ns[:-1]):
+        s = f"({x}, {s})"
+    return s
 
 L = []
 def emit(s=""):
@@ -45,76 +57,180 @@ import ../../bend2-libs/proof-kit/nat.bend as Nt
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/gzip-frame/reader.bend as Rr
+import ../../bend2-libs/u64/u64.bend as U64
 import ../core.bend as Tar
 import ./fu.bend as Fu
 import ./px1.bend as P1
+import ./px14.bend as P14
 import ./gx1.bend as GX1
 import ./gx2.bend as GX2
 import ./gx6.bend as GX6
 import ./gx9.bend as GX9
 import ./gmir.bend as GM
 
-# No fuel left
-# ------------
+# The yield
+# ---------
 
-def GPW0(w: Tar.Want, -a: Array<U32>, src: Tar.Src, +files: List<&2, Tar.Wf>, ''' + OZW + ''', h: GX1.gwi(w, a, src, 0n, files, out, z, W)) -> Empty:
-  match src:
-    case Tar.CFile{n, B, S, path}:
-      h
-    case Tar.CMem{n}:
-      h
-    case Tar.CGz{s, +n, eof, path}:''')
-L.extend(destr("h", ["+b", "+G", "+H", "gw", "k", "+hF"], ["Nt.lt0.no(Empty, GX1.gph(G, H, GX1.gwp(w, n)), hF)"], 6))
-emit('''
-def GRD0(w: Tar.Want, q: Rr.Gq, +path: String, +files: List<&2, Tar.Wf>, ''' + OZW + ''', h: GX1.grd(w, q, path, 0n, files, out, z, W)) -> Empty:''')
-L.extend(destr("h", ["+h0", "+b", "+G", "+H", "+hb", "hd", "+hi", "k", "+hF"], ["Nt.lt0.no(Empty, GX1.gph(G, H, 0n), hF)"], 2))
+# a window and want, or a request and want, moved to an equal budget
+def GWT(-w: Tar.Want, -a: Array<U32>, -src: Tar.Src, +F1: Nat, +F2: Nat, +e: {F2 == F1 : Nat}, ''' + FXW + ''', h: GX1.gwi(w, a, src, F2, files, out, z, W)) -> GX1.gwi(w, a, src, F1, files, out, z, W):
+  %e : GX1.gwi(w, a, src, _, files, out, z, W)
+  h
 
-emit(f'''
+def GRT(-w: Tar.Want, -q: Rr.Gq, +path: String, +F1: Nat, +F2: Nat, +e: {F2 == F1 : Nat}, ''' + FXW + ''', h: GX1.grd(w, q, path, F2, files, out, z, W)) -> GX1.grd(w, q, path, F1, files, out, z, W):
+  %e : GX1.grd(w, q, path, _, files, out, z, W)
+  h
+
 # The walk
 # --------
 
+# a unit of the outer fuel
+def BS(+p: Nat, +o: U64.U64) -> {P1.bud(1n+p, o) == 1n+P1.bud(p, o) : Nat}:
+  {==}
+
 # a request as its value, equation and fact
-def GGX(e: Tar.Go, +files: List<&2, Tar.Wf>, {OZW}) -> Type:
-  Sigma<&1, &1, Tar.Go, y => Sigma<&1, &1, {{e == y : Tar.Go}}, h => GX1.ggi(y, files, out, z, W)>>
+def GGX(e: Tar.Go, +files: List<&2, Tar.Wf>, ''' + OZW + ''') -> Type:
+  Sigma<&1, &1, Tar.Go, y => Sigma<&1, &1, {e == y : Tar.Go}, h => GX1.ggi(y, files, out, z, W)>>
+''')
+
+emit(f'''# the inner fuel spent (o not 0): a yield, answered with the budget kept
+def PARK.k(+o: U64.U64, w: Tar.Want, a: Array<U32>, src: Tar.Src, +v: Bool, {FXW}, +hz: {{U64.is_zero(o) == False{{}} : Bool}}, h: GX1.gwi(w, a, src, {B0}, files, out, z, W))
+    -> GGX(Tar.park_win(U64.is_zero(o), o, w, a, src, True{{}}, v), files, out, z, W):
+  %Equal.sym(Bool, U64.is_zero(o), False{{}}, hz) : GGX(Tar.park_win(_, o, w, a, src, True{{}}, v), files, out, z, W)
+  (Tar.park_win(False{{}}, o, w, a, src, True{{}}, v), ({{==}}, ({{==}}, ({{==}}, GWT(w, a, src, {BX}, {B0}, P14.EQF(o, hz), {FXA}, h)))))
+
+def PARK.r(+o: U64.U64, w: Tar.Want, q: Rr.Gq, +path: String, +v: Bool, {FXW}, +hz: {{U64.is_zero(o) == False{{}} : Bool}}, h: GX1.grd(w, q, path, {B0}, files, out, z, W))
+    -> GGX(Tar.park_rd(U64.is_zero(o), o, w, q, path, True{{}}, v), files, out, z, W):
+  %Equal.sym(Bool, U64.is_zero(o), False{{}}, hz) : GGX(Tar.park_rd(_, o, w, q, path, True{{}}, v), files, out, z, W)
+  (Tar.park_rd(False{{}}, o, w, q, path, True{{}}, v), ({{==}}, ({{==}}, ({{==}}, GRT(w, q, path, {BX}, {B0}, P14.EQF(o, hz), {FXA}, h)))))
+
+''')
+emit(f'''# o is not 0: the potential is below bud(0, o) (each want's phase)
+def PARK.g(+o: U64.U64, w: Tar.Want, a: Array<U32>, s: Rr.Gs, +n: U32, eof: Bool, path: String, +v: Bool, {FXW}, h: GX1.gwi(w, a, Tar.CGz{{s, n, eof, path}}, {B0}, files, out, z, W))
+    -> GGX(Tar.park_win(U64.is_zero(o), o, w, a, Tar.CGz{{s, n, eof, path}}, True{{}}, v), files, out, z, W):''')
+GWF = ["+b", "+G", "+H", "gw", "k", "+hF"]
+CZ = 'Tar.CGz{s, n, eof, path}'
+emit("  match w:")
+for wpat, wt, ph in [("Tar.WHead{+t}", "Tar.WHead{t}", "2n"), ("Tar.WData{+name, +left, +t, +pad}", "Tar.WData{name, left, t, pad}", "1n+P1.dph(left, t, n)"), ("Tar.WSkip{+left, +t, +pad}", "Tar.WSkip{left, t, pad}", None), ("Tar.WEnd{}", "Tar.WEnd{}", "1n")]:
+    emit("    case " + wpat + ":")
+    if ph is None:
+        L.extend(destr("h", GWF, [f"Empty.absurd(GGX(Tar.park_win(U64.is_zero(o), o, {wt}, a, {CZ}, True{{}}, v), files, out, z, W), k)"], 6))
+    else:
+        L.extend(destr("h", GWF, [f"PARK.k(o, {wt}, a, {CZ}, v, {FXA}, P14.OZ(o, P14.LTP0(GX1.gph(G, H, {ph}), {B0}, hF)), {tup(GWF)})"], 6))
+emit(f'''
+def PARK(+o: U64.U64, w: Tar.Want, a: Array<U32>, src: Tar.Src, +v: Bool, {FXW}, h: GX1.gwi(w, a, src, {B0}, files, out, z, W))
+    -> GGX(Tar.park_win(U64.is_zero(o), o, w, a, src, True{{}}, v), files, out, z, W):
+  match src:
+    case Tar.CFile{{n, B, S, path}}:
+      Empty.absurd(GGX(Tar.park_win(U64.is_zero(o), o, w, a, Tar.CFile{{n, B, S, path}}, True{{}}, v), files, out, z, W), h)
+    case Tar.CIn{{n, base, eof, path}}:
+      Empty.absurd(GGX(Tar.park_win(U64.is_zero(o), o, w, a, Tar.CIn{{n, base, eof, path}}, True{{}}, v), files, out, z, W), h)
+    case Tar.CGz{{s, +n, eof, path}}:
+      PARK.g(o, w, a, s, n, eof, path, v, {FXA}, h)''')
+RDF = ["+h0", "+b", "+G", "+H", "+hb", "hd", "+hi", "k", "+hF"]
+emit(f'''
+# a request's fact as gay's (rebuilt: converting grd to gay(AcRd) unfolds
+# gq's invariant)
+def GAYI(-w: Tar.Want, -q: Rr.Gq, +path: String, +F: Nat, {FXW}, h: GX1.grd(w, q, path, F, files, out, z, W)) -> GX1.gay(Tar.AcRd{{w, q, path}}, F, files, out, z, W):''')
+L.extend(destr("h", RDF, [tup(RDF)], 2))
+emit(f'''
+# a request's fact as what the walk does next: taken apart and rebuilt
+# (converting gay(AcRd) to grd unfolds gq's invariant)
+def GAYR(-w: Tar.Want, -q: Rr.Gq, +path: String, +F: Nat, {FXW}, h: GX1.gay(Tar.AcRd{{w, q, path}}, F, files, out, z, W)) -> GX1.grd(w, q, path, F, files, out, z, W):''')
+L.extend(destr("h", RDF, [tup(RDF)], 2))
+emit(f'''
+def PARKR(+o: U64.U64, w: Tar.Want, q: Rr.Gq, +path: String, +v: Bool, {FXW}, h: GX1.grd(w, q, path, {B0}, files, out, z, W))
+    -> GGX(Tar.park_rd(U64.is_zero(o), o, w, q, path, True{{}}, v), files, out, z, W):''')
+L.extend(destr("h", RDF, [f"PARK.r(o, w, q, path, v, {FXA}, P14.OZ(o, P14.LTP0(GX1.gph(G, H, 0n), {B0}, hF)), {tup(RDF)})"], 2))
+
+emit(f'''
+# a request looked at with the outer fuel spent: parked
+def RD0(+o: U64.U64, +F2: Nat, +e: {{F2 == P1.bud(0n, o) : Nat}}, w: Tar.Want, qq: Rr.Gq, +path: String, +v: Bool, {FXW}, hy: GX1.gay(Tar.AcRd{{w, qq, path}}, F2, files, out, z, W))
+    -> GGX(Tar.park_rd(U64.is_zero(o), o, w, qq, path, True{{}}, v), files, out, z, W):
+  PARKR(o, w, qq, path, v, {FXA}, GRT(w, qq, path, P1.bud(0n, o), F2, e, {FXA}, GAYR(w, qq, path, F2, {FXA}, hy)))
+
+# the walk's next act, moved along act0 == act1
+def TR(+F: Nat, +o: U64.U64, -act0: Tar.Act, -act1: Tar.Act, +v: Bool, e: {{act0 == act1 : Tar.Act}}, {FXW}, k: GGX(Tar.pl_go(F, o, act1, True{{}}, v), files, out, z, W))
+    -> GGX(Tar.pl_go(F, o, act0, True{{}}, v), files, out, z, W):
+  %Equal.sym(Tar.Act, act0, act1, e) : GGX(Tar.pl_go(F, o, _, True{{}}, v), files, out, z, W)
+  k
+
+# a window looked at, a unit of the outer fuel spent (gx9's GWSTEP)
+def WSX(+p: Nat, +o: U64.U64, +F2: Nat, +e: {{F2 == 1n+P1.bud(p, o) : Nat}}, w: Tar.Want, a: Array<U32>, src: Tar.Src, +v: Bool, {FXW}, hy: GX1.gay(Tar.AcWin{{w, a, src}}, F2, files, out, z, W))
+    -> GX1.GAD(Tar.win_go(Tar.src_win(src), w, a, p, o, True{{}}, v), P1.bud(p, o), files, out, z, W):
+  GX9.GWSTEP(w, a, src, p, o, v, {FXA}, GWT(w, a, src, 1n+P1.bud(p, o), F2, e, {FXA}, hy))
+
+# a request looked at, a unit of the outer fuel spent (gx2's RDS)
+def RDX(+p: Nat, +o: U64.U64, +F2: Nat, +e: {{F2 == 1n+P1.bud(p, o) : Nat}}, w: Tar.Want, qq: Rr.Gq, +path: String, +v: Bool, {FXW}, hy: GX1.gay(Tar.AcRd{{w, qq, path}}, F2, files, out, z, W))
+    -> GX1.GAD(Tar.rd_step(p, o, w, qq, path, True{{}}, v), P1.bud(p, o), files, out, z, W):
+  GX2.RDS(w, qq, path, p, o, v, {FXA}, GRT(w, qq, path, 1n+P1.bud(p, o), F2, e, {FXA}, GAYR(w, qq, path, F2, {FXA}, hy)))''')
+KF = f"k: @-x: Tar.Act -> @hx: GX1.GAD(x, P1.bud(p, o), {FXA}) -> GGX(Tar.pl_go(p, o, x, True{{}}, v), {FXA})"
+GZ = f"GGX(Tar.pl_go(0n, o, act0, True{{}}, v), {FXA})"
+GS1 = f"GGX(Tar.pl_go(1n+p, o, act0, True{{}}, v), {FXA})"
+CW = lambda F: f"c: Sigma<&1, &1, {{act0 == Tar.AcWin{{w, a, src}} : Tar.Act}}, h => GX1.gay(Tar.AcWin{{w, a, src}}, P1.bud({F}, o), {FXA})>"
+CR = lambda F: f"c: Sigma<&1, &1, {{act0 == Tar.AcRd{{w, qq, path}} : Tar.Act}}, h => GX1.gay(Tar.AcRd{{w, qq, path}}, P1.bud({F}, o), {FXA})>"
+emit(f"""
+# the outer fuel spent: the walk parked (a window or a request; each case
+# its own def, the case's facts given as one: both cases checked in one
+# def overflow the checker's stack)
+def PLZ.w(+o: U64.U64, -act0: Tar.Act, w: Tar.Want, a: Array<U32>, src: Tar.Src, {FXW}, +v: Bool, {CW("0n")}) -> {GZ}:
+  match c:
+    case (e, hy):
+      TR(0n, o, act0, Tar.AcWin{{w, a, src}}, v, e, {FXA}, PARK(o, w, a, src, v, {FXA}, hy))
+
+def PLZ.r(+o: U64.U64, -act0: Tar.Act, w: Tar.Want, qq: Rr.Gq, +path: String, {FXW}, +v: Bool, {CR("0n")}) -> {GZ}:
+  match c:
+    case (e, hy):
+      TR(0n, o, act0, Tar.AcRd{{w, qq, path}}, v, e, {FXA}, RD0(o, P1.bud(0n, o), {{==}}, w, qq, path, v, {FXA}, hy))
+
+def PLZ(+o: U64.U64, -act0: Tar.Act, {FXW}, +v: Bool, r: GX1.GAD(act0, P1.bud(0n, o), {FXA})) -> {GZ}:
+  match r:
+    case (y, c):
+      match y:
+        case Tar.AcGo{{g}}:
+          match c:
+            case (e, hy):
+              TR(0n, o, act0, Tar.AcGo{{g}}, v, e, {FXA}, (g, ({{==}}, hy)))
+        case Tar.AcWin{{w, a, src}}:
+          PLZ.w(o, act0, w, a, src, {FXA}, v, c)
+        case Tar.AcRd{{w, qq, +path}}:
+          PLZ.r(o, act0, w, qq, path, {FXA}, v, c)
+
+# a unit of the outer fuel spent: the next act (k: the walk on from it)
+def PLS.w(+p: Nat, +o: U64.U64, -act0: Tar.Act, w: Tar.Want, a: Array<U32>, src: Tar.Src, {FXW}, +v: Bool, {CW("1n+p")}, {KF}) -> {GS1}:
+  match c:
+    case (e, hy):
+      TR(1n+p, o, act0, Tar.AcWin{{w, a, src}}, v, e, {FXA}, k(Tar.win_go(Tar.src_win(src), w, a, p, o, True{{}}, v), WSX(p, o, P1.bud(1n+p, o), {{==}}, w, a, src, v, {FXA}, hy)))
+
+def PLS.r(+p: Nat, +o: U64.U64, -act0: Tar.Act, w: Tar.Want, qq: Rr.Gq, +path: String, {FXW}, +v: Bool, {CR("1n+p")}, {KF}) -> {GS1}:
+  match c:
+    case (e, hy):
+      TR(1n+p, o, act0, Tar.AcRd{{w, qq, path}}, v, e, {FXA}, k(Tar.rd_step(p, o, w, qq, path, True{{}}, v), RDX(p, o, P1.bud(1n+p, o), {{==}}, w, qq, path, v, {FXA}, hy)))
 
 # the walk until its next request keeps the invariant
-def GXL(+F: Nat, -act0: Tar.Act, {FXW}, +v: Bool, r: GX1.GAD(act0, F, files, out, z, W)) -> GGX(Tar.pl_go(F, act0, True{{}}, v), files, out, z, W):
-  match F:''')
-for fz in ['0n', '1n+(+p)']:
-    F = '0n' if fz == '0n' else '1n+p'
-    emit(f'''    case {fz}:
+def PLX(+F: Nat, +o: U64.U64, -act0: Tar.Act, {FXW}, +v: Bool, r: GX1.GAD(act0, P1.bud(F, o), {FXA})) -> GGX(Tar.pl_go(F, o, act0, True{{}}, v), {FXA}):
+  match F:
+    case 0n:
+      PLZ(o, act0, {FXA}, v, r)
+    case 1n+(+p):
       match r:
         case (y, c):
           match y:
             case Tar.AcGo{{g}}:
               match c:
                 case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcGo{{g}}, e) : GGX(Tar.pl_go({F}, _, True{{}}, v), files, out, z, W)
-                  (g, ({{==}}, hy))
+                  TR(1n+p, o, act0, Tar.AcGo{{g}}, v, e, {FXA}, (g, ({{==}}, hy)))
             case Tar.AcWin{{w, a, src}}:
-              match c:
-                case (e, hy):''')
-    if fz == '0n':
-        emit(f'''                  Empty.absurd(GGX(Tar.pl_go(0n, act0, True{{}}, v), files, out, z, W), GPW0(w, a, src, files, out, z, W, hy))
+              PLS.w(p, o, act0, w, a, src, {FXA}, v, c, x => hx => PLX(p, o, x, {FXA}, v, hx))
             case Tar.AcRd{{w, qq, +path}}:
-              match c:
-                case (e, hy):
-                  Empty.absurd(GGX(Tar.pl_go(0n, act0, True{{}}, v), files, out, z, W), GRD0(w, qq, path, files, out, z, W, hy))''')
-    else:
-        emit(f'''                  %Equal.sym(Tar.Act, act0, Tar.AcWin{{w, a, src}}, e) : GGX(Tar.pl_go(1n+p, _, True{{}}, v), files, out, z, W)
-                  GXL(p, Tar.win_go(Tar.src_win(src), w, a, p, True{{}}, v), {FXA}, v, GX9.GWSTEP(w, a, src, p, v, {FXA}, hy))
-            case Tar.AcRd{{w, qq, +path}}:
-              match c:
-                case (e, hy):
-                  %Equal.sym(Tar.Act, act0, Tar.AcRd{{w, qq, path}}, e) : GGX(Tar.pl_go(1n+p, _, True{{}}, v), files, out, z, W)
-                  GXL(p, Tar.rd_step(p, w, qq, path, True{{}}, v), {FXA}, v, GX2.RDS(w, qq, path, p, v, {FXA}, hy))''')
+              PLS.r(p, o, act0, w, qq, path, {FXA}, v, c, x => hx => PLX(p, o, x, {FXA}, v, hx))
+""")
 
-CUT = lambda a, n, src: f'Tar.cut(Tar.QPut{{name, {a}, (off + 512 : U32), size}}, off, size, {n}, {src}, f, True{{}}, v)'
+CUT = lambda a, n, src: f'Tar.cut(Tar.QPut{{name, {a}, (off + 512 : U32), 0}}, off, size, {n}, {src}, f, o, True{{}}, v)'
 CS = 'Tar.CGz{s, n2, eof, path}'
 emit(f'''
 # a member's put after its message (so_in's SXSay): cut to the window
-def GCUTG(-a: Array<U32>, -s: Rr.Gs, +n2: U32, +eof: Bool, +path: String, +name: String, +off: U32, +size: U32, +n: U32, +f: Nat, +v: Bool, {FXW},
-    ms: Sigma<&2, &2, GM.GsD, d => {{GM.up(d) == s : Rr.Gs}}>, pp: GX1.gput(a, name, off, size, n, {CS}, f, files, out, z, W))
+def GCUTG(-a: Array<U32>, -s: Rr.Gs, +n2: U32, +eof: Bool, +path: String, +name: String, +off: U32, +size: U64.U64, +n: U32, +f: Nat, +o: U64.U64, +v: Bool, {FXW},
+    ms: Sigma<&2, &2, GM.GsD, d => {{GM.up(d) == s : Rr.Gs}}>, pp: GX1.gput(a, name, off, size, n, {CS}, P1.bud(f, o), files, out, z, W))
     -> GGX({CUT('a', 'n', CS)}, files, out, z, W):
   match ms:
     case (+d, +es):''')
@@ -125,24 +241,24 @@ body = [
     f'%ea : GGX({CUT("_", "n2", CS)}, files, out, z, W)',
     f'%es : GGX({CUT(A, "n2", "Tar.CGz{_, n2, eof, path}")}, files, out, z, W)',
     f'%Equal.sym(String, path, "in", h0) : GGX({CUT(A, "n2", "Tar.CGz{GM.up(d), n2, eof, _}")}, files, out, z, W)',
-    '(' + CUT(A, "n2", 'Tar.CGz{GM.up(d), n2, eof, "in"}') + f', ({{==}}, GX6.GCUT(out, z, W, files, n2, d, eof, f, v, b, G, tr, hu, hb0, hn0, GX9.GNS(eof, s, d, es, tr, n2, b, out, z, G, gn), name, off, size, D, P, R, h1, h2, h3, h4, H, hH, h5, q, hq, hF,',
+    '(' + CUT(A, "n2", 'Tar.CGz{GM.up(d), n2, eof, "in"}') + f', ({{==}}, GX6.GCUT(out, z, W, files, n2, d, eof, f, o, v, b, G, tr, hu, hb0, hn0, hl, GX9.GNS(eof, s, d, es, tr, n2, b, out, z, G, gn), name, off, size, D, R, h1, h2, h3, h4, H, hH, q, hq, h7,',
     f'  {H6})))',
 ]
-PQ = ["+he", "+D", "+P", "R", "+h1", "+h2", "+h3", "+h4", "+H", "+hH", "+h5", "+q", "+hq", "+h6", "+hF"]
+PQ = ["+he", "+D", "R", "+h1", "+h2", "+h3", "+h4", "+H", "+hH", "+q", "+hq", "+h6", "+h7"]
 inner = destr("pq", PQ, body, 0)
-inner = [l.replace('_r', '_w') for l in destr("gw", ["+h0", "+tr", "+ea", "+hu", "+hb0", "+hn0", "gn"], [l.replace('_r', '@@') for l in inner], 0)]
+inner = [l.replace('_r', '_w') for l in destr("gw", ["+h0", "+tr", "+ea", "+hu", "+hb0", "+hn0", "+hl", "gn"], [l.replace('_r', '@@') for l in inner], 0)]
 L.extend([l.replace('@@', '_r') for l in destr("pp", ["+b", "+G", "gw", "pq"], inner, 6)])
 
 emit(f'''
-def GCUTP(src: Tar.Src, -a: Array<U32>, +name: String, +off: U32, +size: U32, +n: U32, +f: Nat, +v: Bool, {FXW}, pp: GX1.gput(a, name, off, size, n, src, f, files, out, z, W))
+def GCUTP(src: Tar.Src, -a: Array<U32>, +name: String, +off: U32, +size: U64.U64, +n: U32, +f: Nat, +o: U64.U64, +v: Bool, {FXW}, pp: GX1.gput(a, name, off, size, n, src, P1.bud(f, o), files, out, z, W))
     -> GGX({CUT('a', 'n', 'src')}, files, out, z, W):
   match src:
     case Tar.CFile{{n2, B, S, path}}:
       Empty.absurd(GGX({CUT('a', 'n', 'Tar.CFile{n2, B, S, path}')}, files, out, z, W), pp)
-    case Tar.CMem{{n2}}:
-      Empty.absurd(GGX({CUT('a', 'n', 'Tar.CMem{n2}')}, files, out, z, W), pp)
+    case Tar.CIn{{n2, base, eof, path}}:
+      Empty.absurd(GGX({CUT('a', 'n', 'Tar.CIn{n2, base, eof, path}')}, files, out, z, W), pp)
     case Tar.CGz{{s, +n2, +eof, +path}}:
-      GCUTG(a, s, n2, eof, path, name, off, size, n, f, v, {FXA}, GM.MGS(s), pp)
+      GCUTG(a, s, n2, eof, path, name, off, size, n, f, o, v, {FXA}, GM.MGS(s), pp)
 
 # The run
 # -------
@@ -166,18 +282,18 @@ def TGX(-g0: Tar.Go, +files: List<&2, Tar.Wf>, {OZW}, r: GGX(g0, files, out, z, 
 ''')
 
 emit("# a message answered: the walk state inside it goes on")
-emit(f"def SII(inner: Tar.St, src: Tar.Src, +f: Nat, {FXW}, h: GX1.gin(inner, src, f, files, out, z, W)) -> GSS(Tar.SOIn{{inner, src, f}}, Tar.AGo{{}}, files, out, z, W):")
+emit(f"def SII(inner: Tar.St, src: Tar.Src, +f: Nat, +o: U64.U64, {FXW}, h: GX1.gin(inner, src, P1.bud(f, o), files, out, z, W)) -> GSS(Tar.SOIn{{inner, src, f, o}}, Tar.AGo{{}}, files, out, z, W):")
 emit("  match inner:")
 for nm, fs in ST:
     if nm == 'SXSay':
         emit("    case Tar.SXSay{p0, a, +name, +off, +size, +n, x, +v}:")
         emit("      match h:")
         emit("        case (+hx, pp):")
-        emit("          %Equal.sym(Bool, x, True{}, hx) : GSS(Tar.SOIn{Tar.SXSay{p0, a, name, off, size, n, _, v}, src, f}, Tar.AGo{}, files, out, z, W)")
-        emit(f"          TGX({CUT('a', 'n', 'src')}, files, out, z, W, GCUTP(src, a, name, off, size, n, f, v, {FXA}, pp))")
+        emit("          %Equal.sym(Bool, x, True{}, hx) : GSS(Tar.SOIn{Tar.SXSay{p0, a, name, off, size, n, _, v}, src, f, o}, Tar.AGo{}, files, out, z, W)")
+        emit(f"          TGX({CUT('a', 'n', 'src')}, files, out, z, W, GCUTP(src, a, name, off, size, n, f, o, v, {FXA}, pp))")
     else:
         emit("    case " + plain(nm, fs, '_i') + ":")
-        emit("      Empty.absurd(GSS(Tar.SOIn{" + plain(nm, fs, '_i') + ", src, f}, Tar.AGo{}, files, out, z, W), h)")
+        emit("      Empty.absurd(GSS(Tar.SOIn{" + plain(nm, fs, '_i') + ", src, f, o}, Tar.AGo{}, files, out, z, W), h)")
 emit("")
 
 def waiting(fn, params, stterm, keep, body):
@@ -189,45 +305,69 @@ def waiting(fn, params, stterm, keep, body):
             for l in body:
                 emit("      " + l)
         else:
-            emit(f"      Empty.absurd(GSS({stterm}, {plain(nm, fs, "_i")}, files, out, z, W), h)")
+            emit(f"      Empty.absurd(GSS({stterm}, {plain(nm, fs, '_i')}, files, out, z, W), h)")
     emit("")
 
-def walk(stterm, ansterm, act):
+def walk(stterm, ansterm, F, act):
     return [
         "match h:",
         "  case (+hx, hp):",
         f"    %Equal.sym(Bool, x, True{{}}, hx) : GSS({stterm.replace(', x, v}', ', _, v}')}, {ansterm}, files, out, z, W)",
-        f"    TGX(Tar.pl_go(f, {act}, True{{}}, v), files, out, z, W, GXL(f, {act}, {FXA}, v, ({act}, ({{==}}, hp))))",
+        f"    TGX(Tar.pl_go({F}, o, {act}, True{{}}, v), files, out, z, W, PLX({F}, o, {act}, {FXA}, v, ({act}, ({{==}}, {wrap(F, act)}))))",
     ]
-waiting('SAD', 'w: Tar.Want, src: Tar.Src, +f: Nat, x: Bool, +v: Bool', 'Tar.SOArr{w, src, f, x, v}', 'AArr',
-        walk('Tar.SOArr{w, src, f, x, v}', 'Tar.AArr{a}', 'Tar.AcWin{w, a, src}'))
-waiting('SFD', 'w: Tar.Want, s: Rr.Gs, +start: U32, +k: U32, +path: String, +f: Nat, x: Bool, +v: Bool', 'Tar.SOFeed{w, s, start, k, path, f, x, v}', 'AArr',
-        walk('Tar.SOFeed{w, s, start, k, path, f, x, v}', 'Tar.AArr{a}', 'Tar.AcRd{w, Rr.gs_fed(a, start, k, s), path}'))
-waiting('SYD', 'w: Tar.Want, s: Rr.Gs, +path: String, +f: Nat, x: Bool, +v: Bool', 'Tar.SOYield{w, s, path, f, x, v}', 'ANum',
-        walk('Tar.SOYield{w, s, path, f, x, v}', 'Tar.ANum{n}', 'Tar.AcRd{w, Rr.gs_go(s), path}'))
-waiting('SID', 'inner: Tar.St, src: Tar.Src, +f: Nat', 'Tar.SOIn{inner, src, f}', 'AGo', [
-    f"SII(inner, src, f, {FXA}, h)",
+def wrap(F, act):
+    # a request's fact given as gay's: taken apart and rebuilt (GAYI)
+    if act.startswith('Tar.AcRd{'):
+        w, q, path = [x.strip() for x in act[len('Tar.AcRd{'):-1].rsplit(',', 2)] if act.count(',') == 2 else split3(act[len('Tar.AcRd{'):-1])
+        return f"GAYI({w}, {q}, {path}, P1.bud({F}, o), {FXA}, hp)"
+    return "hp"
+def split3(t):
+    # w, q, path at top level (q may hold commas)
+    parts, d, cur = [], 0, ''
+    for ch in t:
+        if ch in '({<':
+            d += 1
+        if ch in ')}>':
+            d -= 1
+        if ch == ',' and d == 0:
+            parts.append(cur.strip()); cur = ''
+        else:
+            cur += ch
+    parts.append(cur.strip())
+    return parts
+waiting('SAD', 'w: Tar.Want, src: Tar.Src, +f: Nat, +o: U64.U64, x: Bool, +v: Bool', 'Tar.SOArr{w, src, f, o, x, v}', 'AArr',
+        walk('Tar.SOArr{w, src, f, o, x, v}', 'Tar.AArr{a}', 'f', 'Tar.AcWin{w, a, src}'))
+waiting('SFD', 'w: Tar.Want, s: Rr.Gs, +start: U32, +k: U32, +path: String, +f: Nat, +o: U64.U64, x: Bool, +v: Bool', 'Tar.SOFeed{w, s, start, k, path, f, o, x, v}', 'AArr',
+        walk('Tar.SOFeed{w, s, start, k, path, f, o, x, v}', 'Tar.AArr{a}', 'f', 'Tar.AcRd{w, Rr.gs_fed(a, start, k, s), path}'))
+waiting('SYD', 'w: Tar.Want, s: Rr.Gs, +path: String, +f: Nat, +o: U64.U64, x: Bool, +v: Bool', 'Tar.SOYield{w, s, path, f, o, x, v}', 'ANum',
+        walk('Tar.SOYield{w, s, path, f, o, x, v}', 'Tar.ANum{n}', 'f', 'Tar.AcRd{w, Rr.gs_go(s), path}'))
+waiting('SWD', 'w: Tar.Want, a: Array<U32>, src: Tar.Src, +o: U64.U64, x: Bool, +v: Bool', 'Tar.SOWin{w, a, src, o, x, v}', 'ANum',
+        walk('Tar.SOWin{w, a, src, o, x, v}', 'Tar.ANum{n}', 'Tar.xinner(o)', 'Tar.AcWin{w, a, src}'))
+waiting('SRD', 'w: Tar.Want, q: Rr.Gq, +path: String, +o: U64.U64, x: Bool, +v: Bool', 'Tar.SORd{w, q, path, o, x, v}', 'ANum',
+        walk('Tar.SORd{w, q, path, o, x, v}', 'Tar.ANum{n}', 'Tar.xinner(o)', 'Tar.AcRd{w, q, path}'))
+waiting('SID', 'inner: Tar.St, src: Tar.Src, +f: Nat, +o: U64.U64', 'Tar.SOIn{inner, src, f, o}', 'AGo', [
+    f"SII(inner, src, f, o, {FXA}, h)",
 ])
 
 emit("# the step keeps the invariant")
 emit(f"def STD(st: Tar.St, ans: Tar.Ans, {FXW}, h: GX1.grun(st, ans, files, out, z, W)) -> GSS(st, ans, files, out, z, W):")
 emit("  match st:")
+CASES = {
+    'SOArr': ("Tar.SOArr{w, src, +f, +o, x, +v}", "SAD(w, src, f, o, x, v"),
+    'SOIn': ("Tar.SOIn{inner, src, +f, +o}", "SID(inner, src, f, o"),
+    'SOFeed': ("Tar.SOFeed{w, s, +start, +k, +path, +f, +o, x, +v}", "SFD(w, s, start, k, path, f, o, x, v"),
+    'SOYield': ("Tar.SOYield{w, s, +path, +f, +o, x, +v}", "SYD(w, s, path, f, o, x, v"),
+    'SOWin': ("Tar.SOWin{w, a, src, +o, x, +v}", "SWD(w, a, src, o, x, v"),
+    'SORd': ("Tar.SORd{w, q, +path, +o, x, +v}", "SRD(w, q, path, o, x, v"),
+}
 for nm, fs in ST:
-    if nm == 'SOArr':
-        emit("    case Tar.SOArr{w, src, +f, x, +v}:")
-        emit(f"      SAD(w, src, f, x, v, ans, {FXA}, h)")
-    elif nm == 'SOIn':
-        emit("    case Tar.SOIn{inner, src, +f}:")
-        emit(f"      SID(inner, src, f, ans, {FXA}, h)")
-    elif nm == 'SOFeed':
-        emit("    case Tar.SOFeed{w, s, +start, +k, +path, +f, x, +v}:")
-        emit(f"      SFD(w, s, start, k, path, f, x, v, ans, {FXA}, h)")
-    elif nm == 'SOYield':
-        emit("    case Tar.SOYield{w, s, +path, +f, x, +v}:")
-        emit(f"      SYD(w, s, path, f, x, v, ans, {FXA}, h)")
+    if nm in CASES:
+        pat, call = CASES[nm]
+        emit("    case " + pat + ":")
+        emit(f"      {call}, ans, {FXA}, h)")
     else:
         emit("    case " + plain(nm, fs, "_i") + ":")
-        emit(f"      Empty.absurd(GSS({plain(nm, fs, "_i")}, ans, files, out, z, W), h)")
+        emit(f"      Empty.absurd(GSS({plain(nm, fs, '_i')}, ans, files, out, z, W), h)")
 emit("")
 
 emit(f"""# the run on from the next state, given as its value and fact
@@ -240,7 +380,7 @@ def IXN(+p: Nat, -t: Tar.Xt, {OZW}, r: GXP(t, out, z, W), k: @y: Tar.Xt -> @hy: 
           k(y, hy)
 
 # a run of n steps keeps it (k: the rest of the run, from the next state)
-def IX1(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, stop: Bool, +w: List<&2, Tar.Wf>, {OZW}, +big: {{BL.large(out) == True{{}} : Bool}}, h: GX1.gxi(Tar.Xt{{st, Tar.Xr{{ans, files, stop}}, w}}, out, z, W), k: @y: Tar.Xt -> @hy: GX1.gxi(y, out, z, W) -> GX1.gxi(Fu.xst(p, y), out, z, W)) -> GX1.gxi(Fu.xst(1n+p, Tar.Xt{{st, Tar.Xr{{ans, files, stop}}, w}}), out, z, W):
+def IX1(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, stop: Bool, +w: List<&2, Tar.Wf>, {OZW}, h: GX1.gxi(Tar.Xt{{st, Tar.Xr{{ans, files, stop}}, w}}, out, z, W), k: @y: Tar.Xt -> @hy: GX1.gxi(y, out, z, W) -> GX1.gxi(Fu.xst(p, y), out, z, W)) -> GX1.gxi(Fu.xst(1n+p, Tar.Xt{{st, Tar.Xr{{ans, files, stop}}, w}}), out, z, W):
   match stop:
     case True{{}}:
       k(Tar.Xt{{st, Tar.Xr{{ans, files, True{{}}}}, w}}, h)
@@ -250,24 +390,18 @@ def IX1(+p: Nat, st: Tar.St, ans: Tar.Ans, +files: List<&2, Tar.Wf>, stop: Bool,
           %Equal.sym(List<&2, Tar.Wf>, w, P1.wz(z), hw) : GX1.gxi(Fu.xst(1n+p, Tar.Xt{{st, Tar.Xr{{ans, files, False{{}}}}, _}}), out, z, W)
           IXN(p, Tar.xt_turn_w(Tar.step(st, ans), files, P1.wz(z)), out, z, W, STD(st, ans, {FXA}, hx), k)
 
-def IXD(+n: Nat, t: Tar.Xt, {OZW}, +big: {{BL.large(out) == True{{}} : Bool}}, h: GX1.gxi(t, out, z, W)) -> GX1.gxi(Fu.xst(n, t), out, z, W):
+def IXD(+n: Nat, t: Tar.Xt, {OZW}, h: GX1.gxi(t, out, z, W)) -> GX1.gxi(Fu.xst(n, t), out, z, W):
   match n:
     case 0n:
       h
     case 1n+(+p):
       match t:
         case Tar.Xt{{st, Tar.Xr{{ans, +files, stop}}, +w}}:
-          IX1(p, st, ans, files, stop, w, out, z, W, big, h, y => hy => IXD(p, y, out, z, W, big, hy))
+          IX1(p, st, ans, files, stop, w, out, z, W, h, y => hy => IXD(p, y, out, z, W, hy))
 """)
 
 RW = "{List.reverse(&2, Tar.Wf, files) == W : List<&2, Tar.Wf>}"
-emit("# a stopped run wrote W")
-emit(f"def STP(st: Tar.St, +files: List<&2, Tar.Wf>, +W: List<&2, Tar.Wf>, h: P1.pstop(st, files, W)) -> {RW}:")
-emit("  match st:")
-for nm, fs in ST:
-    emit("    case " + plain(nm, fs, "_i") + ":")
-    emit("      h" if nm == 'SEnd' else f"      Empty.absurd({RW}, h)")
-emit(f"""
+emit(f"""# a stopped run wrote W
 def XOUT(t: Tar.Xt, {OZW}, h: GX1.gxi(t, out, z, W), +hd: {{Tar.xt_done(t) == True{{}} : Bool}}) -> {{Tar.xt_out(t) == W : List<&2, Tar.Wf>}}:
   match t:
     case Tar.Xt{{st, Tar.Xr{{ans, +files, stop}}, w}}:
@@ -275,7 +409,7 @@ def XOUT(t: Tar.Xt, {OZW}, h: GX1.gxi(t, out, z, W), +hd: {{Tar.xt_done(t) == Tr
         case True{{}}:
           match h:
             case (hw, hx):
-              STP(st, files, W, hx)
+              P14.STP(st, files, W, hx)
         case False{{}}:
           Arr.C1.Bool.clash.ft({{Tar.xt_out(Tar.Xt{{st, Tar.Xr{{ans, files, False{{}}}}, w}}) == W : List<&2, Tar.Wf>}}, hd)""")
 open(os.path.join(here, 'gx10.bend'), 'w').write('\n'.join(L).rstrip('\n') + '\n')
