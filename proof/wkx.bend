@@ -1,9 +1,10 @@
 # tar x's walk over the archive tar c writes (T.xarchive), a member at a
-# time: its head is entry_len bytes (512, or a pax block and a header);
-# header_at_x reads it as the member's own header, at xoff, under its
-# whole name (XEH); the data starts right after the head (XST), the
-# next member right after the padding (XNO, XQ), and a member is at
-# least 512 bytes (XF).
+# time: its head is entry_len(name, size) bytes (512, or a pax block --
+# the name's record, the size's, or both -- and a header). A head is at
+# least 512 bytes (XEL) and below 10240 (XEU); its length as a byte list
+# (EHL, XLP2, XLP); the next quarter offset (XQ); a member is at least
+# 512 bytes (XF). (The old window walk's xoff/XST/XEH/XNO went with
+# next_off: the extract side uses read_head's answer, off + entry_len - 512.)
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
@@ -15,22 +16,18 @@ import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 import ../../bend2-libs/ustar/LAWS.bend as UL
 import ../../bend2-libs/ustar/PROOF.bend as UP
-
-# the member's own header: past its pax block, if it has one
-def xoff(b: Bool, +name: String, +off: U32) -> U32:
-  match b:
-    case False{}:
-      off
-    case True{}:
-      (off + 512 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32)
+import ../../bend2-libs/ustar/proof/head.bend as Hd
+import ../../bend2-libs/ustar/proof/tar5.bend as T5
+import ../../bend2-libs/ustar/proof/hx.bend as HX
+import ../../bend2-libs/u64/u64.bend as U64
 
 # a quarter of the head's length
-def qE(b: Bool, +name: String) -> Nat:
+def qE(b: Bool, +name: String, +sz: U64.U64) -> Nat:
   match b:
     case False{}:
       128n
     case True{}:
-      Nat.add(256n, Pk.q4(Nat.add(U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0)), U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0))))))
+      Nat.add(256n, Pk.q4(Nat.add(U32.to_nat(Ustar.slen(Ustar.pax_recs(name, sz), 0)), U32.to_nat(Ustar.pad32(Ustar.slen(Ustar.pax_recs(name, sz), 0))))))
 
 # Names
 # -----
@@ -51,154 +48,99 @@ def HNE(+name: String, +h: {Tar.name_ok(name) == True{} : Bool}) -> {String.eq(n
 # The head's length
 # -----------------
 
-# a pax head's length, as Nats
-def EV(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {U32.to_nat((1024 + Ustar.slen(Ustar.pax_record(name), 0) + Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)) : U32)) == Nat.add(Nat.add(1024n, U32.to_nat(Ustar.slen(Ustar.pax_record(name), 0))), U32.to_nat(Ustar.padding(Ustar.slen(Ustar.pax_record(name), 0)))) : Nat}:
-  +r = Ustar.pax_record(name)
-  +nr = Ustar.slen(r, 0)
-  +NR = U32.to_nat(nr)
-  +PD = U32.to_nat(Ustar.padding(nr))
-  +h8 = UL.record_len(name, hb)
-  +g1 = Nt.add.le(1024n, NR, 1024n, 8191n, Nt.le.refl(1024n), h8)
-  +g2 = Nt.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, UL.padding(nr))
-  +b2 = Nt.ltB(Nat.add(Nat.add(1024n, NR), PD), 9726n, Lk.Bd(12n), g2, {==})
-  +b1 = Nt.ltB(Nat.add(1024n, NR), Nat.add(Nat.add(1024n, NR), PD), Lk.Bd(12n), Nt.le.addr(Nat.add(1024n, NR), PD), b2)
-  +u1 = Lk.uadd(12n, {==}, 1024, nr, 1024n, NR, {==}, {==}, b1)
-  Lk.uadd(12n, {==}, (1024 + nr : U32), Ustar.padding(nr), Nat.add(1024n, NR), PD, u1, {==}, b2)
-
 # its length is at least 512
-def XEL(b: Bool, +name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Ustar.entry_len_if(b, name)), 512n) == False{} : Bool}:
+def XEL(b: Bool, +name: String, +sz: U64.U64, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Ustar.entry_len_if(b, name, sz)), 512n) == False{} : Bool}:
   match b:
     case False{}:
       {==}
     case True{}:
-      +nr = Ustar.slen(Ustar.pax_record(name), 0)
-      +X = Nat.add(Nat.add(1024n, U32.to_nat(nr)), U32.to_nat(Ustar.padding(nr)))
-      Equal.trans(Bool, Nat.is_lt(U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), 512n), Nat.is_lt(X, 512n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 512n), U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), X, EV(name, hb)), {==})
+      +nr = Ustar.slen(Ustar.pax_recs(name, sz), 0)
+      +X = Nat.add(Nat.add(1024n, U32.to_nat(nr)), U32.to_nat(Ustar.pad32(nr)))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat((1024 + nr + Ustar.pad32(nr) : U32)), 512n), Nat.is_lt(X, 512n), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 512n), U32.to_nat((1024 + nr + Ustar.pad32(nr) : U32)), X, Hd.EVs(name, sz, hb)), {==})
 
 # four quarters
-def XQE(b: Bool, +name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.double(Nat.double(qE(b, name))) == U32.to_nat(Ustar.entry_len_if(b, name)) : Nat}:
+def XQE(b: Bool, +name: String, +sz: U64.U64, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.double(Nat.double(qE(b, name, sz))) == U32.to_nat(Ustar.entry_len_if(b, name, sz)) : Nat}:
   match b:
     case False{}:
       {==}
     case True{}:
-      +nr = Ustar.slen(Ustar.pax_record(name), 0)
+      +nr = Ustar.slen(Ustar.pax_recs(name, sz), 0)
       +NR = U32.to_nat(nr)
-      +PD = U32.to_nat(Ustar.padding(nr))
+      +PD = U32.to_nat(Ustar.pad32(nr))
       +q = Pk.q4(Nat.add(NR, PD))
-      Equal.trans(Nat, Nat.double(Nat.double(Nat.add(256n, q))), Nat.add(1024n, Nat.add(NR, PD)), U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)),
-        Equal.trans(Nat, Nat.double(Nat.double(Nat.add(256n, q))), Nat.add(1024n, Nat.double(Nat.double(q))), Nat.add(1024n, Nat.add(NR, PD)), Nt.DDA(256n, q), Equal.cong(Nat, Nat, z => Nat.add(1024n, z), Nat.double(Nat.double(q)), Nat.add(NR, PD), UL.padded(nr))),
-        Equal.sym(Nat, U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), Nat.add(1024n, Nat.add(NR, PD)), EV(name, hb)))
-
-# (((L + 512) + NR) + PD) + 512 = L + ((1024 + NR) + PD)
-def A4(+L: Nat, +NR: Nat, +PD: Nat) -> {Nat.add(Nat.add(Nat.add(Nat.add(L, 512n), NR), PD), 512n) == Nat.add(L, Nat.add(Nat.add(1024n, NR), PD)) : Nat}:
-  +Y = Nat.add(NR, PD)
-  +X = Nat.add(512n, Y)
-  +e1 = Equal.trans(Nat, Nat.add(Nat.add(Nat.add(L, 512n), NR), PD), Nat.add(Nat.add(L, 512n), Y), Nat.add(L, X), Arr.C4.Nat.add_assoc(Nat.add(L, 512n), NR, PD), Arr.C4.Nat.add_assoc(L, 512n, Y))
-  Equal.trans(Nat, Nat.add(Nat.add(Nat.add(Nat.add(L, 512n), NR), PD), 512n), Nat.add(Nat.add(L, X), 512n), Nat.add(L, Nat.add(Nat.add(1024n, NR), PD)),
-    Equal.cong(Nat, Nat, z => Nat.add(z, 512n), Nat.add(Nat.add(Nat.add(L, 512n), NR), PD), Nat.add(L, X), e1),
-    Equal.trans(Nat, Nat.add(Nat.add(L, X), 512n), Nat.add(L, Nat.add(X, 512n)), Nat.add(L, Nat.add(Nat.add(1024n, NR), PD)), Arr.C4.Nat.add_assoc(L, X, 512n),
-      Equal.cong(Nat, Nat, z => Nat.add(L, z), Nat.add(X, 512n), Nat.add(512n, X), Arr.C4.Nat.add_comm(X, 512n))))
-
-# the data starts after the head: xoff + 512 = L + entry_len
-def XST(b: Bool, +d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +name: String, +off: U32, +L: Nat, +hoff: {U32.to_nat(off) == L : Nat}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool},
-    +hB: {Nat.is_lt(Nat.add(L, U32.to_nat(Ustar.entry_len_if(b, name))), Lk.Bd(d)) == True{} : Bool}) -> {U32.to_nat((xoff(b, name, off) + 512 : U32)) == Nat.add(L, U32.to_nat(Ustar.entry_len_if(b, name))) : Nat}:
-  match b:
-    case False{}:
-      Lk.uadd(d, h2, off, 512, L, 512n, hoff, {==}, hB)
-    case True{}:
-      +nr = Ustar.slen(Ustar.pax_record(name), 0)
-      +NR = U32.to_nat(nr)
-      +PD = U32.to_nat(Ustar.padding(nr))
-      +E = Nat.add(Nat.add(1024n, NR), PD)
-      +eE = EV(name, hb)
-      +hB2 = Equal.trans(Bool, Nat.is_lt(Nat.add(L, E), Lk.Bd(d)), Nat.is_lt(Nat.add(L, U32.to_nat((1024 + nr + Ustar.padding(nr) : U32))), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(L, z), Lk.Bd(d)), E, U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), Equal.sym(Nat, U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), E, eE)), hB)
-      +P4 = Nat.add(Nat.add(Nat.add(Nat.add(L, 512n), NR), PD), 512n)
-      +eA = A4(L, NR, PD)
-      +b4 = Equal.trans(Bool, Nat.is_lt(P4, Lk.Bd(d)), Nat.is_lt(Nat.add(L, E), Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Lk.Bd(d)), P4, Nat.add(L, E), eA), hB2)
-      +b3 = Arr.V.Lt.mono(Nat.add(Nat.add(Nat.add(L, 512n), NR), PD), 512n, Lk.Bd(d), b4)
-      +b2 = Arr.V.Lt.mono(Nat.add(Nat.add(L, 512n), NR), PD, Lk.Bd(d), b3)
-      +b1 = Arr.V.Lt.mono(Nat.add(L, 512n), NR, Lk.Bd(d), b2)
-      +u1 = Lk.uadd(d, h2, off, 512, L, 512n, hoff, {==}, b1)
-      +u2 = Lk.uadd(d, h2, (off + 512 : U32), nr, Nat.add(L, 512n), NR, u1, {==}, b2)
-      +u3 = Lk.uadd(d, h2, (off + 512 + nr : U32), Ustar.padding(nr), Nat.add(Nat.add(L, 512n), NR), PD, u2, {==}, b3)
-      +u4 = Lk.uadd(d, h2, (off + 512 + nr + Ustar.padding(nr) : U32), 512, Nat.add(Nat.add(Nat.add(L, 512n), NR), PD), 512n, u3, {==}, b4)
-      Equal.trans(Nat, U32.to_nat((off + 512 + nr + Ustar.padding(nr) + 512 : U32)), P4, Nat.add(L, U32.to_nat((1024 + nr + Ustar.padding(nr) : U32))), u4,
-        Equal.trans(Nat, P4, Nat.add(L, E), Nat.add(L, U32.to_nat((1024 + nr + Ustar.padding(nr) : U32))), eA, Equal.cong(Nat, Nat, z => Nat.add(L, z), E, U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), Equal.sym(Nat, U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), E, eE))))
+      Equal.trans(Nat, Nat.double(Nat.double(Nat.add(256n, q))), Nat.add(1024n, Nat.add(NR, PD)), U32.to_nat((1024 + nr + Ustar.pad32(nr) : U32)),
+        Equal.trans(Nat, Nat.double(Nat.double(Nat.add(256n, q))), Nat.add(1024n, Nat.double(Nat.double(q))), Nat.add(1024n, Nat.add(NR, PD)), Nt.DDA(256n, q), Equal.cong(Nat, Nat, z => Nat.add(1024n, z), Nat.double(Nat.double(q)), Nat.add(NR, PD), T5.PADq(nr))),
+        Equal.trans(Nat, Nat.add(1024n, Nat.add(NR, PD)), Nat.add(Nat.add(1024n, NR), PD), U32.to_nat((1024 + nr + Ustar.pad32(nr) : U32)), Equal.sym(Nat, Nat.add(Nat.add(1024n, NR), PD), Nat.add(1024n, Nat.add(NR, PD)), Arr.C4.Nat.add_assoc(1024n, NR, PD)),
+          Equal.sym(Nat, U32.to_nat((1024 + nr + Ustar.pad32(nr) : U32)), Nat.add(Nat.add(1024n, NR), PD), Hd.EVs(name, sz, hb))))
 
 # a member's head is entry_len bytes, as a byte list (gralha-ustar's law
 # head_len)
-def EHL(+name: String, +sz: U32, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool})
-    -> {Pk.lenn(BL.str_bytes(Ustar.entry_head(name, sz))) == U32.to_nat(Ustar.entry_len(name)) : Nat}:
+def EHL(+name: String, +sz: U64.U64, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool})
+    -> {Pk.lenn(BL.str_bytes(Ustar.entry_head(name, sz))) == U32.to_nat(Ustar.entry_len(name, sz)) : Nat}:
   +EH = Ustar.entry_head(name, sz)
-  Equal.trans(Nat, Pk.lenn(BL.str_bytes(EH)), String.length(EH), U32.to_nat(Ustar.entry_len(name)), Lk.lenn.sb(EH), UL.head_len(name, sz, hc, hb))
+  Equal.trans(Nat, Pk.lenn(BL.str_bytes(EH)), String.length(EH), U32.to_nat(Ustar.entry_len(name, sz)), Lk.lenn.sb(EH), UL.head_len(name, sz, hc, hb))
+
+# a head is below 10240 bytes (a pax head at most 9934)
+def XEU(b: Bool, +name: String, +sz: U64.U64, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Ustar.entry_len_if(b, name, sz)), 10240n) == True{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      +nr = Ustar.slen(Ustar.pax_recs(name, sz), 0)
+      +NR = U32.to_nat(nr)
+      +PD = U32.to_nat(Ustar.pad32(nr))
+      +X = Nat.add(Nat.add(1024n, NR), PD)
+      +g1 = Nt.add.le(1024n, NR, 1024n, 8399n, Nt.le.refl(1024n), Hd.NRB(name, sz, hb))
+      +g2 = Nt.add.le(Nat.add(1024n, NR), PD, 9423n, 511n, g1, HX.PDL(nr))
+      Equal.trans(Bool, Nat.is_lt(U32.to_nat((1024 + nr + Ustar.pad32(nr) : U32)), 10240n), Nat.is_lt(X, 10240n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 10240n), U32.to_nat((1024 + nr + Ustar.pad32(nr) : U32)), X, Hd.EVs(name, sz, hb)), Nt.ltB(X, 9934n, 10240n, g2, {==}))
 
 # The member's bytes
 # ------------------
 
 # its head, then its data, its padding and what follows
 def XB(+pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +Rt: List<&2, U32>)
-    -> {BL.app(pre, BL.app(T.xmember_bytes(name, data), Rt)) == BL.app(BL.app(pre, BL.str_bytes(Ustar.entry_head(name, BL.len(data)))), BL.app(data, BL.app(BL.zeros(U32.to_nat(Ustar.padding(BL.len(data)))), Rt))) : List<&2, U32>}:
-  +HB = BL.str_bytes(Ustar.entry_head(name, BL.len(data)))
-  +PD = BL.zeros(U32.to_nat(Ustar.padding(BL.len(data))))
+    -> {BL.app(pre, BL.app(T.xmember_bytes(name, data), Rt)) == BL.app(BL.app(pre, BL.str_bytes(Ustar.entry_head(name, T.size_of(data)))), BL.app(data, BL.app(BL.zeros(U32.to_nat(Ustar.padding(T.size_of(data)))), Rt))) : List<&2, U32>}:
+  +HB = BL.str_bytes(Ustar.entry_head(name, T.size_of(data)))
+  +PD = BL.zeros(U32.to_nat(Ustar.padding(T.size_of(data))))
   +e1 = Equal.trans(List<&2, U32>, BL.app(BL.app(HB, BL.app(data, PD)), Rt), BL.app(HB, BL.app(BL.app(data, PD), Rt)), BL.app(HB, BL.app(data, BL.app(PD, Rt))), Lk.app.assoc(HB, BL.app(data, PD), Rt), Equal.cong(List<&2, U32>, List<&2, U32>, l => BL.app(HB, l), BL.app(BL.app(data, PD), Rt), BL.app(data, BL.app(PD, Rt)), Lk.app.assoc(data, PD, Rt)))
   Equal.trans(List<&2, U32>, BL.app(pre, BL.app(BL.app(HB, BL.app(data, PD)), Rt)), BL.app(pre, BL.app(HB, BL.app(data, BL.app(PD, Rt)))), BL.app(BL.app(pre, HB), BL.app(data, BL.app(PD, Rt))),
     Equal.cong(List<&2, U32>, List<&2, U32>, l => BL.app(pre, l), BL.app(BL.app(HB, BL.app(data, PD)), Rt), BL.app(HB, BL.app(data, BL.app(PD, Rt))), e1),
     Equal.sym(List<&2, U32>, BL.app(BL.app(pre, HB), BL.app(data, BL.app(PD, Rt))), BL.app(pre, BL.app(HB, BL.app(data, BL.app(PD, Rt)))), Lk.app.assoc(pre, HB, BL.app(data, BL.app(PD, Rt)))))
 
 # the bytes up to the data: L + entry_len
-def XLP2(+pre: List<&2, U32>, +name: String, +sz: U32, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Pk.lenn(BL.app(pre, BL.str_bytes(Ustar.entry_head(name, sz)))) == Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len(name))) : Nat}:
+def XLP2(+pre: List<&2, U32>, +name: String, +sz: U64.U64, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Pk.lenn(BL.app(pre, BL.str_bytes(Ustar.entry_head(name, sz)))) == Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len(name, sz))) : Nat}:
   +HB = BL.str_bytes(Ustar.entry_head(name, sz))
-  Equal.trans(Nat, Pk.lenn(BL.app(pre, HB)), Nat.add(Pk.lenn(pre), Pk.lenn(HB)), Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len(name))), Lk.lenn.app(pre, HB), Equal.cong(Nat, Nat, z => Nat.add(Pk.lenn(pre), z), Pk.lenn(HB), U32.to_nat(Ustar.entry_len(name)), EHL(name, sz, hc, hb)))
+  Equal.trans(Nat, Pk.lenn(BL.app(pre, HB)), Nat.add(Pk.lenn(pre), Pk.lenn(HB)), Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len(name, sz))), Lk.lenn.app(pre, HB), Equal.cong(Nat, Nat, z => Nat.add(Pk.lenn(pre), z), Pk.lenn(HB), U32.to_nat(Ustar.entry_len(name, sz)), EHL(name, sz, hc, hb)))
 
 # the bytes up to the next member
 def XLP(+pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool})
-    -> {Pk.lenn(BL.app(pre, T.xmember_bytes(name, data))) == Nat.add(Nat.add(Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len(name))), Pk.lenn(data)), Pk.lenn(BL.zeros(U32.to_nat(Ustar.padding(BL.len(data)))))) : Nat}:
-  +HB = BL.str_bytes(Ustar.entry_head(name, BL.len(data)))
-  +PD = BL.zeros(U32.to_nat(Ustar.padding(BL.len(data))))
+    -> {Pk.lenn(BL.app(pre, T.xmember_bytes(name, data))) == Nat.add(Nat.add(Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len(name, T.size_of(data)))), Pk.lenn(data)), Pk.lenn(BL.zeros(U32.to_nat(Ustar.padding(T.size_of(data)))))) : Nat}:
+  +HB = BL.str_bytes(Ustar.entry_head(name, T.size_of(data)))
+  +PD = BL.zeros(U32.to_nat(Ustar.padding(T.size_of(data))))
   +L = Pk.lenn(pre)
-  +E = U32.to_nat(Ustar.entry_len(name))
+  +E = U32.to_nat(Ustar.entry_len(name, T.size_of(data)))
   +ld = Pk.lenn(data)
   +lp = Pk.lenn(PD)
   +e0 = Equal.sym(List<&2, U32>, BL.app(BL.app(pre, HB), BL.app(data, PD)), BL.app(pre, BL.app(HB, BL.app(data, PD))), Lk.app.assoc(pre, HB, BL.app(data, PD)))
   +e1 = Equal.trans(Nat, Pk.lenn(BL.app(BL.app(pre, HB), BL.app(data, PD))), Nat.add(Pk.lenn(BL.app(pre, HB)), Pk.lenn(BL.app(data, PD))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Lk.lenn.app(BL.app(pre, HB), BL.app(data, PD)),
-    Equal.trans(Nat, Nat.add(Pk.lenn(BL.app(pre, HB)), Pk.lenn(BL.app(data, PD))), Nat.add(Nat.add(L, E), Pk.lenn(BL.app(data, PD))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(BL.app(data, PD))), Pk.lenn(BL.app(pre, HB)), Nat.add(L, E), XLP2(pre, name, BL.len(data), hc, hb)),
+    Equal.trans(Nat, Nat.add(Pk.lenn(BL.app(pre, HB)), Pk.lenn(BL.app(data, PD))), Nat.add(Nat.add(L, E), Pk.lenn(BL.app(data, PD))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Equal.cong(Nat, Nat, z => Nat.add(z, Pk.lenn(BL.app(data, PD))), Pk.lenn(BL.app(pre, HB)), Nat.add(L, E), XLP2(pre, name, T.size_of(data), hc, hb)),
       Equal.cong(Nat, Nat, z => Nat.add(Nat.add(L, E), z), Pk.lenn(BL.app(data, PD)), Nat.add(ld, lp), Lk.lenn.app(data, PD))))
   Equal.trans(Nat, Pk.lenn(BL.app(pre, T.xmember_bytes(name, data))), Pk.lenn(BL.app(BL.app(pre, HB), BL.app(data, PD))), Nat.add(Nat.add(Nat.add(L, E), ld), lp), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), BL.app(pre, T.xmember_bytes(name, data)), BL.app(BL.app(pre, HB), BL.app(data, PD)), e0),
     Equal.trans(Nat, Pk.lenn(BL.app(BL.app(pre, HB), BL.app(data, PD))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Nat.add(Nat.add(Nat.add(L, E), ld), lp), e1, Equal.sym(Nat, Nat.add(Nat.add(Nat.add(L, E), ld), lp), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Arr.C4.Nat.add_assoc(Nat.add(L, E), ld, lp))))
 
-# The header
-# ----------
-
-def XEH(b: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +pre: List<&2, U32>, +name: String, +data: List<&2, U32>, +Rt: List<&2, U32>,
-    +hx: {xs == BL.app(pre, BL.app(T.xmember_bytes(name, data), Rt)) : List<&2, U32>}, +off: U32, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +Q: Nat, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool},
-    +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hne: {String.eq(name, SNil{}) == False{} : Bool}, +hp: {Ustar.needs_pax(name) == b : Bool},
-    +hM: {Nat.is_lt(Nat.add(Pk.lenn(pre), U32.to_nat(Ustar.entry_len_if(b, name))), 1n+Pk.lenn(xs)) == True{} : Bool})
-    -> {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, xoff(b, name, off), False{}} : Ustar.Hdr}:
-  match b:
-    case False{}:
-      UL.read_header(d, hd, h2, xs, pre, name, data, Rt, hx, off, hoff, Q, hQ, n, hn, hN, hc, hb, hp)
-    case True{}:
-      UL.read_pax(d, hd, h2, xs, pre, name, data, Rt, hx, off, hoff, Q, hQ, n, hn, hN, hc, hb, hp)
-
-# The next member
-# ---------------
-
-# next_off from the member's own header: past its data and padding
-def XNO(+d: Nat, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +o: U32, +P2: Nat, +hst: {U32.to_nat((o + 512 : U32)) == P2 : Nat}, +sz: U32, +ld: Nat, +hsz: {U32.to_nat(sz) == ld : Nat}, +lp: Nat, +hlp: {U32.to_nat(Ustar.padding(sz)) == lp : Nat}, +hB: {Nat.is_lt(Nat.add(Nat.add(P2, ld), lp), Lk.Bd(d)) == True{} : Bool})
-    -> {U32.to_nat(Tar.next_off(o, sz)) == Nat.add(Nat.add(P2, ld), lp) : Nat}:
-  +b1 = Arr.V.Lt.mono(Nat.add(P2, ld), lp, Lk.Bd(d), hB)
-  +u2 = Lk.uadd(d, h2, (o + 512 : U32), sz, P2, ld, hst, hsz, b1)
-  Lk.uadd(d, h2, (o + 512 + sz : U32), Ustar.padding(sz), Nat.add(P2, ld), lp, u2, hlp, hB)
+# a + b == c + d from a == c, b == d
+def UAE(+a: Nat, +b: Nat, +c: Nat, +d: Nat, +ha: {a == c : Nat}, +hb: {b == d : Nat}) -> {Nat.add(a, b) == Nat.add(c, d) : Nat}:
+  Equal.trans(Nat, Nat.add(a, b), Nat.add(c, b), Nat.add(c, d), Equal.cong(Nat, Nat, z => Nat.add(z, b), a, c, ha), Equal.cong(Nat, Nat, z => Nat.add(c, z), b, d, hb))
 
 # the next quarter offset
-def XQ(+Q: Nat, +L: Nat, +hQ: {Nat.double(Nat.double(Q)) == L : Nat}, +name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +sz: U32, +ld: Nat, +hsz: {U32.to_nat(sz) == ld : Nat}, +lp: Nat, +hlp: {U32.to_nat(Ustar.padding(sz)) == lp : Nat})
-    -> {Nat.double(Nat.double(Nat.add(Nat.add(Q, qE(Ustar.needs_pax(name), name)), Pk.q4(Nat.add(U32.to_nat(sz), U32.to_nat(Ustar.padding(sz))))))) == Nat.add(Nat.add(Nat.add(L, U32.to_nat(Ustar.entry_len(name))), ld), lp) : Nat}:
-  +q = qE(Ustar.needs_pax(name), name)
-  +E = U32.to_nat(Ustar.entry_len(name))
-  +Xp = Nat.add(U32.to_nat(sz), U32.to_nat(Ustar.padding(sz)))
+def XQ(+Q: Nat, +L: Nat, +hQ: {Nat.double(Nat.double(Q)) == L : Nat}, +name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +sz: U64.U64, +ld: Nat, +hsz: {U64.to_nat(sz) == ld : Nat}, +lp: Nat, +hlp: {U32.to_nat(Ustar.padding(sz)) == lp : Nat})
+    -> {Nat.double(Nat.double(Nat.add(Nat.add(Q, qE(Ustar.needs_x(name, sz), name, sz)), Pk.q4(Nat.add(U64.to_nat(sz), U32.to_nat(Ustar.padding(sz))))))) == Nat.add(Nat.add(Nat.add(L, U32.to_nat(Ustar.entry_len(name, sz))), ld), lp) : Nat}:
+  +q = qE(Ustar.needs_x(name, sz), name, sz)
+  +E = U32.to_nat(Ustar.entry_len(name, sz))
+  +Xp = Nat.add(U64.to_nat(sz), U32.to_nat(Ustar.padding(sz)))
   +e1 = Equal.trans(Nat, Nat.double(Nat.double(Nat.add(Q, q))), Nat.add(Nat.double(Nat.double(Q)), Nat.double(Nat.double(q))), Nat.add(L, E), Nt.DDA(Q, q),
-    Equal.trans(Nat, Nat.add(Nat.double(Nat.double(Q)), Nat.double(Nat.double(q))), Nat.add(L, Nat.double(Nat.double(q))), Nat.add(L, E), Equal.cong(Nat, Nat, z => Nat.add(z, Nat.double(Nat.double(q))), Nat.double(Nat.double(Q)), L, hQ), Equal.cong(Nat, Nat, z => Nat.add(L, z), Nat.double(Nat.double(q)), E, XQE(Ustar.needs_pax(name), name, hb))))
-  +e2 = Equal.trans(Nat, Nat.double(Nat.double(Pk.q4(Xp))), Xp, Nat.add(ld, lp), UL.padded(sz), Nt.uaeq(sz, Ustar.padding(sz), ld, lp, hsz, hlp))
+    Equal.trans(Nat, Nat.add(Nat.double(Nat.double(Q)), Nat.double(Nat.double(q))), Nat.add(L, Nat.double(Nat.double(q))), Nat.add(L, E), Equal.cong(Nat, Nat, z => Nat.add(z, Nat.double(Nat.double(q))), Nat.double(Nat.double(Q)), L, hQ), Equal.cong(Nat, Nat, z => Nat.add(L, z), Nat.double(Nat.double(q)), E, XQE(Ustar.needs_x(name, sz), name, sz, hb))))
+  +e2 = Equal.trans(Nat, Nat.double(Nat.double(Pk.q4(Xp))), Xp, Nat.add(ld, lp), UL.padded(sz), UAE(U64.to_nat(sz), U32.to_nat(Ustar.padding(sz)), ld, lp, hsz, hlp))
   Equal.trans(Nat, Nat.double(Nat.double(Nat.add(Nat.add(Q, q), Pk.q4(Xp)))), Nat.add(Nat.double(Nat.double(Nat.add(Q, q))), Nat.double(Nat.double(Pk.q4(Xp)))), Nat.add(Nat.add(Nat.add(L, E), ld), lp), Nt.DDA(Nat.add(Q, q), Pk.q4(Xp)),
     Equal.trans(Nat, Nat.add(Nat.double(Nat.double(Nat.add(Q, q))), Nat.double(Nat.double(Pk.q4(Xp)))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Nat.add(Nat.add(Nat.add(L, E), ld), lp),
       Equal.trans(Nat, Nat.add(Nat.double(Nat.double(Nat.add(Q, q))), Nat.double(Nat.double(Pk.q4(Xp)))), Nat.add(Nat.add(L, E), Nat.double(Nat.double(Pk.q4(Xp)))), Nat.add(Nat.add(L, E), Nat.add(ld, lp)), Equal.cong(Nat, Nat, z => Nat.add(z, Nat.double(Nat.double(Pk.q4(Xp)))), Nat.double(Nat.double(Nat.add(Q, q))), Nat.add(L, E), e1), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(L, E), z), Nat.double(Nat.double(Pk.q4(Xp))), Nat.add(ld, lp), e2)),
@@ -208,28 +150,12 @@ def XQ(+Q: Nat, +L: Nat, +hQ: {Nat.double(Nat.double(Q)) == L : Nat}, +name: Str
 def XF(+name: String, +data: List<&2, U32>, +Rt: List<&2, U32>, +p: Nat, +hc: {T.nchars_ok(name) == True{} : Bool}, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(BL.app(T.xmember_bytes(name, data), Rt)), Nat.add(512n, Nat.mul(p, 512n))) == True{} : Bool})
     -> {Nat.is_lt(Pk.lenn(Rt), Nat.mul(p, 512n)) == True{} : Bool}:
   +MB = T.xmember_bytes(name, data)
-  +E = U32.to_nat(Ustar.entry_len(name))
+  +E = U32.to_nat(Ustar.entry_len(name, T.size_of(data)))
   +lr = Pk.lenn(Rt)
-  +lp = Pk.lenn(BL.zeros(U32.to_nat(Ustar.padding(BL.len(data)))))
+  +lp = Pk.lenn(BL.zeros(U32.to_nat(Ustar.padding(T.size_of(data)))))
   +Y = Nat.add(Pk.lenn(data), lp)
   +eM = Equal.trans(Nat, Pk.lenn(MB), Nat.add(Nat.add(Nat.add(0n, E), Pk.lenn(data)), lp), Nat.add(E, Y), XLP([], name, data, hc, hb), Arr.C4.Nat.add_assoc(E, Pk.lenn(data), lp))
-  +h1 = Nt.le.trans(512n, E, Pk.lenn(MB), Nt.nlt.le(512n, E, XEL(Ustar.needs_pax(name), name, hb)), Equal.trans(Bool, Nat.is_lt(E, 1n+Pk.lenn(MB)), Nat.is_lt(E, 1n+Nat.add(E, Y)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(E, 1n+z), Pk.lenn(MB), Nat.add(E, Y), eM), Nt.le.addr(E, Y)))
+  +h1 = Nt.le.trans(512n, E, Pk.lenn(MB), Nt.nlt.le(512n, E, XEL(Ustar.needs_x(name, T.size_of(data)), name, T.size_of(data), hb)), Equal.trans(Bool, Nat.is_lt(E, 1n+Pk.lenn(MB)), Nat.is_lt(E, 1n+Nat.add(E, Y)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(E, 1n+z), Pk.lenn(MB), Nat.add(E, Y), eM), Nt.le.addr(E, Y)))
   +h2 = Nt.add.le.l(512n, Pk.lenn(MB), lr, h1)
   +hf2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n))), Nat.is_lt(Pk.lenn(BL.app(MB, Rt)), Nat.add(512n, Nat.mul(p, 512n))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, Nat.add(512n, Nat.mul(p, 512n))), Nat.add(Pk.lenn(MB), lr), Pk.lenn(BL.app(MB, Rt)), Equal.sym(Nat, Pk.lenn(BL.app(MB, Rt)), Nat.add(Pk.lenn(MB), lr), Lk.lenn.app(MB, Rt))), hf)
   Nt.lt.addl.inv(512n, lr, Nat.mul(p, 512n), Nt.lelt(Nat.add(512n, lr), Nat.add(Pk.lenn(MB), lr), Nat.add(512n, Nat.mul(p, 512n)), h2, hf2))
-
-# a head is below 10240 bytes (a pax head at most 9726)
-def XEU(b: Bool, +name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(Ustar.entry_len_if(b, name)), 10240n) == True{} : Bool}:
-  match b:
-    case False{}:
-      {==}
-    case True{}:
-      +r = Ustar.pax_record(name)
-      +nr = Ustar.slen(r, 0)
-      +NR = U32.to_nat(nr)
-      +PD = U32.to_nat(Ustar.padding(nr))
-      +X = Nat.add(Nat.add(1024n, NR), PD)
-      +h8 = UL.record_len(name, hb)
-      +g1 = Nt.add.le(1024n, NR, 1024n, 8191n, Nt.le.refl(1024n), h8)
-      +g2 = Nt.add.le(Nat.add(1024n, NR), PD, 9215n, 511n, g1, UL.padding(nr))
-      Equal.trans(Bool, Nat.is_lt(U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), 10240n), Nat.is_lt(X, 10240n), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 10240n), U32.to_nat((1024 + nr + Ustar.padding(nr) : U32)), X, EV(name, hb)), Nt.ltB(X, 9726n, 10240n, g2, {==}))
