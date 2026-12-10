@@ -143,7 +143,7 @@ def NLT(a: Nat, b: Nat, +h: {Nat.is_lt(a, b) == False{} : Bool}) -> {Nat.is_lt(b
 
 # the fill from b: a window of X from b, umin(W, S - b) bytes (W is
 # wcap, kept abstract: 1048560 is never expanded)
-def PFG(+X: List<&2, U32>, +S: U32, +b: U32, +W: U32, +q: Nat, +hq: {P1.q4(q) == U32.to_nat(W) : Nat}, +hW: {Nat.is_lt(U32.to_nat(W), Lk.Bd(18n)) == True{} : Bool}, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat}, +hb: {Nat.is_lt(Pk.lenn(X), U32.to_nat(b)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool}, c: Bool, +ec: {U32.is_lt(W, (S - b : U32)) == c : Bool})
+def PFG(+X: List<&2, U32>, +S: U32, +b: U32, +W: U32, +q: Nat, +hq: {P1.q4(q) == U32.to_nat(W) : Nat}, +hW: {Nat.is_lt(U32.to_nat(W), Lk.Bd(18n)) == True{} : Bool}, +h32: {U32.is_lt(32768, W) == True{} : Bool}, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat}, +hb: {Nat.is_lt(Pk.lenn(X), U32.to_nat(b)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool}, c: Bool, +ec: {U32.is_lt(W, (S - b : U32)) == c : Bool})
     -> P1.pwin(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, X, U32.to_nat(b)), U32.to_nat(Tar.pick(c, W, (S - b : U32)))), Arr.AR.toArr(tr), 0), Tar.pick(c, W, (S - b : U32)), b, S, "in", X):
   match c:
     case True{}:
@@ -154,7 +154,7 @@ def PFG(+X: List<&2, U32>, +S: U32, +b: U32, +W: U32, +q: Nat, +hq: {P1.q4(q) ==
       +K = U32.to_nat(W)
       +lt = Equal.trans(Bool, Nat.is_lt(K, D), Nat.is_lt(K, U32.to_nat((S - b : U32))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(K, z), D, U32.to_nat((S - b : U32)), Equal.sym(Nat, U32.to_nat((S - b : U32)), D, eD)), UNT(W, (S - b : U32), True{}, ec))
       +le = ULE((S - b : U32), W, True{}, UNT(W, (S - b : U32), True{}, ec))
-      ({==}, (hS1, (hS2, (hb, (False{}, (le, ((q, (hq, lt)), RF.RFK(Y, hY, tr, hp, W, K, {==}, Fi.LT0(Y, K, Arr.V.Lt.asym(K, D, lt)), hW))))))))
+      ({==}, (hS1, (hS2, (hb, (hX, (False{}, (le, ((q, (hq, (h32, lt))), RF.RFK(Y, hY, tr, hp, W, K, {==}, Fi.LT0(Y, K, Arr.V.Lt.asym(K, D, lt)), hW)))))))))
     case False{}:
       +Y = List.drop(&2, U32, X, U32.to_nat(b))
       +D = Pk.lenn(Y)
@@ -164,8 +164,8 @@ def PFG(+X: List<&2, U32>, +S: U32, +b: U32, +W: U32, +q: Nat, +hq: {P1.q4(q) ==
       +le = ULE((S - b : U32), (S - b : U32), False{}, Fi.lerefl(K))
       +hK = Equal.trans(Bool, Nat.is_lt(D, K), Nat.is_lt(K, K), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, K), D, K, Equal.sym(Nat, K, D, eD)), Fi.lerefl(K))
       +kw = NLT(U32.to_nat(W), K, UNT(W, (S - b : U32), False{}, ec))
-      ({==}, (hS1, (hS2, (hb, (True{}, (le, (eD, RF.RFK(Y, hY, tr, hp, (S - b : U32), K, {==}, Fi.LT0(Y, K, hK), Nt.le.lt(K, U32.to_nat(W), Lk.Bd(18n), kw, hW)))))))))
+      ({==}, (hS1, (hS2, (hb, (hX, (True{}, (le, (eD, RF.RFK(Y, hY, tr, hp, (S - b : U32), K, {==}, Fi.LT0(Y, K, hK), Nt.le.lt(K, U32.to_nat(W), Lk.Bd(18n), kw, hW))))))))))
 
-def PFU(+X: List<&2, U32>, +S: U32, +b: U32, +W: U32, +q: Nat, +hq: {P1.q4(q) == U32.to_nat(W) : Nat}, +hW: {Nat.is_lt(U32.to_nat(W), Lk.Bd(18n)) == True{} : Bool}, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat}, +hb: {Nat.is_lt(Pk.lenn(X), U32.to_nat(b)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool})
+def PFU(+X: List<&2, U32>, +S: U32, +b: U32, +W: U32, +q: Nat, +hq: {P1.q4(q) == U32.to_nat(W) : Nat}, +hW: {Nat.is_lt(U32.to_nat(W), Lk.Bd(18n)) == True{} : Bool}, +h32: {U32.is_lt(32768, W) == True{} : Bool}, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hS1: {S == BL.len(X) : U32}, +hS2: {U32.to_nat(S) == Pk.lenn(X) : Nat}, +hb: {Nat.is_lt(Pk.lenn(X), U32.to_nat(b)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool})
     -> P1.pwin(Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, X, U32.to_nat(b)), U32.to_nat(Tar.umin(W, (S - b : U32)))), Arr.AR.toArr(tr), 0), Tar.umin(W, (S - b : U32)), b, S, "in", X):
-  PFG(X, S, b, W, q, hq, hW, tr, hp, hS1, hS2, hb, hX, U32.is_lt(W, (S - b : U32)), {==})
+  PFG(X, S, b, W, q, hq, hW, h32, tr, hp, hS1, hS2, hb, hX, U32.is_lt(W, (S - b : U32)), {==})
