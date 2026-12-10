@@ -3,9 +3,8 @@
 import Base
 import ./core.bend as Tar
 import ../bend2-libs/ustar/tar.bend as T
-import ../bend2-libs/gzip-frame/gzip.bend as Gzip
+import ../bend2-libs/gzip-frame/SPEC.bend as G
 import ../bend2-libs/crc32/crc32.bend as Crc32
-import ../bend2-libs/byte-words/words.bend as Words
 import ../bend2-libs/byte-words/lists.bend as BL
 import ../bend2-libs/u64/u64.bend as U64
 
@@ -224,13 +223,9 @@ def x_args(z: Bool, v: Bool, +f: String) -> List<&2, String>:
   "tar" <> String.append("-x", String.append(zs(z), String.append(vs(v), "f"))) <> f <> []
 
 # gzip'd input: tar x takes its input as gzip'd when asked to (z) or when
-# it starts with gzip's magic, reading it as Tar.run_extract does. (Which
-# gzip input is bad is gralha-gzip-frame's SPEC.bend's Damaged; see LAWS'
-# tar_gz_bad.)
-def gz_in_peek(r: Array<U32> & Bool, gz: Bool) -> Bool:
-  (a, magic) = r
-  gz || magic
-
+# its first two bytes are gzip's magic 31, 139 (gralha-gzip-frame's
+# SPEC.bend ids_ok: ID1 ID2), as Tar.run_extract's test on its first window
+# reads them. (Which gzip input is bad is gralha-gzip-frame's SPEC.bend's
+# Damaged; see LAWS' tar_gz_bad.)
 def gz_in(+bytes: List<&2, U32>, gz: Bool) -> Bool:
-  +n = Tar.llen(bytes, 0)
-  gz_in_peek(Gzip.is_gzip(Tar.wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0)), gz)
+  gz || G.ids_ok(bytes)
