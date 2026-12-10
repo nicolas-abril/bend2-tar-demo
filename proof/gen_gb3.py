@@ -41,7 +41,9 @@ w('''# tar x on gzip'd input (tar_gz_bad): the step keeps gb2's invariant (STD)
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/gzip-frame/reader.bend as Rr
+import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/ustar/proof/wb.bend as WB
+import ../../bend2-libs/u64/u64.bend as U64
 import ../core.bend as Tar
 import ./fu.bend as Fu
 import ./gb2.bend as G2
@@ -64,20 +66,20 @@ def TGD(-g0: Tar.Go, ''' + Z + ''', r: G2.GD(g0, z, a0)) -> XD(Tar.xt_turn_w(g0,
           (Tar.xt_turn_w(y, files, G2.wz(z)), ({==}, hy(files)))
 
 # a member's put after its message: the array as toArr(t)
-def SXM(-a: Array<U32>, s: Rr.Gs, +nw: U32, +eof: Bool, +path: String, +name: String, +off: U32, +size: U32, +n: U32, +f: Nat, +x: Bool, +v: Bool, ''' + Z + ''', r: Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == a : Array<U32>}>, h: G2.wg(z, a0, s, nw, eof, path, a)) -> XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), size}, off, size, n, Tar.CGz{s, nw, eof, path}, f, x, v), files, G2.wz(z)), z, a0):
+def SXM(-a: Array<U32>, s: Rr.Gs, +nw: U32, +eof: Bool, +path: String, +name: String, +off: U32, +size: U64.U64, +n: U32, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, ''' + Z + ''', r: Sigma<&2, &2, Arr.D.BT, t => {Arr.AR.toArr(t) == a : Array<U32>}>, h: G2.wg(z, a0, s, nw, eof, path, a)) -> XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), 0}, off, size, n, Tar.CGz{s, nw, eof, path}, f, o, x, v), files, G2.wz(z)), z, a0):
   match r:
     case (+t, +e):
-      %e : XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, _, (off + 512 : U32), size}, off, size, n, Tar.CGz{s, nw, eof, path}, f, x, v), files, G2.wz(z)), z, a0)
-      TGD(Tar.cut(Tar.QPut{name, Arr.AR.toArr(t), (off + 512 : U32), size}, off, size, n, Tar.CGz{s, nw, eof, path}, f, x, v), files, z, a0, (Tar.cut(Tar.QPut{name, Arr.AR.toArr(t), (off + 512 : U32), size}, off, size, n, Tar.CGz{s, nw, eof, path}, f, x, v), ({==}, G2.CUTD(name, t, off, size, n, nw, s, eof, path, f, x, v, z, a0, G2.WGT(z, a0, s, nw, eof, path, a, t, e, h)))))
+      %e : XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, _, (off + 512 : U32), 0}, off, size, n, Tar.CGz{s, nw, eof, path}, f, o, x, v), files, G2.wz(z)), z, a0)
+      TGD(Tar.cut(Tar.QPut{name, Arr.AR.toArr(t), (off + 512 : U32), 0}, off, size, n, Tar.CGz{s, nw, eof, path}, f, o, x, v), files, z, a0, (Tar.cut(Tar.QPut{name, Arr.AR.toArr(t), (off + 512 : U32), 0}, off, size, n, Tar.CGz{s, nw, eof, path}, f, o, x, v), ({==}, G2.CUTD(name, t, off, size, n, nw, s, eof, path, f, o, x, v, z, a0, G2.WGT(z, a0, s, nw, eof, path, a, t, e, h)))))
 
-def SXD(src: Tar.Src, a: Array<U32>, +name: String, +off: U32, +size: U32, +n: U32, +f: Nat, +x: Bool, +v: Bool, ''' + Z + ''', h: G2.wi(src, a, z, a0)) -> XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), size}, off, size, n, src, f, x, v), files, G2.wz(z)), z, a0):
+def SXD(src: Tar.Src, a: Array<U32>, +name: String, +off: U32, +size: U64.U64, +n: U32, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, ''' + Z + ''', h: G2.wi(src, a, z, a0)) -> XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), 0}, off, size, n, src, f, o, x, v), files, G2.wz(z)), z, a0):
   match src:
     case Tar.CGz{s, +nw, +eof, +path}:
-      SXM(a, s, nw, eof, path, name, off, size, n, f, x, v, files, z, a0, WB.MIR(a), h)
+      SXM(a, s, nw, eof, path, name, off, size, n, f, o, x, v, files, z, a0, WB.MIR(a), h)
     case Tar.CFile{nf, base, fsz, path}:
-      Empty.absurd(XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), size}, off, size, n, Tar.CFile{nf, base, fsz, path}, f, x, v), files, G2.wz(z)), z, a0), h)
-    case Tar.CMem{nf}:
-      Empty.absurd(XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), size}, off, size, n, Tar.CMem{nf}, f, x, v), files, G2.wz(z)), z, a0), h)
+      Empty.absurd(XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), 0}, off, size, n, Tar.CFile{nf, base, fsz, path}, f, o, x, v), files, G2.wz(z)), z, a0), h)
+    case Tar.CIn{nf, base, ie, path}:
+      Empty.absurd(XD(Tar.xt_turn_w(Tar.cut(Tar.QPut{name, a, (off + 512 : U32), 0}, off, size, n, Tar.CIn{nf, base, ie, path}, f, o, x, v), files, G2.wz(z)), z, a0), h)
 ''')
 
 def absurd_ans(stterm, keep, indent):
@@ -91,18 +93,19 @@ def absurd_ans(stterm, keep, indent):
 
 # the inner state of SOIn
 w('# a message answered: the walk state inside it goes on')
-w('def SII(inner: Tar.St, src: Tar.Src, +f: Nat, ' + Z + ', h: G2.xin(inner, src, z, a0)) -> GS(Tar.SOIn{inner, src, f}, Tar.AGo{}, files, z, a0):')
+w('def SII(inner: Tar.St, src: Tar.Src, +f: Nat, +o: U64.U64, ' + Z + ', h: G2.xin(inner, src, z, a0)) -> GS(Tar.SOIn{inner, src, f, o}, Tar.AGo{}, files, z, a0):')
 w('  match inner:')
 for nm, fs in ST:
     if nm == 'SWalk':
         w('    case Tar.SWalk{p, a, +off, +size, n, +x, +v}:')
-        w('      TGD(Tar.pl_go(f, Tar.AcWin{Tar.WHead{Tar.next_off(off, size)}, a, src}, x, v), files, z, a0, G2.PLD(f, Tar.AcWin{Tar.WHead{Tar.next_off(off, size)}, a, src}, z, a0, (Tar.AcWin{Tar.WHead{Tar.next_off(off, size)}, a, src}, ({==}, h)), x, v))')
+        A='Tar.AcWin{Tar.WSkip{size, (off + 512 : U32), Ustar.padding(size)}, a, src}'
+        w('      TGD(Tar.pl_go(f, o, ' + A + ', x, v), files, z, a0, G2.PLD(f, o, ' + A + ', z, a0, (' + A + ', ({==}, h)), x, v))')
     elif nm == 'SXSay':
         w('    case Tar.SXSay{p, a, +name, +off, +size, +n, +x, +v}:')
-        w('      SXD(src, a, name, off, size, n, f, x, v, files, z, a0, h)')
+        w('      SXD(src, a, name, off, size, n, f, o, x, v, files, z, a0, h)')
     else:
         w('    case ' + plain(nm, fs, '_i') + ':')
-        w('      Empty.absurd(GS(Tar.SOIn{' + plain(nm, fs, '_i') + ', src, f}, Tar.AGo{}, files, z, a0), h)')
+        w('      Empty.absurd(GS(Tar.SOIn{' + plain(nm, fs, '_i') + ', src, f, o}, Tar.AGo{}, files, z, a0), h)')
 w('')
 
 # per waiting state: the answer
@@ -118,31 +121,43 @@ def waiting(fn, stpat_def, stterm, keep, body):
             w('      Empty.absurd(GS(' + stterm + ', ' + plain(nm, fs) + ', files, z, a0), h)')
     w('')
 
-waiting('SFD', 'w: Tar.Want, s: Rr.Gs, +start: U32, +k: U32, +path: String, +f: Nat, +x: Bool, +v: Bool', 'Tar.SOFeed{w, s, start, k, path, f, x, v}', 'AArr',
-        'TGD(Tar.pl_go(f, Tar.AcRd{w, Rr.gs_fed(a, start, k, s), path}, x, v), files, z, a0, G2.PLD(f, Tar.AcRd{w, Rr.gs_fed(a, start, k, s), path}, z, a0, (Tar.AcRd{w, Rr.gs_fed(a, start, k, s), path}, ({==}, h)), x, v))')
-waiting('SYD', 'w: Tar.Want, s: Rr.Gs, +path: String, +f: Nat, +x: Bool, +v: Bool', 'Tar.SOYield{w, s, path, f, x, v}', 'ANum',
-        'TGD(Tar.pl_go(f, Tar.AcRd{w, Rr.gs_go(s), path}, x, v), files, z, a0, G2.PLD(f, Tar.AcRd{w, Rr.gs_go(s), path}, z, a0, (Tar.AcRd{w, Rr.gs_go(s), path}, ({==}, h)), x, v))')
-waiting('SAD', 'w: Tar.Want, src: Tar.Src, +f: Nat, +x: Bool, +v: Bool', 'Tar.SOArr{w, src, f, x, v}', 'AArr',
-        'TGD(Tar.pl_go(f, Tar.AcWin{w, a, src}, x, v), files, z, a0, G2.PLD(f, Tar.AcWin{w, a, src}, z, a0, (Tar.AcWin{w, a, src}, ({==}, h)), x, v))')
-waiting('SID', 'inner: Tar.St, src: Tar.Src, +f: Nat', 'Tar.SOIn{inner, src, f}', 'AGo',
-        'SII(inner, src, f, files, z, a0, h)')
+def rd(stt, act, ff='f'):
+    return 'TGD(Tar.pl_go(' + ff + ', o, ' + act + ', x, v), files, z, a0, G2.PLD(' + ff + ', o, ' + act + ', z, a0, (' + act + ', ({==}, h)), x, v))'
+waiting('SFD', 'w: Tar.Want, s: Rr.Gs, +start: U32, +k: U32, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool', 'Tar.SOFeed{w, s, start, k, path, f, o, x, v}', 'AArr',
+        rd(None, 'Tar.AcRd{w, Rr.gs_fed(a, start, k, s), path}'))
+waiting('SYD', 'w: Tar.Want, s: Rr.Gs, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool', 'Tar.SOYield{w, s, path, f, o, x, v}', 'ANum',
+        rd(None, 'Tar.AcRd{w, Rr.gs_go(s), path}'))
+waiting('SAD', 'w: Tar.Want, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool', 'Tar.SOArr{w, src, f, o, x, v}', 'AArr',
+        rd(None, 'Tar.AcWin{w, a, src}'))
+waiting('SID', 'inner: Tar.St, src: Tar.Src, +f: Nat, +o: U64.U64', 'Tar.SOIn{inner, src, f, o}', 'AGo',
+        'SII(inner, src, f, o, files, z, a0, h)')
+waiting('SWD', 'w: Tar.Want, a: Array<U32>, src: Tar.Src, +o: U64.U64, +x: Bool, +v: Bool', 'Tar.SOWin{w, a, src, o, x, v}', 'ANum',
+        rd(None, 'Tar.AcWin{w, a, src}', 'Tar.xinner(o)'))
+waiting('SRD', 'w: Tar.Want, q: Rr.Gq, +path: String, +o: U64.U64, +x: Bool, +v: Bool', 'Tar.SORd{w, q, path, o, x, v}', 'ANum',
+        rd(None, 'Tar.AcRd{w, q, path}', 'Tar.xinner(o)'))
 
 w('# the step keeps the invariant')
 w('def STD(st: Tar.St, ans: Tar.Ans, ' + Z + ', h: G2.xrun(st, ans, z, a0)) -> GS(st, ans, files, z, a0):')
 w('  match st:')
 for nm, fs in ST:
     if nm == 'SOFeed':
-        w('    case Tar.SOFeed{w, s, +start, +k, +path, +f, +x, +v}:')
-        w('      SFD(w, s, start, k, path, f, x, v, ans, files, z, a0, h)')
+        w('    case Tar.SOFeed{w, s, +start, +k, +path, +f, +o, +x, +v}:')
+        w('      SFD(w, s, start, k, path, f, o, x, v, ans, files, z, a0, h)')
     elif nm == 'SOYield':
-        w('    case Tar.SOYield{w, s, +path, +f, +x, +v}:')
-        w('      SYD(w, s, path, f, x, v, ans, files, z, a0, h)')
+        w('    case Tar.SOYield{w, s, +path, +f, +o, +x, +v}:')
+        w('      SYD(w, s, path, f, o, x, v, ans, files, z, a0, h)')
     elif nm == 'SOArr':
-        w('    case Tar.SOArr{w, src, +f, +x, +v}:')
-        w('      SAD(w, src, f, x, v, ans, files, z, a0, h)')
+        w('    case Tar.SOArr{w, src, +f, +o, +x, +v}:')
+        w('      SAD(w, src, f, o, x, v, ans, files, z, a0, h)')
     elif nm == 'SOIn':
-        w('    case Tar.SOIn{inner, src, +f}:')
-        w('      SID(inner, src, f, ans, files, z, a0, h)')
+        w('    case Tar.SOIn{inner, src, +f, +o}:')
+        w('      SID(inner, src, f, o, ans, files, z, a0, h)')
+    elif nm == 'SOWin':
+        w('    case Tar.SOWin{w, a, src, +o, +x, +v}:')
+        w('      SWD(w, a, src, o, x, v, ans, files, z, a0, h)')
+    elif nm == 'SORd':
+        w('    case Tar.SORd{w, q, +path, +o, +x, +v}:')
+        w('      SRD(w, q, path, o, x, v, ans, files, z, a0, h)')
     else:
         w('    case ' + plain(nm, fs) + ':')
         w('      Empty.absurd(GS(' + plain(nm, fs) + ', ans, files, z, a0), h)')

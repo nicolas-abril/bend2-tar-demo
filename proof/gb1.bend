@@ -15,6 +15,9 @@ import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 import ../../bend2-libs/gzip-frame/reader.bend as Rr
 import ../../bend2-libs/gzip-frame/drive.bend as Dr
+import ../../bend2-libs/u64/u64.bend as U64
+import ../../bend2-libs/u64/LAWS.bend as UL
+import ../../bend2-libs/u64/PROOF.bend as UP
 import ../core.bend as Tar
 import ./dm.bend as DM
 
@@ -111,6 +114,36 @@ def TK1(+l: U32, +n: U32, +t: U32, c1: Bool, +ec1: {U32.is_lt(t, n) == c1 : Bool
 
 def CDT(+l: U32, +n: U32, +t: U32, +k: U32, +hd: {U32.is_eq(l, 0) == False{} : Bool}, +hn: {U32.is_eq(Tar.umin(l, Tar.pick(U32.is_lt(t, n), (n - t : U32), 0)), 0) == True{} : Bool}) -> {U32.is_lt(t, Rr.pick(U32.is_lt(k, n), (n - k : U32), 0)) == False{} : Bool}:
   CLE(t, n, k, U32.is_lt(k, n), {==}, TK1(l, n, t, U32.is_lt(t, n), {==}, hd, hn))
+
+# min(L, R) = 0 with L > 0: R = 0
+def MZ(L: Nat, R: Nat, +hL: {Nat.is_eq(L, 0n) == False{} : Bool}, +e: {Nat.min(L, R) == 0n : Nat}) -> {R == 0n : Nat}:
+  match L, R:
+    case 0n, r:
+      Arr.C1.Bool.clash.tf({r == 0n : Nat}, hL)
+    case 1n+a, 0n:
+      {==}
+    case 1n+a, 1n+b:
+      Arr.C1.Bool.clash.ft({1n+b == 0n : Nat}, Equal.cong(Nat, Bool, z => Nat.is_eq(z, 0n), 1n+Nat.min(a, b), 0n, e))
+
+# a U64 left to take, none taken from the window: t >= n
+def TKU(c: Bool, +left: U64.U64, +t: U32, +n: U32, +ec: {U32.is_lt(t, n) == c : Bool}, +hl: {U64.is_zero(left) == False{} : Bool}, +hn: {U32.is_eq(U64.clamp(left, Tar.pick(c, (n - t : U32), 0)), 0) == True{} : Bool}) -> {U32.is_lt(t, n) == False{} : Bool}:
+  match c:
+    case False{}:
+      ec
+    case True{}:
+      +m = (n - t : U32)
+      +e0 = Nt.ueq(U64.clamp(left, m), 0, hn)
+      +e1 = Equal.trans(Nat, Nat.min(U64.to_nat(left), U32.to_nat(m)), U32.to_nat(U64.clamp(left, m)), 0n, Equal.sym(Nat, U32.to_nat(U64.clamp(left, m)), Nat.min(U64.to_nat(left), U32.to_nat(m)), UL.clamp(left, m)),
+        Equal.trans(Nat, U32.to_nat(U64.clamp(left, m)), U32.to_nat(0), 0n, Equal.cong(U32, Nat, z => U32.to_nat(z), U64.clamp(left, m), 0, e0), Arr.BP.U.zero()))
+      +hL = Equal.trans(Bool, Nat.is_eq(U64.to_nat(left), 0n), U64.is_zero(left), False{}, Equal.sym(Bool, U64.is_zero(left), Nat.is_eq(U64.to_nat(left), 0n), UL.is_zero(left)), hl)
+      +e2 = MZ(U64.to_nat(left), U32.to_nat(m), hL, e1)
+      +z = Equal.trans(Nat, Nat.sub(U32.to_nat(n), U32.to_nat(t)), U32.to_nat(m), 0n, Equal.sym(Nat, U32.to_nat(m), Nat.sub(U32.to_nat(n), U32.to_nat(t)), SUBN(n, t, ec)), e2)
+      +p = SUBP(U32.to_nat(n), U32.to_nat(t), UNT(t, n, ec))
+      Empty.absurd({U32.is_lt(t, n) == False{} : Bool}, Arr.C1.Bool.no.tf(Equal.trans(Bool, True{}, Nat.is_lt(0n, Nat.sub(U32.to_nat(n), U32.to_nat(t))), False{}, Equal.sym(Bool, Nat.is_lt(0n, Nat.sub(U32.to_nat(n), U32.to_nat(t))), True{}, p), Equal.cong(Nat, Bool, x => Nat.is_lt(0n, x), Nat.sub(U32.to_nat(n), U32.to_nat(t)), 0n, z))))
+
+# data (or a skip) left past the window's end: at or above the cap
+def CDU(+left: U64.U64, +n: U32, +t: U32, +k: U32, +hd: {U64.is_zero(left) == False{} : Bool}, +hn: {U32.is_eq(U64.clamp(left, Tar.room_at(t, n)), 0) == True{} : Bool}) -> {U32.is_lt(t, Rr.pick(U32.is_lt(k, n), (n - k : U32), 0)) == False{} : Bool}:
+  CLE(t, n, k, U32.is_lt(k, n), {==}, TKU(U32.is_lt(t, n), left, t, n, {==}, hd, hn))
 
 # a drop asked, as a drive request of at least 32 KiB
 def RQ(+n: U32, +s: U32) -> Type:
