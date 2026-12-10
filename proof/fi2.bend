@@ -9,6 +9,7 @@ import ../../bend2-libs/proof-kit/packed.bend as Pk
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ./fm.bend as M
 import ./fi.bend as I
 import ../../bend2-libs/byte-words/lists.bend as BL
@@ -60,13 +61,13 @@ def PI(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
     case 1n+p, True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +ft = M.hfits(nm, pos, lim)
-      +mx = U32.is_lt(M.hnext(nm, pos), lim)
+      +ft = M.hfits(nm, sz, pos, lim)
+      +mx = U32.is_lt(M.hnext(nm, sz, pos), lim)
       +m1 = Bool.and(ft, mx)
       +g1 = M.hsrc(ft, nm, sz, rest)
       +a1 = M.hacc(ft, nm, sz, acc)
       +np = M.hpos(ft, nm, sz, pos)
-      +B1 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
+      +B1 = Nat.is_eq(U64.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
       +B2 = I.hlok(nm, sz)
       +B3 = BL.chars_ok(Ustar.entry_head(nm, sz))
       +B4 = I.mok(W, rest)
@@ -87,14 +88,14 @@ def PI(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
       +sz = size
       +aa = at
       +take = M.dtake(sz, aa, pos, lim)
-      +nx = (aa + take : U32)
+      +nx = U64.add_u32(aa, take)
       +np = (pos + take : U32)
       +a1 = Lk.rev_onto(M.chunk(W, nm, aa, take), acc)
-      +b = U32.is_eq(nx, sz)
+      +b = U64.eq(nx, sz)
       +m1 = U32.is_lt(np, lim)
       +g1 = M.dnext(nm, sz, nx, rest, b)
-      +B1 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
-      +B2 = Nat.is_lt(U32.to_nat(aa), 1n+U32.to_nat(sz))
+      +B1 = Nat.is_eq(U64.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
+      +B2 = Nat.is_lt(U64.to_nat(aa), 1n+U64.to_nat(sz))
       +B3 = I.mok(W, rest)
       +hs = I.andl(B1, Bool.and(B2, B3), hg)
       +g2 = I.andr(B1, Bool.and(B2, B3), hg)
@@ -178,13 +179,13 @@ def PO.J(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: 
     case 1n+p, True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +ft = M.hfits(nm, pos, lim)
-      +mx = U32.is_lt(M.hnext(nm, pos), lim)
+      +ft = M.hfits(nm, sz, pos, lim)
+      +mx = U32.is_lt(M.hnext(nm, sz, pos), lim)
       +m1 = Bool.and(ft, mx)
       +g1 = M.hsrc(ft, nm, sz, rest)
       +a1 = M.hacc(ft, nm, sz, acc)
       +np = M.hpos(ft, nm, sz, pos)
-      +B1 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
+      +B1 = Nat.is_eq(U64.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
       +B2 = I.hlok(nm, sz)
       +B3 = BL.chars_ok(Ustar.entry_head(nm, sz))
       +B4 = I.mok(W, rest)
@@ -203,14 +204,14 @@ def PO.J(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: 
       +sz = size
       +aa = at
       +take = M.dtake(sz, aa, pos, lim)
-      +nx = (aa + take : U32)
+      +nx = U64.add_u32(aa, take)
       +np = (pos + take : U32)
       +a1 = Lk.rev_onto(M.chunk(W, nm, aa, take), acc)
-      +b = U32.is_eq(nx, sz)
+      +b = U64.eq(nx, sz)
       +m1 = U32.is_lt(np, lim)
       +g1 = M.dnext(nm, sz, nx, rest, b)
-      +B1 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
-      +B2 = Nat.is_lt(U32.to_nat(aa), 1n+U32.to_nat(sz))
+      +B1 = Nat.is_eq(U64.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
+      +B2 = Nat.is_lt(U64.to_nat(aa), 1n+U64.to_nat(sz))
       +B3 = I.mok(W, rest)
       +hs = I.andl(B1, Bool.and(B2, B3), hg)
       +g2 = I.andr(B1, Bool.and(B2, B3), hg)
@@ -341,8 +342,8 @@ def PK(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
     case 1n+(+p), True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +ft = M.hfits(nm, pos, lim)
-      +m1 = Bool.and(ft, U32.is_lt(M.hnext(nm, pos), lim))
+      +ft = M.hfits(nm, sz, pos, lim)
+      +m1 = Bool.and(ft, U32.is_lt(M.hnext(nm, sz, pos), lim))
       +R = M.pf(p, m1, M.hsrc(ft, nm, sz, rest), M.hacc(ft, nm, sz, acc), M.hpos(ft, nm, sz, pos), lim, W)
       I.ge.trans(1n+p, p, M.pf.k(R), I.ge.succ(p), PK(p, m1, M.hsrc(ft, nm, sz, rest), M.hacc(ft, nm, sz, acc), M.hpos(ft, nm, sz, pos), lim, W))
     case 1n+(+p), True{}, M.DData{name, size, at, +rest}:
@@ -350,11 +351,11 @@ def PK(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
       +sz = size
       +aa = at
       +take = M.dtake(sz, aa, pos, lim)
-      +nx = (aa + take : U32)
+      +nx = U64.add_u32(aa, take)
       +np = (pos + take : U32)
       +a1 = Lk.rev_onto(M.chunk(W, nm, aa, take), acc)
       +m1 = U32.is_lt(np, lim)
-      +g1 = M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz))
+      +g1 = M.dnext(nm, sz, nx, rest, U64.eq(nx, sz))
       +R = M.pf(p, m1, g1, a1, np, lim, W)
       I.ltR(1n+p, 1n+M.pf.k(R), M.pf.k(M.pk(R)), False{}, I.sy(M.pf.k(M.pk(R)), 1n+M.pf.k(R), M.pk.k(R)), PK(p, m1, g1, a1, np, lim, W))
     case 1n+(+p), True{}, M.DPad{+rest, left}:

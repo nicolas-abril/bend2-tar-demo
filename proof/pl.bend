@@ -7,6 +7,7 @@ import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ./cm.bend as CM
 import ./fm.bend as M
 import ./fs2.bend as F2

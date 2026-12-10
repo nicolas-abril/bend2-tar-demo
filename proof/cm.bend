@@ -8,6 +8,7 @@ import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
 import ./fm.bend as M
+import ../../bend2-libs/u64/u64.bend as U64
 
 # a create's settings, verbose off, written to "out"
 def cfg(+vb: Bool, +ot: String, +gz: Bool, +level: U32, +dep: U32, +pay: U32) -> Tar.Cfg:
@@ -23,7 +24,7 @@ def allf(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
       Bool.and(Tar.found(W, nm), allf(W, t))
 
 # a file's size as tar c is told it
-def sz(+W: List<&2, Tar.Wf>, +h: String) -> U32:
+def sz(+W: List<&2, Tar.Wf>, +h: String) -> U64.U64:
   Tar.fsize(Tar.look(W, h))
 
 # a name's turns: its size asked, and its line when verbose
@@ -102,16 +103,16 @@ def ckf(B: List<&2, M.TmD>, ok: Bool) -> Bool:
     case Con{M.TmD{n, s}, t}:
       ok
 
-def ckok(A: List<&2, M.TmD>, B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: U32, ok: Bool) -> Bool:
+def ckok(A: List<&2, M.TmD>, B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: U64.U64, ok: Bool) -> Bool:
   match A:
     case Nil{}:
       ckf(B, Bool.and(ok, Tar.room(tot)))
     case Con{M.TmD{n, s}, t}:
       +nm = n
       +z = s
-      ckok(t, Con{M.TmD{nm, z}, B}, Con{nm, seen}, Tar.tot_add(tot, nm, z), Bool.and(Bool.and(Tar.tm_ok(nm, z), Tar.unseen(nm, seen)), ok))
+      ckok(t, Con{M.TmD{nm, z}, B}, Con{nm, seen}, Tar.tot_add(tot, nm, z), Bool.and(Bool.and(Tar.tm_ok(nm), Tar.unseen(nm, seen)), ok))
 
-def CKL(A: List<&2, M.TmD>, +B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: U32, ok: Bool) -> {Tar.ck_go(M.tup(A), M.tup(B), seen, tot, ok) == Tar.Ck{ckok(A, B, seen, tot, ok), M.tup(List.reverse.go(&2, M.TmD, A, B))} : Tar.Ck}:
+def CKL(A: List<&2, M.TmD>, +B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: U64.U64, ok: Bool) -> {Tar.ck_go(M.tup(A), M.tup(B), seen, tot, ok) == Tar.Ck{ckok(A, B, seen, tot, ok), M.tup(List.reverse.go(&2, M.TmD, A, B))} : Tar.Ck}:
   match A:
     case Nil{}:
       match B:
@@ -120,13 +121,13 @@ def CKL(A: List<&2, M.TmD>, +B: List<&2, M.TmD>, +seen: List<&2, String>, +tot: 
         case Con{M.TmD{n, s}, t}:
           {==}
     case Con{M.TmD{+n, +s}, +t}:
-      CKL(t, Con{M.TmD{n, s}, B}, Con{n, seen}, Tar.tot_add(tot, n, s), Bool.and(Bool.and(Tar.tm_ok(n, s), Tar.unseen(n, seen)), ok))
+      CKL(t, Con{M.TmD{n, s}, B}, Con{n, seen}, Tar.tot_add(tot, n, s), Bool.and(Bool.and(Tar.tm_ok(n), Tar.unseen(n, seen)), ok))
 
 # the manifest checked, the output opened, the body begins
-def END(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hok: {ckok(A, [], [], 0, True{}) == True{} : Bool})
+def END(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hok: {ckok(A, [], [], U64.zero(), True{}) == True{} : Bool})
     -> {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_next([], M.tup(A), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}:
-  %Equal.sym(Tar.Ck, Tar.ck_go(M.tup(A), [], [], 0, True{}), Tar.Ck{ckok(A, [], [], 0, True{}), M.tup(List.reverse.go(&2, M.TmD, A, []))}, CKL(A, [], [], 0, True{})) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_end(_, cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
-  %Equal.sym(Bool, ckok(A, [], [], 0, True{}), True{}, hok) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_go(_, M.tup(List.reverse.go(&2, M.TmD, A, [])), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+  %Equal.sym(Tar.Ck, Tar.ck_go(M.tup(A), [], [], U64.zero(), True{}), Tar.Ck{ckok(A, [], [], U64.zero(), True{}), M.tup(List.reverse.go(&2, M.TmD, A, []))}, CKL(A, [], [], U64.zero(), True{})) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_end(_, cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
+  %Equal.sym(Bool, ckok(A, [], [], U64.zero(), True{}), True{}, hok) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.man_go(_, M.tup(List.reverse.go(&2, M.TmD, A, [])), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
   %Equal.sym(Bool, String.eq(ot, "/dev/stdout"), False{}, hot) : {Tar.wc_go(1n+p, Tar.wc_turn(Tar.begin(_, M.tup(List.reverse.go(&2, M.TmD, A, [])), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == Tar.wc_go(p, Tar.wc_turn(Tar.begin_body(gz, M.tup(List.reverse(&2, M.TmD, A)), cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) : List<&2, U32>}
   {==}
 

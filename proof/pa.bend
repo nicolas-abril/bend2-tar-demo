@@ -3,6 +3,7 @@
 import Base
 import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ./fm.bend as M
 import ./pl2.bend as PL2
 import ../../bend2-libs/byte-words/lists.bend as BL
@@ -35,7 +36,7 @@ def SA(+xs: List<&2, U32>, +acc: List<&2, U32>, +A: M.PfR, +B: M.PfR, +C: M.PfR,
         Equal.cong(M.PfR, M.PfR, z => pfx(z, acc), pfx(B, Lk.rev_onto(xs, [])), C, Equal.sym(M.PfR, C, pfx(B, Lk.rev_onto(xs, [])), e2)))))
 
 # a head step, written or not
-def PFA.h(ft: Bool, +nm: String, +sz: U32, +acc: List<&2, U32>, +p: Nat, +mo: Bool, +g: M.GsD, +np: U32, +lim: U32, +W: List<&2, Tar.Wf>,
+def PFA.h(ft: Bool, +nm: String, +sz: U64.U64, +acc: List<&2, U32>, +p: Nat, +mo: Bool, +g: M.GsD, +np: U32, +lim: U32, +W: List<&2, Tar.Wf>,
     +eA: {M.pf(p, mo, g, M.hacc(ft, nm, sz, acc), np, lim, W) == pfx(M.pf(p, mo, g, [], np, lim, W), M.hacc(ft, nm, sz, acc)) : M.PfR},
     +eC: {M.pf(p, mo, g, M.hacc(ft, nm, sz, []), np, lim, W) == pfx(M.pf(p, mo, g, [], np, lim, W), M.hacc(ft, nm, sz, [])) : M.PfR})
     -> {M.pf(p, mo, g, M.hacc(ft, nm, sz, acc), np, lim, W) == pfx(M.pf(p, mo, g, M.hacc(ft, nm, sz, []), np, lim, W), acc) : M.PfR}:
@@ -90,24 +91,24 @@ def PFA(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U
     case 1n+p, True{}, M.DFiles{Nil{}}:
       PFA(p, True{}, M.DZero{1024}, acc, pos, lim, W)
     case 1n+p, True{}, M.DFiles{Con{M.TmD{+nm, +sz}, +rest}}:
-      +ft = M.hfits(nm, pos, lim)
-      +mo = Bool.and(ft, U32.is_lt(M.hnext(nm, pos), lim))
+      +ft = M.hfits(nm, sz, pos, lim)
+      +mo = Bool.and(ft, U32.is_lt(M.hnext(nm, sz, pos), lim))
       +g1 = M.hsrc(ft, nm, sz, rest)
       +np = M.hpos(ft, nm, sz, pos)
       PFA.h(ft, nm, sz, acc, p, mo, g1, np, lim, W, PFA(p, mo, g1, M.hacc(ft, nm, sz, acc), np, lim, W), PFA(p, mo, g1, M.hacc(ft, nm, sz, []), np, lim, W))
     case 1n+p, True{}, M.DData{+nm, +sz, +aa, +rest}:
       -P = M.PfR
       +take = M.dtake(sz, aa, pos, lim)
-      +nx = (aa + take : U32)
+      +nx = U64.add_u32(aa, take)
       +npos = (pos + take : U32)
       +mo = U32.is_lt(npos, lim)
       +ch = M.chunk(W, nm, aa, take)
-      +e = SA(ch, acc, M.pf(p, mo, M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz)), Lk.rev_onto(ch, acc), npos, lim, W), M.pf(p, mo, M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz)), [], npos, lim, W), M.pf(p, mo, M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz)), Lk.rev_onto(ch, []), npos, lim, W),
-        PFA(p, mo, M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz)), Lk.rev_onto(ch, acc), npos, lim, W),
-        PFA(p, mo, M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz)), Lk.rev_onto(ch, []), npos, lim, W))
-      +R1 = M.pf(p, mo, M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz)), Lk.rev_onto(ch, []), npos, lim, W)
-      Equal.trans(P, M.pk(M.pf(p, mo, M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz)), Lk.rev_onto(ch, acc), npos, lim, W)), M.pk(pfx(R1, acc)), pfx(M.pk(R1), acc),
-        Equal.cong(P, P, z => M.pk(z), M.pf(p, mo, M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz)), Lk.rev_onto(ch, acc), npos, lim, W), pfx(R1, acc), e),
+      +e = SA(ch, acc, M.pf(p, mo, M.dnext(nm, sz, nx, rest, U64.eq(nx, sz)), Lk.rev_onto(ch, acc), npos, lim, W), M.pf(p, mo, M.dnext(nm, sz, nx, rest, U64.eq(nx, sz)), [], npos, lim, W), M.pf(p, mo, M.dnext(nm, sz, nx, rest, U64.eq(nx, sz)), Lk.rev_onto(ch, []), npos, lim, W),
+        PFA(p, mo, M.dnext(nm, sz, nx, rest, U64.eq(nx, sz)), Lk.rev_onto(ch, acc), npos, lim, W),
+        PFA(p, mo, M.dnext(nm, sz, nx, rest, U64.eq(nx, sz)), Lk.rev_onto(ch, []), npos, lim, W))
+      +R1 = M.pf(p, mo, M.dnext(nm, sz, nx, rest, U64.eq(nx, sz)), Lk.rev_onto(ch, []), npos, lim, W)
+      Equal.trans(P, M.pk(M.pf(p, mo, M.dnext(nm, sz, nx, rest, U64.eq(nx, sz)), Lk.rev_onto(ch, acc), npos, lim, W)), M.pk(pfx(R1, acc)), pfx(M.pk(R1), acc),
+        Equal.cong(P, P, z => M.pk(z), M.pf(p, mo, M.dnext(nm, sz, nx, rest, U64.eq(nx, sz)), Lk.rev_onto(ch, acc), npos, lim, W), pfx(R1, acc), e),
         PX(R1, acc))
     case 1n+p, True{}, M.DPad{+rest, +ll}:
       +take = M.ptake(ll, pos, lim)

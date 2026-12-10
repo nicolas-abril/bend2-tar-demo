@@ -9,6 +9,8 @@ import ../core.bend as Tar
 import ./fm.bend as M
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
+import ../../bend2-libs/u64/u64.bend as U64
+import ../../bend2-libs/u64/PROOF.bend as UP
 
 # Small facts
 # -----------
@@ -82,37 +84,37 @@ def dchunk(+X: List<&2, U32>, +A: Nat, +Tt: Nat, +Y: List<&2, U32>) -> {BL.app(L
 # ---------
 
 # a data step: its chunk, then the rest
-def DS.f(+W: List<&2, Tar.Wf>, +n: String, +s: U32, +at: U32, +rest: List<&2, M.TmD>, +take: U32, +nx: U32, +hn: {Nat.is_eq(U32.to_nat(nx), Nat.add(U32.to_nat(at), U32.to_nat(take))) == True{} : Bool})
+def DS.f(+W: List<&2, Tar.Wf>, +n: String, +s: U64.U64, +at: U64.U64, +rest: List<&2, M.TmD>, +take: U32, +nx: U64.U64, +hn: {Nat.is_eq(U64.to_nat(nx), Nat.add(U64.to_nat(at), U32.to_nat(take))) == True{} : Bool})
     -> {M.gs(W, M.DData{n, s, at, rest}) == BL.app(M.chunk(W, n, at, take), M.gs(W, M.DData{n, s, nx, rest})) : List<&2, U32>}:
   -L = List<&2, U32>
   +X = Tar.look(W, n)
-  +A = U32.to_nat(at)
+  +A = U64.to_nat(at)
   +Tt = U32.to_nat(take)
   +Y = BL.app(BL.zeros(U32.to_nat(Ustar.padding(s))), M.ms(W, rest))
   +C = M.chunk(W, n, at, take)
   +e0 = dchunk(X, A, Tt, Y)
-  +en = Pk.eq.true(U32.to_nat(nx), Nat.add(A, Tt), hn)
-  Equal.trans(L, BL.app(List.drop(&2, U32, X, A), Y), BL.app(C, BL.app(List.drop(&2, U32, X, Nat.add(A, Tt)), Y)), BL.app(C, BL.app(List.drop(&2, U32, X, U32.to_nat(nx)), Y)), e0,
-    Equal.cong(Nat, L, z => BL.app(C, BL.app(List.drop(&2, U32, X, z), Y)), Nat.add(A, Tt), U32.to_nat(nx), Equal.sym(Nat, U32.to_nat(nx), Nat.add(A, Tt), en)))
+  +en = Pk.eq.true(U64.to_nat(nx), Nat.add(A, Tt), hn)
+  Equal.trans(L, BL.app(List.drop(&2, U32, X, A), Y), BL.app(C, BL.app(List.drop(&2, U32, X, Nat.add(A, Tt)), Y)), BL.app(C, BL.app(List.drop(&2, U32, X, U64.to_nat(nx)), Y)), e0,
+    Equal.cong(Nat, L, z => BL.app(C, BL.app(List.drop(&2, U32, X, z), Y)), Nat.add(A, Tt), U64.to_nat(nx), Equal.sym(Nat, U64.to_nat(nx), Nat.add(A, Tt), en)))
 
-def DS.t(+W: List<&2, Tar.Wf>, +n: String, +s: U32, +at: U32, +rest: List<&2, M.TmD>, +take: U32, +nx: U32, +eb: {U32.is_eq(nx, s) == True{} : Bool}, +hn: {Nat.is_eq(U32.to_nat(nx), Nat.add(U32.to_nat(at), U32.to_nat(take))) == True{} : Bool}, +hs: {Nat.is_eq(U32.to_nat(s), Pk.lenn(Tar.look(W, n))) == True{} : Bool})
+def DS.t(+W: List<&2, Tar.Wf>, +n: String, +s: U64.U64, +at: U64.U64, +rest: List<&2, M.TmD>, +take: U32, +nx: U64.U64, +eb: {U64.eq(nx, s) == True{} : Bool}, +hn: {Nat.is_eq(U64.to_nat(nx), Nat.add(U64.to_nat(at), U32.to_nat(take))) == True{} : Bool}, +hs: {Nat.is_eq(U64.to_nat(s), Pk.lenn(Tar.look(W, n))) == True{} : Bool})
     -> {M.gs(W, M.DData{n, s, at, rest}) == BL.app(M.chunk(W, n, at, take), M.gs(W, M.DPad{rest, Ustar.padding(s)})) : List<&2, U32>}:
   -L = List<&2, U32>
   +X = Tar.look(W, n)
-  +A = U32.to_nat(at)
+  +A = U64.to_nat(at)
   +Tt = U32.to_nat(take)
   +Y = BL.app(BL.zeros(U32.to_nat(Ustar.padding(s))), M.ms(W, rest))
   +C = M.chunk(W, n, at, take)
   +e0 = dchunk(X, A, Tt, Y)
-  +en = Pk.eq.true(U32.to_nat(nx), Nat.add(A, Tt), hn)
-  +es = Nt.ueq(nx, s, eb)
-  +e1 = Equal.trans(Nat, Nat.add(A, Tt), U32.to_nat(nx), Pk.lenn(X), Equal.sym(Nat, U32.to_nat(nx), Nat.add(A, Tt), en),
-    Equal.trans(Nat, U32.to_nat(nx), U32.to_nat(s), Pk.lenn(X), Equal.cong(U32, Nat, z => U32.to_nat(z), nx, s, es), Pk.eq.true(U32.to_nat(s), Pk.lenn(X), hs)))
+  +en = Pk.eq.true(U64.to_nat(nx), Nat.add(A, Tt), hn)
+  +es = Pk.eq.true(U64.to_nat(nx), U64.to_nat(s), Equal.trans(Bool, Nat.is_eq(U64.to_nat(nx), U64.to_nat(s)), U64.eq(nx, s), True{}, Equal.sym(Bool, U64.eq(nx, s), Nat.is_eq(U64.to_nat(nx), U64.to_nat(s)), UP.EQ(nx, s)), eb))
+  +e1 = Equal.trans(Nat, Nat.add(A, Tt), U64.to_nat(nx), Pk.lenn(X), Equal.sym(Nat, U64.to_nat(nx), Nat.add(A, Tt), en),
+    Equal.trans(Nat, U64.to_nat(nx), U64.to_nat(s), Pk.lenn(X), es, Pk.eq.true(U64.to_nat(s), Pk.lenn(X), hs)))
   +e2 = Equal.trans(L, List.drop(&2, U32, X, Nat.add(A, Tt)), List.drop(&2, U32, X, Pk.lenn(X)), [], Equal.cong(Nat, L, z => List.drop(&2, U32, X, z), Nat.add(A, Tt), Pk.lenn(X), e1), dlen(X))
   Equal.trans(L, BL.app(List.drop(&2, U32, X, A), Y), BL.app(C, BL.app(List.drop(&2, U32, X, Nat.add(A, Tt)), Y)), BL.app(C, Y), e0,
     Equal.cong(L, L, z => BL.app(C, BL.app(z, Y)), List.drop(&2, U32, X, Nat.add(A, Tt)), [], e2))
 
-def DS(b: Bool, +W: List<&2, Tar.Wf>, +n: String, +s: U32, +at: U32, +rest: List<&2, M.TmD>, +take: U32, +nx: U32, +eb: {U32.is_eq(nx, s) == b : Bool}, +hn: {Nat.is_eq(U32.to_nat(nx), Nat.add(U32.to_nat(at), U32.to_nat(take))) == True{} : Bool}, +hs: {Nat.is_eq(U32.to_nat(s), Pk.lenn(Tar.look(W, n))) == True{} : Bool})
+def DS(b: Bool, +W: List<&2, Tar.Wf>, +n: String, +s: U64.U64, +at: U64.U64, +rest: List<&2, M.TmD>, +take: U32, +nx: U64.U64, +eb: {U64.eq(nx, s) == b : Bool}, +hn: {Nat.is_eq(U64.to_nat(nx), Nat.add(U64.to_nat(at), U32.to_nat(take))) == True{} : Bool}, +hs: {Nat.is_eq(U64.to_nat(s), Pk.lenn(Tar.look(W, n))) == True{} : Bool})
     -> {M.gs(W, M.DData{n, s, at, rest}) == BL.app(M.chunk(W, n, at, take), M.gs(W, M.dnext(n, s, nx, rest, b))) : List<&2, U32>}:
   match b:
     case False{}:
@@ -178,7 +180,7 @@ def pkr(+W: List<&2, Tar.Wf>, r: M.PfR) -> {Lk.rev_onto(M.gs(W, M.pf.g(M.pk(r)))
       {==}
 
 # a head step keeps the stream, written or not
-def ST.h(ft: Bool, +W: List<&2, Tar.Wf>, +nm: String, +sz: U32, +rest: List<&2, M.TmD>, +acc: List<&2, U32>) -> {Lk.rev_onto(M.gs(W, M.DFiles{Con{M.TmD{nm, sz}, rest}}), acc) == Lk.rev_onto(M.gs(W, M.hsrc(ft, nm, sz, rest)), M.hacc(ft, nm, sz, acc)) : List<&2, U32>}:
+def ST.h(ft: Bool, +W: List<&2, Tar.Wf>, +nm: String, +sz: U64.U64, +rest: List<&2, M.TmD>, +acc: List<&2, U32>) -> {Lk.rev_onto(M.gs(W, M.DFiles{Con{M.TmD{nm, sz}, rest}}), acc) == Lk.rev_onto(M.gs(W, M.hsrc(ft, nm, sz, rest)), M.hacc(ft, nm, sz, acc)) : List<&2, U32>}:
   match ft:
     case True{}:
       +hb = M.hbytes(nm, sz)
@@ -237,8 +239,8 @@ def ST(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
     case 1n+p, True{}, M.DFiles{Con{M.TmD{name, size}, +rest}}:
       +nm = name
       +sz = size
-      +ft = M.hfits(nm, pos, lim)
-      +more1 = Bool.and(ft, U32.is_lt(M.hnext(nm, pos), lim))
+      +ft = M.hfits(nm, sz, pos, lim)
+      +more1 = Bool.and(ft, U32.is_lt(M.hnext(nm, sz, pos), lim))
       +g1 = M.hsrc(ft, nm, sz, rest)
       +a1 = M.hacc(ft, nm, sz, acc)
       +np = M.hpos(ft, nm, sz, pos)
@@ -250,23 +252,23 @@ def ST(+f: Nat, +more: Bool, +g: M.GsD, +acc: List<&2, U32>, +pos: U32, +lim: U3
       +sz = size
       +aa = at
       +take = M.dtake(sz, aa, pos, lim)
-      +nx = (aa + take : U32)
+      +nx = U64.add_u32(aa, take)
       +np = (pos + take : U32)
       +C = M.chunk(W, nm, aa, take)
       +a1 = Lk.rev_onto(C, acc)
-      +g1 = M.dnext(nm, sz, nx, rest, U32.is_eq(nx, sz))
+      +g1 = M.dnext(nm, sz, nx, rest, U64.eq(nx, sz))
       +more1 = U32.is_lt(np, lim)
       +R = M.pf(p, more1, g1, a1, np, lim, W)
       +P1 = M.at0(pos, acc)
       +P2 = M.room(D, C, acc)
-      +P3 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
-      +P4 = Nat.is_eq(U32.to_nat(nx), Nat.add(U32.to_nat(aa), U32.to_nat(take)))
+      +P3 = Nat.is_eq(U64.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
+      +P4 = Nat.is_eq(U64.to_nat(nx), Nat.add(U64.to_nat(aa), U32.to_nat(take)))
       +P5 = M.pok(p, more1, g1, a1, np, lim, W, D)
       +h2 = andr(P1, Bool.and(P2, Bool.and(P3, Bool.and(P4, P5))), h)
       +h3 = andr(P2, Bool.and(P3, Bool.and(P4, P5)), h2)
       +h4 = andr(P3, Bool.and(P4, P5), h3)
       +ih = ST(p, more1, g1, a1, np, lim, W, D, andr(P4, P5, h4))
-      +ds = DS(U32.is_eq(nx, sz), W, nm, sz, aa, rest, take, nx, {==}, andl(P4, P5, h4), andl(P3, Bool.and(P4, P5), h3))
+      +ds = DS(U64.eq(nx, sz), W, nm, sz, aa, rest, take, nx, {==}, andl(P4, P5, h4), andl(P3, Bool.and(P4, P5), h3))
       +e1 = Equal.cong(List<&2, U32>, List<&2, U32>, z => Lk.rev_onto(z, acc), M.gs(W, M.DData{nm, sz, aa, rest}), BL.app(C, M.gs(W, g1)), ds)
       +e2 = Lk.ro.app(C, M.gs(W, g1), acc)
       +e4 = Equal.sym(List<&2, U32>, Lk.rev_onto(M.gs(W, M.pf.g(M.pk(R))), M.pf.acc(M.pk(R))), Lk.rev_onto(M.gs(W, M.pf.g(R)), M.pf.acc(R)), pkr(W, R))
