@@ -8,6 +8,7 @@ import ../../bend2-libs/deflate/deflate.bend as D
 import ../../bend2-libs/deflate/window.bend as Wd
 import ../../bend2-libs/gzip-frame/reader.bend as Rr
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ./sk1.bend as S1
 
 type HufD is Data:
@@ -35,6 +36,7 @@ type AtD is Data:
   ATrlD{}
   AHdrD{}
   AFirstD{}
+  AScanD{flg: U32, hp: Rr.Hp}
 
 type RsD is Data:
   RGoD{}
@@ -99,6 +101,8 @@ def uat(+d: AtD) -> Rr.At:
       Rr.AHdr{}
     case AFirstD{}:
       Rr.AFirst{}
+    case AScanD{flg, hp}:
+      Rr.AScan{flg, hp}
 
 def urs(+d: RsD) -> Rr.Rs:
   match d:
@@ -234,6 +238,8 @@ def MAT(a: Rr.At) -> Sigma<&2, &2, AtD, d => {uat(d) == a : Rr.At}>:
       (AHdrD{}, {==})
     case Rr.AFirst{}:
       (AFirstD{}, {==})
+    case Rr.AScan{+flg, +hp}:
+      (AScanD{flg, hp}, {==})
 
 def MRS(s: Rr.Rs) -> Sigma<&2, &2, RsD, d => {urs(d) == s : Rr.Rs}>:
   match s:
@@ -287,15 +293,18 @@ def MGS(s: Rr.Gs) -> Sigma<&2, &2, GsD, d => {up(d) == s : Rr.Gs}>:
 
 type WantD is Data:
   WHeadD{t: U32}
-  WDataD{name: String, left: U32, t: U32, next: U32}
+  WDataD{name: String, left: U64.U64, t: U32, pad: U32}
+  WSkipD{left: U64.U64, t: U32, pad: U32}
   WEndD{}
 
 def uw(+d: WantD) -> Tar.Want:
   match d:
     case WHeadD{+t}:
       Tar.WHead{t}
-    case WDataD{+name, +left, +t, +next}:
-      Tar.WData{name, left, t, next}
+    case WDataD{+name, +left, +t, +pad}:
+      Tar.WData{name, left, t, pad}
+    case WSkipD{+left, +t, +pad}:
+      Tar.WSkip{left, t, pad}
     case WEndD{}:
       Tar.WEnd{}
 
@@ -304,7 +313,9 @@ def MW(w: Tar.Want) -> Sigma<&2, &2, WantD, d => {uw(d) == w : Tar.Want}>:
   match w:
     case Tar.WHead{+t}:
       (WHeadD{t}, {==})
-    case Tar.WData{+name, +left, +t, +next}:
-      (WDataD{name, left, t, next}, {==})
+    case Tar.WData{+name, +left, +t, +pad}:
+      (WDataD{name, left, t, pad}, {==})
+    case Tar.WSkip{+left, +t, +pad}:
+      (WSkipD{left, t, pad}, {==})
     case Tar.WEnd{}:
       (WEndD{}, {==})
