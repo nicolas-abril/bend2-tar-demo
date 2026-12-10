@@ -18,7 +18,7 @@ import ./fu.bend as Fu
 import ./fi.bend as Fi
 import ./rf.bend as RF
 import ./ap.bend as AP
-import ./mg.bend as Mg
+import ./mgw.bend as Mg
 import ./td.bend as TD
 import ./sf.bend as Sf
 import ./pd4.bend as PD

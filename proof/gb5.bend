@@ -22,7 +22,7 @@ import ./sf.bend as Sf
 import ./gb2.bend as G2
 import ./gb3.bend as G3
 import ./gb4.bend as G4
-import ./mg.bend as Mg
+import ./mgw.bend as Mg
 import ../world.bend as Wo
 
 # the invariant carried along an equation

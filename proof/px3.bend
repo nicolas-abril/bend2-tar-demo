@@ -11,7 +11,7 @@ import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar
 import ./fs1.bend as F1
 import ./fi.bend as Fi
-import ./mg.bend as Mg
+import ./mgw.bend as Mg
 import ./wk1.bend as W1
 import ./px1.bend as P1
 import ./px2.bend as P2

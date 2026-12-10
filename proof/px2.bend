@@ -11,7 +11,7 @@ import ./fs1.bend as F1
 import ./fi.bend as Fi
 import ./px1.bend as P1
 import ./rf.bend as RF
-import ./mg.bend as Mg
+import ./mgw.bend as Mg
 
 # Lists
 # -----

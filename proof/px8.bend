@@ -12,7 +12,7 @@ import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar
 import ./fi.bend as Fi
-import ./mg.bend as Mg
+import ./mgw.bend as Mg
 import ./rw.bend as RW
 import ./wk1.bend as W1
 import ./px1.bend as P1
