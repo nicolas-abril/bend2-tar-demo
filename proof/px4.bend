@@ -158,6 +158,7 @@ def RFD(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +S: U
     +hB: {Nat.is_lt(Pk.lenn(X), U64.to_nat(B)) == False{} : Bool}, +hX: {BL.bytes_ok(X) == True{} : Bool}, +ht: {U32.to_nat(t) == 1n+T1 : Nat},
     +hT: {Nat.is_lt(1n+T1, Pk.lenn(List.drop(&2, U32, X, U64.to_nat(B)))) == True{} : Bool},
     +h0: {files == Con{Tar.Wf{name, Dp}, F0} : List<&2, Tar.Wf>}, +h1: {List.drop(&2, U32, List.drop(&2, U32, X, U64.to_nat(B)), U32.to_nat(t)) == BL.app(Dr, BL.app(BL.zeros(U32.to_nat(pad)), T.xarchive(R))) : List<&2, U32>},
+    +hP: {Nat.is_lt(U32.to_nat(pad), 512n) == True{} : Bool},
     +h2: {Pk.lenn(Dr) == U64.to_nat(left) : Nat}, +h3: {W1.wcat(List.reverse(&2, Tar.Wf, F0), Con{Tar.Wf{name, BL.app(Dp, Dr)}, W1.wfs(R)}) == W : List<&2, Tar.Wf>}, +h4: {P1.mok(R) == True{} : Bool},
     +hqn: {P1.q4(qn) == 1n+T1 : Nat}, +hq: {P1.q4(q) == Nat.add(Nat.add(U32.to_nat(t), Pk.lenn(Dr)), U32.to_nat(pad)) : Nat},
     +hF: {Nat.is_lt(P1.ph(Pk.lenn(List.drop(&2, U32, X, U64.to_nat(B))), H, 3n), 1n+P1.bud(p, o)) == True{} : Bool})
@@ -180,4 +181,4 @@ def RFD(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +S: U
   +e3 = Equal.sym(Nat, Nat.add(Nat.add(U32.to_nat((t - ss : U32)), D), Pd), Nat.add(Nat.add(0n, D), Pd), Equal.cong(Nat, Nat, z => Nat.add(Nat.add(z, D), Pd), U32.to_nat((t - ss : U32)), 0n, e0))
   (Tar.refill(p, o, Tar.WData{name, left, t, pad}, t, Arr.AR.toArr(tr), Tar.CFile{n, B, S, "in"}, True{}, v), ({==},
     ({==}, ({==}, (P3.RFW(X, S, B, t, 1n+T1, tr, qw, hqw, hp, hS, hB, hX, ht, hT),
-      (Dp, (Dr, (R, (F0, (h0, (h1b, (h2, (h2n, (h3, (h4, (H, (hH, QT(Q, Nat.add(Nat.add(U32.to_nat((t - ss : U32)), D), Pd), {Nat.is_lt(P1.ph(Pk.lenn(List.drop(&2, U32, X, U64.to_nat(b2))), H, c2), P1.bud(p, o)) == True{} : Bool}, P1.QSUB(qn, q, Q, hqq), e3, hF2))))))))))))))))))
+      (Dp, (Dr, (R, (F0, (h0, (h1b, (hP, (h2, (h2n, (h3, (h4, (H, (hH, QT(Q, Nat.add(Nat.add(U32.to_nat((t - ss : U32)), D), Pd), {Nat.is_lt(P1.ph(Pk.lenn(List.drop(&2, U32, X, U64.to_nat(b2))), H, c2), P1.bud(p, o)) == True{} : Bool}, P1.QSUB(qn, q, Q, hqq), e3, hF2)))))))))))))))))))
