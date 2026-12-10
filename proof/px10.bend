@@ -13,12 +13,13 @@ import ../../bend2-libs/ustar/tar.bend as T
 import ../core.bend as Tar
 import ./fi.bend as Fi
 import ./rf.bend as RF
-import ./lw.bend as LW
+import ../../bend2-libs/u64/u64.bend as U64
 import ./wh.bend as WH
 import ./wk1.bend as W1
 import ./px1.bend as P1
 import ./px2.bend as P2
 import ./px4.bend as P4
+import ./px6.bend as P6
 import ./px8.bend as P8
 
 # zeros, split
@@ -89,12 +90,58 @@ def UNP(+tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +n: U32, +Y
     -> {BL.unpack(Arr.AR.toArr(tr), n) == List.take(&2, U32, Y, U32.to_nat(n)) : List<&2, U32>}:
   Equal.trans(List<&2, U32>, BL.unpack(Arr.AR.toArr(tr), n), Lk.UL(18n, tr, U32.to_nat(n), []), List.take(&2, U32, Y, U32.to_nat(n)), RF.RF3(tr, hp, n, U32.to_nat(n), {==}, P8.NBD(n, hn)), Equal.sym(List<&2, U32>, List.take(&2, U32, Y, U32.to_nat(n)), Lk.UL(18n, tr, U32.to_nat(n), []), hu))
 
-# the window's bytes are large
-def BIG(+X: List<&2, U32>, +B: U32, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +n: U32, +hn: {U32.is_le(n, Tar.wcap()) == True{} : Bool}, +hu: {List.take(&2, U32, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(n)) == Lk.UL(18n, tr, U32.to_nat(n), []) : List<&2, U32>}, +hbig: {BL.large(X) == True{} : Bool})
+def LEA(a: Nat, +b: Nat) -> {Nat.is_lt(a, 1n+Nat.add(a, b)) == True{} : Bool}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+r:
+      LEA(r, b)
+
+def ADDZ(x: Nat) -> {Nat.add(x, 0n) == x : Nat}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+r:
+      Equal.cong(Nat, Nat, z => 1n+z, Nat.add(r, 0n), r, ADDZ(r))
+
+# a list of at most 2^30 - n bytes is large from n (2^30 kept as
+# to_nat(pow2(30)), never expanded)
+def LGK(xs: List<&2, U32>, K: Nat, +n: U32, +c: U32, +ec: {BL.pow2(30n) == c : U32}, +h: {Nat.is_lt(Nat.add(U32.to_nat(n), K), 1n+U32.to_nat(c)) == True{} : Bool}) -> {BL.large_go(List.take(&2, U32, xs, K), n) == True{} : Bool}:
+  match xs, K:
+    case Nil{}, k:
+      {==}
+    case Con{x, t}, 0n:
+      {==}
+    case Con{x, t}, 1n+(+k):
+      +Nn = U32.to_nat(n)
+      +P = U32.to_nat(c)
+      +h1 = Equal.trans(Bool, Nat.is_lt(1n+Nat.add(Nn, k), 1n+P), Nat.is_lt(Nat.add(Nn, 1n+k), 1n+P), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+P), 1n+Nat.add(Nn, k), Nat.add(Nn, 1n+k), Equal.sym(Nat, Nat.add(Nn, 1n+k), 1n+Nat.add(Nn, k), Arr.C4.Nat.add_succ(Nn, k))), h)
+      +h2 = Nt.le.lt(Nn, Nat.add(Nn, k), P, LEA(Nn, k), h1)
+      +hn = Equal.trans(Bool, U32.is_lt(n, BL.pow2(30n)), U32.is_lt(n, c), True{}, Equal.cong(U32, Bool, z => U32.is_lt(n, z), BL.pow2(30n), c, ec), Equal.trans(Bool, U32.is_lt(n, c), Nat.is_lt(Nn, P), True{}, Arr.AR.u32.lt(n, c), h2))
+      +e1 = Arr.BP.U.add(n, 1, Nt.ltB(Nat.add(Nn, U32.to_nat(1)), P, Arr.C4.Nat.up(32n, 1n), (Nt.lt.sub(Nat.add(Nn, U32.to_nat(1)), 1n+Nn, 1n+P, Equal.trans(Nat, Nat.add(Nn, U32.to_nat(1)), Nat.add(Nn, 1n), 1n+Nn, {==}, Equal.trans(Nat, Nat.add(Nn, 1n), 1n+Nat.add(Nn, 0n), 1n+Nn, Arr.C4.Nat.add_succ(Nn, 0n), Equal.cong(Nat, Nat, z => 1n+z, Nat.add(Nn, 0n), Nn, ADDZ(Nn)))), h2)), Nt.u.val(c)))
+      +e2 = Equal.trans(Nat, Nat.add(U32.to_nat((n + 1 : U32)), k), Nat.add(Nat.add(Nn, U32.to_nat(1)), k), 1n+Nat.add(Nn, k), Equal.cong(Nat, Nat, z => Nat.add(z, k), U32.to_nat((n + 1 : U32)), Nat.add(Nn, U32.to_nat(1)), e1),
+        Equal.trans(Nat, Nat.add(Nat.add(Nn, U32.to_nat(1)), k), Nat.add(Nn, Nat.add(1n, k)), 1n+Nat.add(Nn, k), Arr.C4.Nat.add_assoc(Nn, U32.to_nat(1), k), Arr.C4.Nat.add_succ(Nn, k)))
+      +h4 = Nt.lt.sub(Nat.add(U32.to_nat((n + 1 : U32)), k), 1n+Nat.add(Nn, k), 1n+P, e2, h1)
+      +r = LGK(t, k, (n + 1 : U32), c, ec, h4)
+      Equal.trans(Bool, (U32.is_lt(n, BL.pow2(30n)) && BL.large_go(List.take(&2, U32, t, k), (n + 1 : U32))), (True{} && BL.large_go(List.take(&2, U32, t, k), (n + 1 : U32))), True{}, Equal.cong(Bool, Bool, c => (c && BL.large_go(List.take(&2, U32, t, k), (n + 1 : U32))), U32.is_lt(n, BL.pow2(30n)), True{}, hn), r)
+
+# the window (n <= wcap < 2^30 bytes) is large
+def BIGg(+Y: List<&2, U32>, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +n: U32, +hn: {U32.is_le(n, Tar.wcap()) == True{} : Bool}, +hu: {List.take(&2, U32, Y, U32.to_nat(n)) == Lk.UL(18n, tr, U32.to_nat(n), []) : List<&2, U32>}, +c: U32, +ec: {BL.pow2(30n) == c : U32}, +hwc: {U32.is_lt(Tar.wcap(), c) == True{} : Bool})
     -> {BL.large(BL.unpack(Arr.AR.toArr(tr), n)) == True{} : Bool}:
-  Equal.trans(Bool, BL.large(BL.unpack(Arr.AR.toArr(tr), n)), BL.large(List.take(&2, U32, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(n))), True{},
-    Equal.cong(List<&2, U32>, Bool, z => BL.large(z), BL.unpack(Arr.AR.toArr(tr), n), List.take(&2, U32, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(n)), UNP(tr, hp, n, List.drop(&2, U32, X, U32.to_nat(B)), hn, hu)),
-    LW.LWN(X, U32.to_nat(B), U32.to_nat(n), hbig))
+  +Nn = U32.to_nat(n)
+  +P = U32.to_nat(c)
+  +hnw0 = Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(Tar.wcap()), Nn)), U32.is_le(n, Tar.wcap()), True{}, Equal.sym(Bool, U32.is_le(n, Tar.wcap()), Bool.not(Nat.is_lt(U32.to_nat(Tar.wcap()), Nn)), Arr.BP.U.le(n, Tar.wcap())), hn)
+  +hnw = P2.NLT(U32.to_nat(Tar.wcap()), Nn, P6.NOTT(Nat.is_lt(U32.to_nat(Tar.wcap()), Nn), hnw0))
+  +hw = P2.UNT(Tar.wcap(), c, True{}, hwc)
+  +hb = Nt.lt.le1(Nn, P, Nt.le.lt(Nn, U32.to_nat(Tar.wcap()), P, hnw, hw))
+  +hb0 = Nt.lt.sub(Nat.add(U32.to_nat(0), Nn), Nn, 1n+P, Equal.cong(Nat, Nat, z => Nat.add(z, Nn), U32.to_nat(0), 0n, Arr.BP.U.zero()), hb)
+  Equal.trans(Bool, BL.large(BL.unpack(Arr.AR.toArr(tr), n)), BL.large(List.take(&2, U32, Y, Nn)), True{},
+    Equal.cong(List<&2, U32>, Bool, z => BL.large(z), BL.unpack(Arr.AR.toArr(tr), n), List.take(&2, U32, Y, Nn), UNP(tr, hp, n, Y, hn, hu)),
+    LGK(Y, Nn, 0, c, ec, hb0))
+
+def BIG(+Y: List<&2, U32>, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +n: U32, +hn: {U32.is_le(n, Tar.wcap()) == True{} : Bool}, +hu: {List.take(&2, U32, Y, U32.to_nat(n)) == Lk.UL(18n, tr, U32.to_nat(n), []) : List<&2, U32>})
+    -> {BL.large(BL.unpack(Arr.AR.toArr(tr), n)) == True{} : Bool}:
+  BIGg(Y, tr, hp, n, hn, hu, BL.pow2(30n), {==}, {==})
 
 # the potential at a head: the fuel left is positive
 def POS(+x: Nat, +p: Nat, +h: {Nat.is_lt(Nat.add(x, 1n), 1n+p) == True{} : Bool}) -> {Nat.is_lt(0n, p) == True{} : Bool}:
@@ -109,13 +156,13 @@ def NTL(+N: Nat, +Tt: Nat, +L: Nat, +h: {Nat.is_lt(N, Nat.add(Tt, L)) == False{}
 # The end block
 # -------------
 
-def ERD(+X: List<&2, U32>, +B: U32, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +n: U32, +t: U32, +hn: {U32.is_le(n, Tar.wcap()) == True{} : Bool},
-    +hu: {List.take(&2, U32, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(n)) == Lk.UL(18n, tr, U32.to_nat(n), []) : List<&2, U32>}, +hbig: {BL.large(X) == True{} : Bool},
-    +h1: {List.drop(&2, U32, List.drop(&2, U32, X, U32.to_nat(B)), U32.to_nat(t)) == BL.zeros(1024n) : List<&2, U32>}, +q: Nat, +h4: {P1.q4(q) == U32.to_nat(t) : Nat},
+def ERD(+X: List<&2, U32>, +B: U64.U64, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +n: U32, +t: U32, +hn: {U32.is_le(n, Tar.wcap()) == True{} : Bool},
+    +hu: {List.take(&2, U32, List.drop(&2, U32, X, U64.to_nat(B)), U32.to_nat(n)) == Lk.UL(18n, tr, U32.to_nat(n), []) : List<&2, U32>},
+    +h1: {List.drop(&2, U32, List.drop(&2, U32, X, U64.to_nat(B)), U32.to_nat(t)) == BL.zeros(1024n) : List<&2, U32>}, +q: Nat, +h4: {P1.q4(q) == U32.to_nat(t) : Nat},
     +hf: {Nat.is_lt(U32.to_nat(n), Nat.add(U32.to_nat(t), Pk.lenn(BL.zeros(512n)))) == False{} : Bool})
-    -> {Ustar.header_at_x(Arr.AR.toArr(tr), t, n) == Ustar.Hdr{Arr.AR.toArr(tr), SNil{}, 0, 0, t, True{}} : Ustar.Hdr}:
+    -> {Ustar.header_at_x(Arr.AR.toArr(tr), t, n) == Ustar.Hdr{Arr.AR.toArr(tr), SNil{}, U64.zero(), 0, t, True{}} : Ustar.Hdr}:
   -Ls = List<&2, U32>
-  +Y = List.drop(&2, U32, X, U32.to_nat(B))
+  +Y = List.drop(&2, U32, X, U64.to_nat(B))
   +Tt = U32.to_nat(t)
   +N = U32.to_nat(n)
   +Z5 = BL.zeros(512n)
@@ -125,4 +172,4 @@ def ERD(+X: List<&2, U32>, +B: U32, +tr: Arr.D.BT, +hp: {Arr.AR.perf(18n, tr) ==
   +hd = Equal.trans(Ls, List.drop(&2, U32, Y, Tt), BL.zeros(1024n), BL.app(Z5, Z5), h1, ZA(512n, 512n))
   +lt = P2.DNL(Y, Tt, Equal.trans(Bool, Nat.is_lt(0n, Pk.lenn(List.drop(&2, U32, Y, Tt))), Nat.is_lt(0n, Pk.lenn(BL.zeros(1024n))), True{}, Equal.cong(Ls, Bool, z => Nat.is_lt(0n, Pk.lenn(z)), List.drop(&2, U32, Y, Tt), BL.zeros(1024n), h1), {==}))
   +hT = Fi.LT0(Y, Tt, Arr.V.Lt.asym(Tt, Pk.lenn(Y), lt))
-  WH.RE(Arr.AR.toArr(tr), n, Y, Tt, m, Z5, hw, hd, hT, BIG(X, B, tr, hp, n, hn, hu, hbig), t, {==}, q, h4)
+  WH.RE(Arr.AR.toArr(tr), n, Y, Tt, m, Z5, hw, hd, hT, BIG(Y, tr, hp, n, hn, hu), t, {==}, q, h4)
