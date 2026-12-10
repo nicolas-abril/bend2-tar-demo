@@ -21,6 +21,7 @@ import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 import ../../bend2-libs/u64/u64.bend as U64
 import ../../bend2-libs/u64/PROOF.bend as UP
+import ../../bend2-libs/u64/proof/nat.bend as Nx
 
 # Bounds
 # ------
@@ -223,3 +224,49 @@ def LARGE(+W: List<&2, Tar.Wf>, +h: {Wo.create_ok(W) == True{} : Bool}, +mo: {T.
   +A = Pk.lenn(T.xarchive(Wo.members(W)))
   +eA = Equal.trans(Nat, U64.to_nat(U64.add_u32(r, 1024)), Nat.add(U64.to_nat(r), 1024n), A, m, ar)
   Equal.trans(Bool, Nat.is_lt(C, A), Nat.is_lt(C, U64.to_nat(U64.add_u32(r, 1024))), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(C, z), A, U64.to_nat(U64.add_u32(r, 1024)), Equal.sym(Nat, U64.to_nat(U64.add_u32(r, 1024)), A, eA)), R2)
+
+# The cap as a power of two
+# -------------------------
+
+def TN(+hi: U32, +lo: U32) -> {U64.to_nat(U64.U64{hi, lo}) == Nat.add(U64.up(32n, U32.to_nat(hi)), U32.to_nat(lo)) : Nat}:
+  {==}
+
+def AZ(+y: Nat) -> {Nat.add(y, U32.to_nat(0)) == y : Nat}:
+  Arr.C4.Nat.add_zero(y)
+
+def p2u(+d: Nat) -> {Arr.AR.P2(d) == Arr.C4.Nat.up(d, 1n) : Nat}:
+  {==}
+
+# 1073741824 is 2^30, neither side computed
+def E30() -> {U32.to_nat(1073741824) == Arr.AR.P2(30n) : Nat}:
+  Equal.trans(Nat, U32.to_nat(1073741824), U32.to_nat(BL.pow2(30n)), Arr.AR.P2(30n), Equal.cong(U32, Nat, w => U32.to_nat(w), 1073741824, BL.pow2(30n), {==}),
+    Equal.trans(Nat, U32.to_nat(BL.pow2(30n)), U32.to_nat(Arr.AR.A.pow(30n)), Arr.AR.P2(30n), Equal.cong(U32, Nat, w => U32.to_nat(w), BL.pow2(30n), Arr.AR.A.pow(30n), Lk.pw.eq(30n)), Arr.AR.pow.val(30n, {==})))
+
+# the cap is 2^62
+def CAP() -> {U64.to_nat(Tar.arch_cap()) == Arr.AR.P2(1n+61n) : Nat}:
+  +h = U32.to_nat(1073741824)
+  +P = Arr.AR.P2(30n)
+  +Pu = Arr.C4.Nat.up(30n, 1n)
+  +X0 = Nat.add(U64.up(32n, h), U32.to_nat(0))
+  +e0 = Equal.cong(U64.U64, Nat, z => U64.to_nat(z), Tar.arch_cap(), U64.U64{1073741824, 0}, {==})
+  +e1 = TN(1073741824, 0)
+  +e2 = AZ(U64.up(32n, h))
+  +e3 = Equal.cong(Nat, Nat, z => U64.up(32n, z), h, P, E30())
+  +e4 = Nx.upE(32n, P)
+  +e5 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(32n, z), P, Pu, p2u(30n))
+  +e6 = Nt.upa(32n, 30n, 1n)
+  +e7 = Equal.cong(Nat, Nat, z => Arr.C4.Nat.up(z, 1n), Nat.add(32n, 30n), 1n+61n, {==})
+  +e8 = Equal.sym(Nat, Arr.AR.P2(1n+61n), Arr.C4.Nat.up(1n+61n, 1n), p2u(1n+61n))
+  Equal.trans(Nat, U64.to_nat(Tar.arch_cap()), U64.to_nat(U64.U64{1073741824, 0}), Arr.AR.P2(1n+61n), e0,
+    Equal.trans(Nat, U64.to_nat(U64.U64{1073741824, 0}), X0, Arr.AR.P2(1n+61n), e1,
+      Equal.trans(Nat, X0, U64.up(32n, h), Arr.AR.P2(1n+61n), e2,
+        Equal.trans(Nat, U64.up(32n, h), U64.up(32n, P), Arr.AR.P2(1n+61n), e3,
+          Equal.trans(Nat, U64.up(32n, P), Arr.C4.Nat.up(32n, P), Arr.AR.P2(1n+61n), e4,
+            Equal.trans(Nat, Arr.C4.Nat.up(32n, P), Arr.C4.Nat.up(32n, Pu), Arr.AR.P2(1n+61n), e5,
+              Equal.trans(Nat, Arr.C4.Nat.up(32n, Pu), Arr.C4.Nat.up(Nat.add(32n, 30n), 1n), Arr.AR.P2(1n+61n), e6,
+                Equal.trans(Nat, Arr.C4.Nat.up(Nat.add(32n, 30n), 1n), Arr.C4.Nat.up(1n+61n, 1n), Arr.AR.P2(1n+61n), e7, e8))))))))
+
+# C < 2^64
+def CB() -> {Nat.is_lt(U64.to_nat(Tar.arch_cap()), U64.up(64n, 1n)) == True{} : Bool}:
+  +C = U64.to_nat(Tar.arch_cap())
+  Arr.V.Lt.mono(C, Nat.add(C, U64.to_nat(K())), U64.up(64n, 1n), SL())
