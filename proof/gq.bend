@@ -42,6 +42,16 @@ import ../../bend2-libs/byte-words/lists.bend as BL
 import ../core.bend as Tar
 import ./ap.bend as AP
 import ./gz1.bend as G1
+import ../../bend2-libs/gzip-frame/SPEC.bend as G
+import ../../bend2-libs/gzip-frame/LAWS.bend as GzL
+import ../../bend2-libs/gzip-frame/PROOF.bend as GzP
+import ../../bend2-libs/gzip-frame/proof/gzwd.bend as Gw
+import ../../bend2-libs/gzip-frame/proof/gdz.bend as Gz
+import ../../bend2-libs/gzip-frame/proof/gd0.bend as Gd
+import ../../bend2-libs/deflate/proof/wtop.bend as Wt
+import ../../bend2-libs/deflate/proof/wlim.bend as Wl
+import ../../bend2-libs/deflate/proof/wratio.bend as Wr2
+import ../../bend2-libs/deflate/proof/hb1.bend as Hb1
 
 # A window's size
 # ---------------
@@ -423,11 +433,11 @@ def HZN(+z: List<&2, U32>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{
 # fuel G: the invariant (and z, out below 2^64, out bytes), and the drive
 # read out (gz1's gd)
 def gq(q: Rr.Gq, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, +G: Nat) -> Type:
-  Sigma<&1, &1, List<&2, Dr.Wv>, A => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, hz => Sigma<&1, &1, {Sp.is_bytes(out) == True{} : Bool}, hbo => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, hFU => Sigma<&1, &1, Gq.GQ(R4.KOk{}, Dr.DQ{q, [], b, A}, G, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), True{}), hg => {Dr.ok(out, Dr.drive(G, Dr.DQ{q, [], b, A}, z, Rr.out_lim())) == True{} : Bool}>>>>>
+  Sigma<&1, &1, List<&2, Dr.Wv>, A => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, hz => Sigma<&1, &1, {Sp.is_bytes(out) == True{} : Bool}, hbo => Sigma<&1, &1, {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, hFU => Sigma<&1, &1, Bool, w => Sigma<&1, &1, Gq.GQ(R4.KOk{}, Dr.DQ{q, [], b, A}, G, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), w), hg => {Dr.ok(out, Dr.drive(G, Dr.DQ{q, [], b, A}, z, Rr.out_lim())) == True{} : Bool}>>>>>>
 
 # moved along an equation of drive states
-def GQE(-a: Dr.Ds, -c: Dr.Ds, +e: {a == c : Dr.Ds}, +f: Nat, +z: List<&2, U32>, +out: List<&2, U32>, h: Gq.GQ(R4.KOk{}, a, f, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), True{})) -> Gq.GQ(R4.KOk{}, c, f, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), True{}):
-  %e : Gq.GQ(R4.KOk{}, _, f, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), True{})
+def GQE(-a: Dr.Ds, -c: Dr.Ds, +e: {a == c : Dr.Ds}, +f: Nat, +w: Bool, +z: List<&2, U32>, +out: List<&2, U32>, h: Gq.GQ(R4.KOk{}, a, f, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), w)) -> Gq.GQ(R4.KOk{}, c, f, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), w):
+  %e : Gq.GQ(R4.KOk{}, _, f, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), w)
   h
 
 # Exported: the drive read out (gz1's gd)
@@ -441,8 +451,10 @@ def GQD(-q: Rr.Gq, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, +G: Nat,
               match h3:
                 case (+hFU, h4):
                   match h4:
-                    case (+hg, +e):
-                      (A, e)
+                    case (+w, h5):
+                      match h5:
+                        case (+hg, +e):
+                          (A, e)
 
 # no fuel: no read-out
 def GBZ(-T: Type, -q: Rr.Gq, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, h: G1.gd(q, b, out, z, 0n)) -> T:
@@ -463,8 +475,8 @@ def gnxq(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U64.U64, +out: List<&2,
 def gwq(eof: Bool, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, +G: Nat) -> Type:
   Sigma<&1, &1, {Dr.win_ok(out, Dr.Wv{b, G1.wbs(t, n)}) == True{} : Bool}, hw => Sigma<&1, &1, {U32.is_le(n, Rr.out_lim()) == True{} : Bool}, hn => gnxq(eof, t, n, s, b, out, z, G)>>
 
-def GQW.c(+eof: Bool, +t: Arr.D.BT, +n: U32, -s: Rr.Gs, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, +G0: Nat, +A: List<&2, Dr.Wv>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +hFU: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, +hn: {U32.is_le(n, Rr.out_lim()) == True{} : Bool},
-    +hg: Gq.GQ(R4.KOk{}, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A}, 1n+G0, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), True{}), +e: {Dr.ok(out, Dr.drive(1n+G0, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A}, z, Rr.out_lim())) == True{} : Bool}, gv: G1.gwv(eof, t, n, s, b, out, z, G0)) -> gwq(eof, t, n, s, b, out, z, G0):
+def GQW.c(+w: Bool, +eof: Bool, +t: Arr.D.BT, +n: U32, -s: Rr.Gs, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, +G0: Nat, +A: List<&2, Dr.Wv>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +hFU: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, +hn: {U32.is_le(n, Rr.out_lim()) == True{} : Bool},
+    +hg: Gq.GQ(R4.KOk{}, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A}, 1n+G0, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), w), +e: {Dr.ok(out, Dr.drive(1n+G0, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A}, z, Rr.out_lim())) == True{} : Bool}, gv: G1.gwv(eof, t, n, s, b, out, z, G0)) -> gwq(eof, t, n, s, b, out, z, G0):
   match eof:
     case True{}:
       match gv:
@@ -476,12 +488,12 @@ def GQW.c(+eof: Bool, +t: Arr.D.BT, +n: U32, -s: Rr.Gs, +b: U64.U64, +out: List<
           +W : Dr.Wv = Dr.Wv{b, G1.wbs(t, n)}
           -q2 = Rr.gs_next(Arr.AR.toArr(t), s, G1.dmax(n))
           +b2 = U64.add_u32(b, G1.dmax(n))
-          +g2 = G9.DSTEP(R4.KOk{}, z, out, U64.from_nat(List.length(&2, U32, z)), HZN(z, hz), U64.up(64n, 1n), {==}, hz, 1048576, 18n, {==}, {==}, 18n, Rr.out_lim(), S.p2(15n), True{}, G0, hbo, hFU, {==}, {==}, Gt.LIM3R(), Gt.LIMQR(), {==}, S.p2(13n), Gt.HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), Gs.BK(18n, {==}), Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, [], b, A, hg)
-          +g3 = GQE(Dr.dstep(Rr.out_lim(), Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, z, [], b, A), Dr.DQ{q2, [], b2, Con{W, A}}, G1.DWF(t, n, s, b, A, z), G0, z, out, g2)
+          +g2 = G9.DSTEP(R4.KOk{}, z, out, U64.from_nat(List.length(&2, U32, z)), HZN(z, hz), U64.up(64n, 1n), {==}, hz, 1048576, 18n, {==}, {==}, 18n, Rr.out_lim(), S.p2(15n), w, G0, hbo, hFU, {==}, {==}, Gt.LIM3R(), Gt.LIMQR(), {==}, S.p2(13n), Gt.HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), Gs.BK(18n, {==}), Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, [], b, A, hg)
+          +g3 = GQE(Dr.dstep(Rr.out_lim(), Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, z, [], b, A), Dr.DQ{q2, [], b2, Con{W, A}}, G1.DWF(t, n, s, b, A, z), G0, w, z, out, g2)
           +e1 = Equal.trans(Bool, Dr.ok(out, Dr.drive(G0, Dr.DQ{q2, [], b2, Con{W, A}}, z, Rr.out_lim())), Dr.ok(out, Dr.drive(1n+G0, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, [], b, A}, z, Rr.out_lim())), True{},
             Equal.sym(Bool, Dr.ok(out, Dr.drive(1n+G0, Dr.DQ{Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, [], b, A}, z, Rr.out_lim())), Dr.ok(out, Dr.drive(G0, Dr.DQ{q2, [], b2, Con{W, A}}, z, Rr.out_lim())),
               Equal.cong(Dr.Ds, Bool, y => Dr.ok(out, Dr.drive(G0, y, z, Rr.out_lim())), Dr.dstep(Rr.out_lim(), Rr.GWin{Arr.AR.toArr(t), n, False{}, s}, z, [], b, A), Dr.DQ{q2, [], b2, Con{W, A}}, G1.DWF(t, n, s, b, A, z))), e)
-          (hw, (hn, (Con{W, A}, (hz, (hbo, (hFU, (g3, e1)))))))
+          (hw, (hn, (Con{W, A}, (hz, (hbo, (hFU, (w, (g3, e1))))))))
 
 # Exported: a window shown, a drive step on
 def GQW(G: Nat, +t: Arr.D.BT, +n: U32, +eof: Bool, s: Rr.Gs, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, h: gq(Rr.GWin{Arr.AR.toArr(t), n, eof, s}, b, out, z, G)) -> G1.gd1(G, g => gwq(eof, t, n, s, b, out, z, g)):
@@ -498,8 +510,10 @@ def GQW(G: Nat, +t: Arr.D.BT, +n: U32, +eof: Bool, s: Rr.Gs, +b: U64.U64, +out: 
                   match h3:
                     case (+hFU, h4):
                       match h4:
-                        case (+hg, +e):
-                          (G0, ({==}, GQW.c(eof, t, n, s, b, out, z, G0, A, hz, hbo, hFU, NB(R4.KOk{}, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, {==}, {==}, 18n, Rr.out_lim(), S.p2(15n), True{}, 1n+G0, {==}, {==}, Gt.LIM3R(), {==}, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), Gs.BK(18n, {==}), Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A, hg), hg, e, G1.GW1(eof, t, n, s, b, out, z, G0, A, e))))
+                        case (+w, h5):
+                          match h5:
+                            case (+hg, +e):
+                              (G0, ({==}, GQW.c(w, eof, t, n, s, b, out, z, G0, A, hz, hbo, hFU, NB(R4.KOk{}, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, {==}, {==}, 18n, Rr.out_lim(), S.p2(15n), w, 1n+G0, {==}, {==}, Gt.LIM3R(), {==}, 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), Gs.BK(18n, {==}), Rr.GWin{Arr.AR.toArr(t), n, eof, s}, [], b, A, hg), hg, e, G1.GW1(eof, t, n, s, b, out, z, G0, A, e))))
 
 # a fill's and a yield's drive step
 def DSF(-a: Array<U32>, +off: U64.U64, +start: U32, +k: U32, -s: Rr.Gs, +b: U64.U64, +A: List<&2, Dr.Wv>, +z: List<&2, U32>) -> {Dr.dstep(Rr.out_lim(), Rr.GFill{a, off, start, k, s}, z, [], b, A) == Dr.DQ{Rr.gs_fed(Dr.put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start), start, k, s), [], b, A} : Dr.Ds}:
@@ -524,11 +538,13 @@ def GQL(G: Nat, a: Array<U32>, +off: U64.U64, +start: U32, +k: U32, -s: Rr.Gs, +
                   match h3:
                     case (+hFU, h4):
                       match h4:
-                        case (+hg, +e):
-                          +g2 = G9.DSTEP(R4.KOk{}, z, out, U64.from_nat(List.length(&2, U32, z)), HZN(z, hz), U64.up(64n, 1n), {==}, hz, 1048576, 18n, {==}, {==}, 18n, Rr.out_lim(), S.p2(15n), True{}, G0, hbo, hFU, {==}, {==}, Gt.LIM3R(), Gt.LIMQR(), {==}, S.p2(13n), Gt.HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), Gs.BK(18n, {==}), Rr.GFill{a, off, start, k, s}, [], b, A, hg)
-                          +g3 = GQE(Dr.dstep(Rr.out_lim(), Rr.GFill{a, off, start, k, s}, z, [], b, A), Dr.DQ{Rr.gs_fed(Dr.put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start), start, k, s), [], b, A}, DSF(a, off, start, k, s, b, A, z), G0, z, out, g2)
-                          %Equal.sym(Array<U32>, Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start), Dr.put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start), AP.WBP(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start)) : G1.gd1(1n+G0, g => gq(Rr.gs_fed(_, start, k, s), b, out, z, g))
-                          (G0, ({==}, (A, (hz, (hbo, (hFU, (g3, e)))))))
+                        case (+w, h5):
+                          match h5:
+                            case (+hg, +e):
+                              +g2 = G9.DSTEP(R4.KOk{}, z, out, U64.from_nat(List.length(&2, U32, z)), HZN(z, hz), U64.up(64n, 1n), {==}, hz, 1048576, 18n, {==}, {==}, 18n, Rr.out_lim(), S.p2(15n), w, G0, hbo, hFU, {==}, {==}, Gt.LIM3R(), Gt.LIMQR(), {==}, S.p2(13n), Gt.HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), Gs.BK(18n, {==}), Rr.GFill{a, off, start, k, s}, [], b, A, hg)
+                              +g3 = GQE(Dr.dstep(Rr.out_lim(), Rr.GFill{a, off, start, k, s}, z, [], b, A), Dr.DQ{Rr.gs_fed(Dr.put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start), start, k, s), [], b, A}, DSF(a, off, start, k, s, b, A, z), G0, w, z, out, g2)
+                              %Equal.sym(Array<U32>, Tar.wb_go(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start), Dr.put_bytes(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start), AP.WBP(List.take(&2, U32, List.drop(&2, U32, z, U64.to_nat(off)), U32.to_nat(k)), a, start)) : G1.gd1(1n+G0, g => gq(Rr.gs_fed(_, start, k, s), b, out, z, g))
+                              (G0, ({==}, (A, (hz, (hbo, (hFU, (w, (g3, e))))))))
 
 # Exported: a yield answered
 def GQY(G: Nat, -s: Rr.Gs, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, h: gq(Rr.GYield{s}, b, out, z, G)) -> G1.gd1(G, g => gq(Rr.gs_go(s), b, out, z, g)):
@@ -545,11 +561,136 @@ def GQY(G: Nat, -s: Rr.Gs, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, 
                   match h3:
                     case (+hFU, h4):
                       match h4:
-                        case (+hg, +e):
-                          +g2 = G9.DSTEP(R4.KOk{}, z, out, U64.from_nat(List.length(&2, U32, z)), HZN(z, hz), U64.up(64n, 1n), {==}, hz, 1048576, 18n, {==}, {==}, 18n, Rr.out_lim(), S.p2(15n), True{}, G0, hbo, hFU, {==}, {==}, Gt.LIM3R(), Gt.LIMQR(), {==}, S.p2(13n), Gt.HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), Gs.BK(18n, {==}), Rr.GYield{s}, [], b, A, hg)
-                          +g3 = GQE(Dr.dstep(Rr.out_lim(), Rr.GYield{s}, z, [], b, A), Dr.DQ{Rr.gs_go(s), [], b, A}, DSY(s, b, A, z), G0, z, out, g2)
-                          (G0, ({==}, (A, (hz, (hbo, (hFU, (g3, e)))))))
+                        case (+w, h5):
+                          match h5:
+                            case (+hg, +e):
+                              +g2 = G9.DSTEP(R4.KOk{}, z, out, U64.from_nat(List.length(&2, U32, z)), HZN(z, hz), U64.up(64n, 1n), {==}, hz, 1048576, 18n, {==}, {==}, 18n, Rr.out_lim(), S.p2(15n), w, G0, hbo, hFU, {==}, {==}, Gt.LIM3R(), Gt.LIMQR(), {==}, S.p2(13n), Gt.HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), Gs.BK(18n, {==}), Rr.GYield{s}, [], b, A, hg)
+                              +g3 = GQE(Dr.dstep(Rr.out_lim(), Rr.GYield{s}, z, [], b, A), Dr.DQ{Rr.gs_go(s), [], b, A}, DSY(s, b, A, z), G0, w, z, out, g2)
+                              (G0, ({==}, (A, (hz, (hbo, (hFU, (w, (g3, e))))))))
 
 # Exported: damage never shows
 def GQB(-T: Type, +G: Nat, st: Rr.Rs, +b: U64.U64, +out: List<&2, U32>, +z: List<&2, U32>, +hn: {G1.isd(Rr.GBad{st}) == False{} : Bool}, h: gq(Rr.GBad{st}, b, out, z, G)) -> T:
   G1.GBD(T, G, st, b, out, z, hn, GQD(Rr.GBad{st}, b, out, z, G, h))
+
+# The start
+# ---------
+# gzip-frame's CORE and TOPG (proof/gds.bend, proof/gdt.bend) build the
+# drive's invariant at run's first request and read it out; these copies
+# hand it back.
+
+def GQ0.c(+KM: R4.Km, +fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(KM, True{}, z, out), +hbo: {Sp.is_bytes(out) == True{} : Bool}, +ss: List<&2, U32>, +d: Nat, +cin: U32, +k: U32, +zn: U64.U64, +hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}, +w: Bool,
+    +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), W) == True{} : Bool},
+    +big: {Dr.all_ge(ss, 32768) == True{} : Bool},
+    +hd29: {Nat.is_lt(d, 29n) == True{} : Bool},
+    +hN: {Nat.is_lt(Nat.add(16n, U32.to_nat(k)), 1n+Lk.Bd(d)) == True{} : Bool},
+    +hkz: {Nat.is_lt(Pk.lenn(z), U32.to_nat(k)) == False{} : Bool},
+    +mw: Gq.MW(w, U64.eq(U64.from_u32(k), zn), U32.to_nat(k), cin, d),
+    +lim: U32, +hlim3: {Nat.is_lt(Nat.add(U32.to_nat(lim), 3n), Lk.Bd(18n)) == True{} : Bool}, +Q: Nat, +hlimQ: {Nat.is_lt(Nat.add(Nat.add(Q, Nat.add(Q, 3n)), 258n), U32.to_nat(lim)) == True{} : Bool},
+    +hQ: {S.p2(15n) == Q : Nat}, +Q4: Nat, +hQ4: {Ob.dd(Q4) == Q : Nat},
+    +dF1: Nat, +FL: Arr.D.BT, +lf: List<&2, Nat>, +ef: {St.fixlit() == lf : List<&2, Nat>}, +dF2: Nat, +FD: Arr.D.BT, +ld: List<&2, Nat>, +ed: {St.fixdst() == ld : List<&2, Nat>}, +hh: {D.fixed_tables() == D.Hs{Hb.HF(FL, lf, 288), Hb.HF(FD, ld, 30)} : D.Hs}, +hF1: {Hb.tbv(dF1, FL, lf, 288, Q) == True{} : Bool}, +hF2: {Hb.tbv(dF2, FD, ld, 30, Q) == True{} : Bool},
+    +hqo: {Nat.is_lt(Pk.lenn(out), 1n+Wc.qm(Q, Pk.lenn(z))) == True{} : Bool}, 
+    +P: Nat, +hp20: {Arr.AR.P2(20n) == P : Nat}, +hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool})
+    -> Gq.GQ(KM, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(k)), Array.new(U32, d, 0), 0), k, zn, cin, lim), ss, U64.zero(), []}, fuel, z, out, zn, cin, d, 18n, lim, Q, w):
+  +N = U32.to_nat(k)
+  +L = Pk.lenn(z)
+  +LO = Pk.lenn(out)
+  +eof0 = U64.eq(U64.from_u32(k), zn)
+  +hd = Wt.LT29(d, hd29)
+  +h2 = Wt.LT29b(d, hd29)
+  +hNB = Nt.lelt(N, Nat.add(15n, N), Lk.Bd(d), Nt.le.addl(15n, N), hN)
+  +hE = Equal.sym(Bool, eof0, Nat.is_eq(N, L), Wu.EQ(U64.from_u32(k), zn, N, L, Wu.FROM32(k), hzn))
+  +S0 = Nat.sub(L, Nat.add(0n, N))
+  +M4 = Nat.mul(4n, L)
+  +qS = Wc.qm(Q, S0)
+  +qM = Wc.qm(Q, M4)
+  +qP = Wc.qm(Q, P)
+  +qL = Wc.qm(Q, L)
+  +f1 = Wc.QMM(Q, S0, L, Hb1.sub.le(L, Nat.add(0n, N)))
+  +f2 = hqo
+  +f3 = Nt.le.trans(Nat.add(qS, LO), Nat.add(qL, LO), Nat.add(qL, qL), Nt.add.le.l(qS, qL, LO, f1), Nt.add.le.r(qL, LO, qL, f2))
+  +hLL = Nt.add.le.r(L, L, Nat.mul(3n, L), Nt.le.addr(L, Nat.mul(2n, L)))
+  +f4 = Nt.le.rwb(Nat.add(qS, LO), Nat.add(qL, qL), Wc.qm(Q, Nat.add(L, L)), Equal.sym(Nat, Wc.qm(Q, Nat.add(L, L)), Nat.add(qL, qL), Wl.QADD(Q, L, L)), f3)
+  +f5 = Nt.le.trans(Nat.add(qS, LO), Wc.qm(Q, Nat.add(L, L)), qM, f4, Wc.QMM(Q, Nat.add(L, L), M4, hLL))
+  +hQ0 = Wf.RWR(0n, Q, S.p2(15n), True{}, Equal.sym(Nat, S.p2(15n), Q, hQ), {==})
+  +hP0 = Wf.RWR(0n, P, Arr.AR.P2(20n), True{}, Equal.sym(Nat, Arr.AR.P2(20n), P, hp20), {==})
+  +f6 = Nt.lelt(Nat.add(qS, LO), qM, Nat.add(qM, qP), f5, Wf.RWL(qM, Nat.add(qM, 0n), Nat.add(qM, qP), True{}, Equal.sym(Nat, Nat.add(qM, 0n), qM, Arr.C4.Nat.add_zero(qM)), Nt.lt.addl(qM, 0n, qP, Wr2.QPOS(Q, P, hQ0, hP0))))
+  +f7 = Wf.RWR(Nat.add(qS, LO), Wc.qm(Q, Nat.add(M4, P)), Nat.add(qM, qP), True{}, Wl.QADD(Q, M4, P), f6)
+  +hfuel = Nt.LTLE(Nat.add(qS, LO), Wc.qm(Q, Nat.add(M4, P)), Wc.qm(Q, fuel), f7, Wc.QMM(Q, Nat.add(M4, P), fuel, Wt.LEL(Nat.add(M4, P), fuel, hf)))
+  +hfm = Wf.RWL(Nat.add(qS, Nat.sub(LO, 0n)), Nat.add(qS, LO), Wc.qm(Q, fuel), True{}, Equal.cong(Nat, Nat, y => Nat.add(qS, y), Nat.sub(LO, 0n), LO, Gd.SUB0(LO)), hfuel)
+  (Nat.add(N, 8n), (Gq.XB{0, [], 0, 0, 0, 0, 0, Gq.KF{}, eof0}, (Nat.add(3n, Nat.sub(N, 0n)), (0n, (N, (k, (eof0, (U64.zero(), ([],
+      (Gs.HQ0(z, d, hd, h2, k, hNB, zn, cin, lim),
+      (({==}, ({==}, (0n, (0, ([], (0, ([], (z, (out, ({==}, ({==}, ({==}, (Nt.lt0(N), (({==}, ({==}, {==})), ({==}, ({==}, (Wt.DROP0(z), (ch, {==})))))))))))))))))),
+      (Gs.M38(N), ({==}, ({==}, (hkz, (hE, (hN, (mw, ({==}, ({==}, (big, hfm)))))))))))))))))))))
+
+def GQ0.t(+KM: R4.Km, +fuel: Nat, +z: List<&2, U32>, +out: List<&2, U32>, +ch: R4.CH(KM, True{}, z, out), +hbo: {Sp.is_bytes(out) == True{} : Bool}, +hqo: {Nat.is_lt(Pk.lenn(out), 1n+Wc.qm(S.p2(15n), Pk.lenn(z))) == True{} : Bool}, +ss: List<&2, U32>, +d: Nat, +cin: U32, +din: Nat, a: Bool,
+    +ha: {Bool.and(U64.lt(U64.from_nat(List.length(&2, U32, z)), U64.from_u32((cin - 16 : U32))), Bool.and(Nat.is_lt(d, 29n), U64.le(U64.add_u32(U64.from_nat(List.length(&2, U32, z)), 16), U64.from_u32(U32.shln(4, d))))) == a : Bool},
+    +h: {Bool.or(a, Bool.and(Nat.is_eq(d, din), Bool.and(Nat.is_lt(9n, din), Bool.and(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din)))))) == True{} : Bool},
+    +W: Nat, +hW: {U64.up(64n, 1n) == W : Nat}, +hz: {Nat.is_lt(Pk.lenn(z), W) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), W) == True{} : Bool},
+    +big: {Dr.all_ge(ss, 32768) == True{} : Bool},
+    +P: Nat, +hp20: {Arr.AR.P2(20n) == P : Nat}, +hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool})
+    -> Sigma<&1, &1, Bool, w => Gq.GQ(KM, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(U64.clamp(U64.from_nat(List.length(&2, U32, z)), (cin - 16 : U32)))), Array.new(U32, d, 0), 0), U64.clamp(U64.from_nat(List.length(&2, U32, z)), (cin - 16 : U32)), U64.from_nat(List.length(&2, U32, z)), cin, Rr.out_lim()), ss, U64.zero(), []}, fuel, z, out, U64.from_nat(List.length(&2, U32, z)), cin, d, 18n, Rr.out_lim(), S.p2(15n), w)>:
+  match a:
+    case True{}:
+      +zn = U64.from_nat(List.length(&2, U32, z))
+      +L = Pk.lenn(z)
+      +hzn = Equal.trans(Nat, U64.to_nat(zn), List.length(&2, U32, z), L, Wu.FROMNAT(List.length(&2, U32, z), W, hW, Wf.RWL(List.length(&2, U32, z), L, W, True{}, Wu.LENL(z), hz)), Wu.LENL(z))
+      +c1 = Arr.BP.and.l(U64.lt(zn, U64.from_u32((cin - 16 : U32))), Bool.and(Nat.is_lt(d, 29n), U64.le(U64.add_u32(zn, 16), U64.from_u32(U32.shln(4, d)))), ha)
+      +r1 = Arr.BP.and.r(U64.lt(zn, U64.from_u32((cin - 16 : U32))), Bool.and(Nat.is_lt(d, 29n), U64.le(U64.add_u32(zn, 16), U64.from_u32(U32.shln(4, d)))), ha)
+      +hd29 = Arr.BP.and.l(Nat.is_lt(d, 29n), U64.le(U64.add_u32(zn, 16), U64.from_u32(U32.shln(4, d))), r1)
+      +h3 = Arr.BP.and.r(Nat.is_lt(d, 29n), U64.le(U64.add_u32(zn, 16), U64.from_u32(U32.shln(4, d))), r1)
+      +h2 = Wt.LT29b(d, hd29)
+      (False{}, GQ0.c(KM, fuel, z, out, ch, hbo, ss, d, cin, U64.clamp(zn, (cin - 16 : U32)), zn, hzn, False{}, W, hW, hz, ho, big, hd29, Gt.A16W(zn, cin, L, hzn, c1, d, h2, h3), Gt.KZ(z, zn, cin, hzn), Gt.WEOF(zn, cin, L, hzn, c1),
+        Rr.out_lim(), Gt.LIM3R(), S.p2(15n), Gt.LIMQR(), {==}, S.p2(13n), Gt.HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), hqo, P, hp20, hf))
+    case False{}:
+      +zn = U64.from_nat(List.length(&2, U32, z))
+      +L = Pk.lenn(z)
+      +hzn = Equal.trans(Nat, U64.to_nat(zn), List.length(&2, U32, z), L, Wu.FROMNAT(List.length(&2, U32, z), W, hW, Wf.RWL(List.length(&2, U32, z), L, W, True{}, Wu.LENL(z), hz)), Wu.LENL(z))
+      +b0 = Arr.BP.and.l(Nat.is_eq(d, din), Bool.and(Nat.is_lt(9n, din), Bool.and(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din)))), h)
+      +r0 = Arr.BP.and.r(Nat.is_eq(d, din), Bool.and(Nat.is_lt(9n, din), Bool.and(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din)))), h)
+      +b1 = Arr.BP.and.l(Nat.is_lt(9n, din), Bool.and(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din))), r0)
+      +r1 = Arr.BP.and.r(Nat.is_lt(9n, din), Bool.and(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din))), r0)
+      +b2 = Arr.BP.and.l(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din)), r1)
+      +b3 = Arr.BP.and.r(Nat.is_lt(din, 28n), U32.is_eq(cin, U32.shln(4, din)), r1)
+      +edd = Pk.eq.true(d, din, b0)
+      +b1d = Equal.trans(Bool, Nat.is_lt(9n, d), Nat.is_lt(9n, din), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(9n, x), d, din, edd), b1)
+      +b2d = Equal.trans(Bool, Nat.is_lt(d, 28n), Nat.is_lt(din, 28n), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 28n), d, din, edd), b2)
+      +b3d = Equal.trans(Bool, U32.is_eq(cin, U32.shln(4, d)), U32.is_eq(cin, U32.shln(4, din)), True{}, Equal.cong(Nat, Bool, x => U32.is_eq(cin, U32.shln(4, x)), d, din, edd), b3)
+      +hd29 = Nt.lt.succ(d, 28n, b2d)
+      +h2 = Wt.LT29b(d, hd29)
+      +hC = Wt.BCN(cin, d, h2, b3d)
+      +h4 = Gt.A4K(d, b1d)
+      (True{}, GQ0.c(KM, fuel, z, out, ch, hbo, ss, d, cin, U64.clamp(zn, (cin - 16 : U32)), zn, hzn, True{}, W, hW, hz, ho, big, hd29, Gt.K16W(zn, cin, L, hzn, Lk.Bd(d), hC, h4), Gt.KZ(z, zn, cin, hzn), (hC, (h4, Gt.HOR(zn, cin, L, hzn, Lk.Bd(d), hC, h4))),
+        Rr.out_lim(), Gt.LIM3R(), S.p2(15n), Gt.LIMQR(), {==}, S.p2(13n), Gt.HQ4(), 9n, Hx.FLT(), St.fixlit(), {==}, 5n, Hx.FDT(), St.fixdst(), {==}, Hb.FTH(), Hb.FT1(S.p2(15n), {==}, St.fixlit(), {==}), Hb.FT2(S.p2(15n), {==}, St.fixdst(), {==}), hqo, P, hp20, hf))
+
+def OR2(a: Bool, +b: Bool, +h: {b == True{} : Bool}) -> {Bool.or(a, b) == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      h
+
+# tar's run: inputs of 2^20 bytes, d = din = 18
+def INP(+z: List<&2, U32>) -> {Dr.inputs_ok(z, 18n, 1048576, 18n) == True{} : Bool}:
+  OR2(Bool.and(U64.lt(U64.from_nat(List.length(&2, U32, z)), U64.from_u32((1048576 - 16 : U32))), Bool.and(Nat.is_lt(18n, 29n), U64.le(U64.add_u32(U64.from_nat(List.length(&2, U32, z)), 16), U64.from_u32(U32.shln(4, 18n))))), Bool.and(Nat.is_eq(18n, 18n), Bool.and(Nat.is_lt(9n, 18n), Bool.and(Nat.is_lt(18n, 28n), U32.is_eq(1048576, U32.shln(4, 18n))))), {==})
+
+# tar's first window: z's first bytes, at most 2^20 - 16
+def K0(+z: List<&2, U32>) -> U32:
+  U64.clamp(U64.from_nat(List.length(&2, U32, z)), (1048576 - 16 : U32))
+
+def GQS.p(+z: List<&2, U32>, +out: List<&2, U32>, +fuel: Nat, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +hbo: {Sp.is_bytes(out) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool},
+    r: Sigma<&1, &1, Bool, w => Gq.GQ(R4.KOk{}, Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(U64.clamp(U64.from_nat(List.length(&2, U32, z)), (1048576 - 16 : U32)))), Array.new(U32, 18n, 0), 0), U64.clamp(U64.from_nat(List.length(&2, U32, z)), (1048576 - 16 : U32)), U64.from_nat(List.length(&2, U32, z)), 1048576, Rr.out_lim()), [], U64.zero(), []}, fuel, z, out, U64.from_nat(List.length(&2, U32, z)), 1048576, 18n, 18n, Rr.out_lim(), S.p2(15n), w)>,
+    +e: {Dr.ok(out, Dr.drive(fuel, Dr.DQ{Rr.gs_start(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(K0(z))), Array.new(U32, 18n, 0), 0), K0(z), U64.from_nat(List.length(&2, U32, z)), 1048576), [], U64.zero(), []}, z, Rr.out_lim())) == True{} : Bool})
+    -> gq(Rr.gs_start(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(K0(z))), Array.new(U32, 18n, 0), 0), K0(z), U64.from_nat(List.length(&2, U32, z)), 1048576), U64.zero(), out, z, fuel):
+  match r:
+    case (+w, hg):
+      ([], (hz, (hbo, (ho, (w, (GQE(Dr.DQ{Rr.gs_start_l(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(U64.clamp(U64.from_nat(List.length(&2, U32, z)), (1048576 - 16 : U32)))), Array.new(U32, 18n, 0), 0), U64.clamp(U64.from_nat(List.length(&2, U32, z)), (1048576 - 16 : U32)), U64.from_nat(List.length(&2, U32, z)), 1048576, Rr.out_lim()), [], U64.zero(), []}, Dr.DQ{Rr.gs_start(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(K0(z))), Array.new(U32, 18n, 0), 0), K0(z), U64.from_nat(List.length(&2, U32, z)), 1048576), [], U64.zero(), []}, {==}, fuel, w, z, out, hg), e))))))
+
+# Exported: the invariant at tar's first request, good input z (the
+# library's law source_complete for the read-out)
+def GQS(+z: List<&2, U32>, +out: List<&2, U32>, +v: G.Gzip<z, out>, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(64n, 1n)) == True{} : Bool}, +ho: {Nat.is_lt(Pk.lenn(out), U64.up(64n, 1n)) == True{} : Bool}, +fuel: Nat, +hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), Arr.AR.P2(20n)), fuel) == True{} : Bool})
+    -> gq(Rr.gs_start(Dr.put_bytes(List.take(&2, U32, z, U32.to_nat(K0(z))), Array.new(U32, 18n, 0), 0), K0(z), U64.from_nat(List.length(&2, U32, z)), 1048576), U64.zero(), out, z, fuel):
+  +hbo = Gw.GZB(1n+Pk.lenn(z), z, out, Nt.lt.self(Pk.lenn(z)), v)
+  +hqo = Gz.GRAT(1n+Pk.lenn(z), z, out, S.p2(15n), {==}, Nt.lt.self(Pk.lenn(z)), v)
+  +a = Bool.and(U64.lt(U64.from_nat(List.length(&2, U32, z)), U64.from_u32((1048576 - 16 : U32))), Bool.and(Nat.is_lt(18n, 29n), U64.le(U64.add_u32(U64.from_nat(List.length(&2, U32, z)), 16), U64.from_u32(U32.shln(4, 18n)))))
+  +e = GzL.source_complete(z, out, v, hz, ho, [], {==}, 18n, 1048576, 18n, INP(z), Arr.AR.P2(20n), {==}, fuel, hf)
+  GQS.p(z, out, fuel, hz, hbo, ho, GQ0.t(R4.KOk{}, fuel, z, out, v, hbo, hqo, [], 18n, 1048576, 18n, a, {==}, INP(z), U64.up(64n, 1n), {==}, hz, ho, {==}, Arr.AR.P2(20n), {==}, hf), e)
