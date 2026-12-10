@@ -194,3 +194,19 @@ def HMXW(ws: List<&2, Tar.Wf>, +ok: {T.xmembers_ok(Wo.members(ws)) == True{} : B
       +hc = PL.andl(T.nchars_ok(n), BL.bytes_ok(b), PL.andl(Bool.and(T.nchars_ok(n), BL.bytes_ok(b)), T.xmembers_ok(Wo.members(t)), ok))
       +hb = PL.andl(Nat.is_lt(String.length(n), 4097n), Wo.nl_ok(Wo.members(t)), nl)
       HMX(n, b, T.xarchive(Wo.members(t)), hc, hb)
+
+# 2^32 is one more than the all-ones word
+# --------------------------------------
+
+def ONES(k: Nat) -> {1n+Word.to_nat(k, By.ones(k)) == Arr.C4.Nat.up(k, 1n) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      Equal.cong(Nat, Nat, z => Nat.double(z), 1n+Word.to_nat(p, By.ones(p)), Arr.C4.Nat.up(p, 1n), ONES(p))
+
+# 1 + 4294967295 is 2^32, with neither side computed
+def ONEx(+x: U32, +h: {x == U32{By.ones(32n)} : U32}) -> {1n+U32.to_nat(x) == Arr.C4.Nat.up(32n, 1n) : Nat}:
+  +w = By.ones(32n)
+  Equal.trans(Nat, 1n+U32.to_nat(x), 1n+U32.to_nat(U32{w}), Arr.C4.Nat.up(32n, 1n), Equal.cong(U32, Nat, z => 1n+U32.to_nat(z), x, U32{w}, h),
+    Equal.trans(Nat, 1n+U32.to_nat(U32{w}), 1n+Word.to_nat(32n, w), Arr.C4.Nat.up(32n, 1n), Equal.cong(Nat, Nat, z => 1n+z, U32.to_nat(U32{w}), Word.to_nat(32n, w), Equal.sym(Nat, Word.to_nat(32n, w), U32.to_nat(U32{w}), Arr.BP.U.word(w))), ONES(32n)))
