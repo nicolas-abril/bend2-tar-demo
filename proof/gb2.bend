@@ -260,6 +260,203 @@ def RFD(w: Tar.Want, +o: U64.U64, +s0: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +pa
 # The window
 # ----------
 
+# a member's header: a pax or GNU header's read (WMeta), a name past 65536
+# bytes (stop), or walk_next's decision
+def HND(long: Bool, +name: String, +size: U64.U64, +kind: U32, +off: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.hd_name(long, Arr.AR.toArr(t), name, size, kind, off, n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match long:
+    case True{}:
+      (Tar.hd_name(True{}, Arr.AR.toArr(t), name, size, kind, off, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, fs => ({==}, Unit{})))
+    case False{}:
+      (Tar.hd_name(False{}, Arr.AR.toArr(t), name, size, kind, off, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, WRD(t, name, size, kind, off, n, s, eof, path, f, o, x, v, z, a0, hw)))
+
+def HKD(meta: Bool, +name: String, +size: U64.U64, +kind: U32, +off: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.hd_kind(meta, Arr.AR.toArr(t), name, size, kind, off, n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match meta:
+    case True{}:
+      (Tar.hd_kind(True{}, Arr.AR.toArr(t), name, size, kind, off, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, hw))
+    case False{}:
+      HND(U32.is_lt(65536, Ustar.slen(name, 0)), name, size, kind, off, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+
+# A pax or GNU header's read (WMeta)
+# ----------------------------------
+
+# a scan of the window keeps its array
+def MSAR(k: Nat, +m: Tar.Mx, g: Bool, +tt: U32, +t: Arr.D.BT) -> Sigma<&2, &2, Tar.Mx, m2 => Sigma<&2, &2, Bool, g2 => Sigma<&2, &2, U32, t2 => {Tar.mx_scan(k, Tar.Ms{m, Arr.AR.toArr(t), g}, tt) == (Tar.Ms{m2, Arr.AR.toArr(t), g2}, t2) : Tar.Ms & U32}>>>:
+  match k:
+    case 0n:
+      (m, (g, (tt, {==})))
+    case 1n+(+p):
+      match g:
+        case False{}:
+          (m, (False{}, (tt, {==})))
+        case True{}:
+          +c = WB.MB(t, U32.to_nat(tt))
+          %Equal.sym(Array<U32> & U32, Words.byte_at(Arr.AR.toArr(t), tt), (Arr.AR.toArr(t), c), WB.BAM(t, tt, U32.to_nat(tt), {==})) : Sigma<&2, &2, Tar.Mx, m2 => Sigma<&2, &2, Bool, g2 => Sigma<&2, &2, U32, t2 => {Tar.mx_scan(p, Tar.ms_byte(_, m), (tt + 1 : U32)) == (Tar.Ms{m2, Arr.AR.toArr(t), g2}, t2) : Tar.Ms & U32}>>>
+          MSAR(p, Tar.mx_byte(m, c), Tar.mx_bytes(Tar.mx_byte(m, c)), (tt + 1 : U32), t)
+
+def MSCD(k: Nat, +m: Tar.Mx, +tt: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t)), r: Sigma<&2, &2, Tar.Mx, m2 => Sigma<&2, &2, Bool, g2 => Sigma<&2, &2, U32, t2 => {Tar.mx_scan(k, Tar.Ms{m, Arr.AR.toArr(t), True{}}, tt) == (Tar.Ms{m2, Arr.AR.toArr(t), g2}, t2) : Tar.Ms & U32}>>>) -> AD(Tar.mx_scanned(Tar.mx_scan(k, Tar.Ms{m, Arr.AR.toArr(t), True{}}, tt), Tar.CGz{s, n, eof, path}), z, a0):
+  match r:
+    case (+m2, r1):
+      match r1:
+        case (g2, r2):
+          match r2:
+            case (+t2, e):
+              %Equal.sym(Tar.Ms & U32, Tar.mx_scan(k, Tar.Ms{m, Arr.AR.toArr(t), True{}}, tt), (Tar.Ms{m2, Arr.AR.toArr(t), g2}, t2), e) : AD(Tar.mx_scanned(_, Tar.CGz{s, n, eof, path}), z, a0)
+              (Tar.mx_scanned((Tar.Ms{m2, Arr.AR.toArr(t), g2}, t2), Tar.CGz{s, n, eof, path}), ({==}, hw))
+
+def MMBD(+m: Tar.Mx, d: HP.HD, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_member(m, HP.hmk(Arr.AR.toArr(t), d), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +mpath, +pl, +hp, +msize, +hs, +err}:
+      match d:
+        case HP.HD{+name, +size, +kind, +off, +end}:
+          (Tar.mt_member(Tar.Mx{md, left, pad, rl, dg, key, mpath, pl, hp, msize, hs, err}, Ustar.Hdr{Arr.AR.toArr(t), name, size, kind, off, end}, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, WRD(t, Ustar.pick_s(hp, Ustar.srev(mpath, ""), name), Bool.pick(U64.U64, hs, msize, size), kind, off, n, s, eof, path, f, o, x, v, z, a0, hw)))
+
+def MKXD(sk: Bool, lh: Bool, +m: Tar.Mx, d: HP.HD, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_kind(True{}, sk, lh, m, HP.hmk(Arr.AR.toArr(t), d), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +mpath, +pl, +hp, +msize, +hs, +err}:
+      match d:
+        case HP.HD{+name, +size, +kind, +off, +end}:
+          (Tar.mt_kind(True{}, sk, lh, Tar.Mx{md, left, pad, rl, dg, key, mpath, pl, hp, msize, hs, err}, Ustar.Hdr{Arr.AR.toArr(t), name, size, kind, off, end}, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, hw))
+
+def MKSD(lh: Bool, +m: Tar.Mx, d: HP.HD, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_kind(False{}, True{}, lh, m, HP.hmk(Arr.AR.toArr(t), d), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +mpath, +pl, +hp, +msize, +hs, +err}:
+      match d:
+        case HP.HD{+name, +size, +kind, +off, +end}:
+          (Tar.mt_kind(False{}, True{}, lh, Tar.Mx{md, left, pad, rl, dg, key, mpath, pl, hp, msize, hs, err}, Ustar.Hdr{Arr.AR.toArr(t), name, size, kind, off, end}, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, hw))
+
+def MKLD(+m: Tar.Mx, d: HP.HD, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_kind(False{}, False{}, True{}, m, HP.hmk(Arr.AR.toArr(t), d), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +mpath, +pl, +hp, +msize, +hs, +err}:
+      match d:
+        case HP.HD{+name, +size, +kind, +off, +end}:
+          (Tar.mt_kind(False{}, False{}, True{}, Tar.Mx{md, left, pad, rl, dg, key, mpath, pl, hp, msize, hs, err}, Ustar.Hdr{Arr.AR.toArr(t), name, size, kind, off, end}, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, hw))
+
+def MKDD(xh: Bool, sk: Bool, lh: Bool, +m: Tar.Mx, d: HP.HD, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_kind(xh, sk, lh, m, HP.hmk(Arr.AR.toArr(t), d), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match xh:
+    case True{}:
+      MKXD(sk, lh, m, d, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+    case False{}:
+      match sk:
+        case True{}:
+          MKSD(lh, m, d, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+        case False{}:
+          match lh:
+            case True{}:
+              MKLD(m, d, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+            case False{}:
+              MMBD(m, d, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+
+def MHRD(+m: Tar.Mx, d: HP.HD, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_hdr(m, HP.hmk(Arr.AR.toArr(t), d), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match d:
+    case HP.HD{+name, +size, +kind, +off, end}:
+      match end:
+        case True{}:
+          (Tar.mt_hdr(m, Ustar.Hdr{Arr.AR.toArr(t), name, size, kind, off, True{}}, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, hw))
+        case False{}:
+          MKDD(U32.is_eq(kind, 120), U32.is_eq(kind, 103) || U32.is_eq(kind, 75), U32.is_eq(kind, 76), m, HP.HD{name, size, kind, off, False{}}, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+
+def MHRX(+m: Tar.Mx, +tt: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t)), r: HP.HK(t, Ustar.header_at(Arr.AR.toArr(t), tt, n))) -> AD(Tar.mt_hdr(m, Ustar.header_at(Arr.AR.toArr(t), tt, n), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
+  match r:
+    case (d, e):
+      %Equal.sym(Ustar.Hdr, Ustar.header_at(Arr.AR.toArr(t), tt, n), HP.hmk(Arr.AR.toArr(t), d), e) : AD(Tar.mt_hdr(m, _, n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0)
+      MHRD(m, d, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+
+def MHDD(far: Bool, fits: Bool, +m: Tar.Mx, +tt: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t)), +hr: {(U32.is_lt(32768, n) && U32.is_le(tt, (n - 32768 : U32))) == far : Bool}) -> AD(Tar.mt_head(far, eof, fits, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, n, f, o, x, v), z, a0):
+  match far:
+    case True{}:
+      MHRX(m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, HP.HAT(t, tt, n))
+    case False{}:
+      match fits:
+        case True{}:
+          match eof:
+            case True{}:
+              MHRX(m, tt, t, s, n, True{}, path, f, o, x, v, z, a0, hw, HP.HAT(t, tt, n))
+            case False{}:
+              RFD(Tar.WMeta{m, tt}, o, tt, t, s, n, path, f, x, v, z, a0, hw, G1.RQC(n, tt, G1.CHG(tt, n, 32768, U32.is_lt(32768, n), {==}, hr)))
+        case False{}:
+          match eof:
+            case True{}:
+              (Tar.mt_head(False{}, True{}, False{}, m, Arr.AR.toArr(t), Tar.CGz{s, n, True{}, path}, tt, n, f, o, x, v), ({==}, fs => ({==}, Unit{})))
+            case False{}:
+              RFD(Tar.WMeta{m, tt}, o, tt, t, s, n, path, f, x, v, z, a0, hw, G1.RQC(n, tt, G1.CHG(tt, n, 32768, U32.is_lt(32768, n), {==}, hr)))
+
+def MTKD(md: Tar.Md, +m: Tar.Mx, +tt: U32, +room: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_take(md, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, room), z, a0):
+  match md:
+    case Tar.MHead{}:
+      MSCD(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, MSAR(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, True{}, tt, t))
+    case Tar.MSkip{}:
+      (Tar.mt_take(Tar.MSkip{}, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, room), ({==}, hw))
+    case Tar.MLen{}:
+      MSCD(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, MSAR(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, True{}, tt, t))
+    case Tar.MKey{}:
+      MSCD(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, MSAR(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, True{}, tt, t))
+    case Tar.MPath{}:
+      MSCD(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, MSAR(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, True{}, tt, t))
+    case Tar.MSize{}:
+      MSCD(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, MSAR(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, True{}, tt, t))
+    case Tar.MVal{}:
+      (Tar.mt_take(Tar.MVal{}, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, room), ({==}, hw))
+    case Tar.MName{}:
+      MSCD(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, MSAR(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), m, True{}, tt, t))
+
+# no room left in the window: t at or past its end
+def TK0(c: Bool, +tt: U32, +n: U32, +ec: {U32.is_lt(tt, n) == c : Bool}, +hn: {U32.is_eq(Tar.pick(c, (n - tt : U32), 0), 0) == True{} : Bool}) -> {U32.is_lt(tt, n) == False{} : Bool}:
+  match c:
+    case False{}:
+      ec
+    case True{}:
+      Empty.absurd({U32.is_lt(tt, n) == False{} : Bool}, G1.NZ(n, tt, ec, hn))
+
+def MDT0D(none: Bool, +m: Tar.Mx, +tt: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_data(True{}, none, eof, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, Tar.room_at(tt, n), f, o, x, v), z, a0):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +mpath, +pl, +hp, +msize, +hs, +err}:
+      (Tar.mt_data(True{}, none, eof, Tar.Mx{md, left, pad, rl, dg, key, mpath, pl, hp, msize, hs, err}, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, Tar.room_at(tt, n), f, o, x, v), ({==}, hw))
+
+def MDTD(done: Bool, none: Bool, +m: Tar.Mx, +tt: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t)), +hn: {U32.is_eq(Tar.room_at(tt, n), 0) == none : Bool}) -> AD(Tar.mt_data(done, none, eof, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, Tar.room_at(tt, n), f, o, x, v), z, a0):
+  match done:
+    case True{}:
+      MDT0D(none, m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+    case False{}:
+      match none:
+        case False{}:
+          MTKD(Tar.mx_md_of(m), m, tt, Tar.room_at(tt, n), t, s, n, eof, path, f, o, x, v, z, a0, hw)
+        case True{}:
+          match eof:
+            case True{}:
+              (Tar.mt_data(False{}, True{}, True{}, m, Arr.AR.toArr(t), Tar.CGz{s, n, True{}, path}, tt, Tar.room_at(tt, n), f, o, x, v), ({==}, fs => ({==}, Unit{})))
+            case False{}:
+              RFD(Tar.WMeta{m, tt}, o, tt, t, s, n, path, f, x, v, z, a0, hw, G1.RQC(n, tt, G1.CLE(tt, n, 32768, U32.is_lt(32768, n), {==}, TK0(U32.is_lt(tt, n), tt, n, {==}, hn))))
+
+def MERD(e1: Bool, e2: Bool, md: Tar.Md, +m: Tar.Mx, +tt: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_err(e1, e2, md, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, n, Tar.room_at(tt, n), eof, f, o, x, v), z, a0):
+  match e1:
+    case True{}:
+      (Tar.mt_err(True{}, e2, md, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, n, Tar.room_at(tt, n), eof, f, o, x, v), ({==}, fs => ({==}, Unit{})))
+    case False{}:
+      match e2:
+        case True{}:
+          (Tar.mt_err(False{}, True{}, md, m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, n, Tar.room_at(tt, n), eof, f, o, x, v), ({==}, fs => ({==}, Unit{})))
+        case False{}:
+          match md:
+            case Tar.MHead{}:
+              MHDD(U32.is_lt(32768, n) && U32.is_le(tt, (n - 32768 : U32)), U32.is_lt(tt, n) && U32.is_le(512, Tar.room_at(tt, n)), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, {==})
+            case Tar.MSkip{}:
+              MDTD(U64.is_zero(Tar.mx_left(m)), U32.is_eq(Tar.room_at(tt, n), 0), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, {==})
+            case Tar.MLen{}:
+              MDTD(U64.is_zero(Tar.mx_left(m)), U32.is_eq(Tar.room_at(tt, n), 0), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, {==})
+            case Tar.MKey{}:
+              MDTD(U64.is_zero(Tar.mx_left(m)), U32.is_eq(Tar.room_at(tt, n), 0), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, {==})
+            case Tar.MPath{}:
+              MDTD(U64.is_zero(Tar.mx_left(m)), U32.is_eq(Tar.room_at(tt, n), 0), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, {==})
+            case Tar.MSize{}:
+              MDTD(U64.is_zero(Tar.mx_left(m)), U32.is_eq(Tar.room_at(tt, n), 0), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, {==})
+            case Tar.MVal{}:
+              MDTD(U64.is_zero(Tar.mx_left(m)), U32.is_eq(Tar.room_at(tt, n), 0), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, {==})
+            case Tar.MName{}:
+              MDTD(U64.is_zero(Tar.mx_left(m)), U32.is_eq(Tar.room_at(tt, n), 0), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw, {==})
+
+def MGD(+m: Tar.Mx, +tt: U32, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.mt_go(m, Arr.AR.toArr(t), Tar.CGz{s, n, eof, path}, tt, n, eof, f, o, x, v), z, a0):
+  MERD(U32.is_eq(Tar.mx_err(m), 1), U32.is_eq(Tar.mx_err(m), 2), Tar.mx_md_of(m), m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw)
+
 def HLD(d: HP.HD, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.hd_live(HP.hmk(Arr.AR.toArr(t), d), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
   match d:
     case HP.HD{+name, +size, +kind, +off, end}:
@@ -267,7 +464,7 @@ def HLD(d: HP.HD, +t: Arr.D.BT, +n: U32, s: Rr.Gs, +eof: Bool, +path: String, +f
         case True{}:
           (Tar.hd_live(Ustar.Hdr{Arr.AR.toArr(t), name, size, kind, off, True{}}, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, hw))
         case False{}:
-          (Tar.hd_live(Ustar.Hdr{Arr.AR.toArr(t), name, size, kind, off, False{}}, n, Tar.CGz{s, n, eof, path}, f, o, x, v), ({==}, WRD(t, name, size, kind, off, n, s, eof, path, f, o, x, v, z, a0, hw)))
+          HKD(Tar.meta_kind(kind), name, size, kind, off, t, s, n, eof, path, f, o, x, v, z, a0, hw)
 
 def HLX(+t: Arr.D.BT, +tt: U32, +n: U32, r: HP.HK(t, Ustar.header_at_x(Arr.AR.toArr(t), tt, n)), s: Rr.Gs, +eof: Bool, +path: String, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +z: List<&2, U32>, -a0: Array<U32>, hw: wg(z, a0, s, n, eof, path, Arr.AR.toArr(t))) -> AD(Tar.hd_live(Ustar.header_at_x(Arr.AR.toArr(t), tt, n), n, Tar.CGz{s, n, eof, path}, f, o, x, v), z, a0):
   match r:
@@ -373,6 +570,8 @@ def WWD(w: Tar.Want, +t: Arr.D.BT, s: Rr.Gs, +n: U32, +eof: Bool, +path: String,
       SKD(U64.is_zero(left), U32.is_eq(U64.clamp(left, Tar.room_at(tt, n)), 0), eof, left, tt, pad, t, s, n, path, f, o, x, v, z, a0, hw, {==}, {==})
     case Tar.WEnd{}:
       EGD(eof, t, s, n, path, f, o, x, v, z, a0, hw)
+    case Tar.WMeta{+m, +tt}:
+      MGD(m, tt, t, s, n, eof, path, f, o, x, v, z, a0, hw)
 
 # the window's array, as toArr(t)
 def WGT(+z: List<&2, U32>, -a0: Array<U32>, -s: Rr.Gs, +n: U32, +eof: Bool, +path: String, -a: Array<U32>, +t: Arr.D.BT, +e: {Arr.AR.toArr(t) == a : Array<U32>}, h: wg(z, a0, s, n, eof, path, a)) -> wg(z, a0, s, n, eof, path, Arr.AR.toArr(t)):

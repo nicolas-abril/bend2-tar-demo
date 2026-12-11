@@ -249,6 +249,8 @@ def gge(+wd: GM.WantD, +s: U32) -> Type:
       {s == s : U32}
     case GM.WEndD{}:
       {s == s : U32}
+    case GM.WMetaD{+m, +t}:
+      {s == s : U32}
 
 # a want, d (4qd, at most s) bytes dropped
 def SHW(+wd: GM.WantD, +d: U32, +qd: Nat, +hq: {P1.q4(qd) == U32.to_nat(d) : Nat}, +s: U32, +hsd: {Nat.is_lt(U32.to_nat(s), U32.to_nat(d)) == False{} : Bool}, g: gge(wd, s), +files: List<&2, Tar.Wf>, +Y: List<&2, U32>, +H: Nat, +W: List<&2, Tar.Wf>,
@@ -262,6 +264,8 @@ def SHW(+wd: GM.WantD, +d: U32, +qd: Nat, +hq: {P1.q4(qd) == U32.to_nat(d) : Nat
       Empty.absurd(GX1.gwant(Tar.WSkip{left, (t - d : U32), pad}, files, List.drop(&2, U32, Y, U32.to_nat(d)), H, W), k)
     case GM.WEndD{}:
       k
+    case GM.WMetaD{+m, +t}:
+      Empty.absurd(GX1.gwant(Tar.WMeta{m, (t - d : U32)}, files, List.drop(&2, U32, Y, U32.to_nat(d)), H, W), k)
 
 def GWY(-w: Tar.Want, +Y1: List<&2, U32>, +Y2: List<&2, U32>, +e: {Y1 == Y2 : List<&2, U32>}, +files: List<&2, Tar.Wf>, +H: Nat, +W: List<&2, Tar.Wf>, k: GX1.gwant(w, files, Y1, H, W)) -> GX1.gwant(w, files, Y2, H, W):
   %e : GX1.gwant(w, files, _, H, W)
