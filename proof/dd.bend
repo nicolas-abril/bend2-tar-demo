@@ -8,6 +8,7 @@ import ../../bend2-libs/deflate/roundtrip.bend as R
 import ../../bend2-libs/gzip-frame/roundtrip.bend as GR
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../../bend2-libs/gzip-frame/gzip.bend as Gz
 import ./fm.bend as M
@@ -45,10 +46,10 @@ def DIE0(+p: Nat, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +msg: Str
       {==}
 
 # the manifest checked and failed
-def ENDd(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hno: {CM.ckok(A, [], [], 0, True{}) == False{} : Bool})
+def ENDd(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +p: Nat, +hno: {CM.ckok(A, [], [], U64.zero(), True{}) == False{} : Bool})
     -> {wd(p, Tar.wc_turn(Tar.man_next([], M.tup(A), CM.cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}:
-  %Equal.sym(Tar.Ck, Tar.ck_go(M.tup(A), [], [], 0, True{}), Tar.Ck{CM.ckok(A, [], [], 0, True{}), M.tup(List.reverse.go(&2, M.TmD, A, []))}, CM.CKL(A, [], [], 0, True{})) : {wd(p, Tar.wc_turn(Tar.man_end(_, CM.cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}
-  %Equal.sym(Bool, CM.ckok(A, [], [], 0, True{}), False{}, hno) : {wd(p, Tar.wc_turn(Tar.man_go(_, M.tup(List.reverse.go(&2, M.TmD, A, [])), CM.cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}
+  %Equal.sym(Tar.Ck, Tar.ck_go(M.tup(A), [], [], U64.zero(), True{}), Tar.Ck{CM.ckok(A, [], [], U64.zero(), True{}), M.tup(List.reverse.go(&2, M.TmD, A, []))}, CM.CKL(A, [], [], U64.zero(), True{})) : {wd(p, Tar.wc_turn(Tar.man_end(_, CM.cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}
+  %Equal.sym(Bool, CM.ckok(A, [], [], U64.zero(), True{}), False{}, hno) : {wd(p, Tar.wc_turn(Tar.man_go(_, M.tup(List.reverse.go(&2, M.TmD, A, [])), CM.cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}
   DIE0(p, out, W, th, Tar.why(M.tup(List.reverse.go(&2, M.TmD, A, []))))
 
 # cut short while asking for a size
@@ -74,7 +75,7 @@ def MAN1d(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{}
 
 # the manifest's run, failing its check, dies at any fuel F
 def MANd.T(+ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, names: List<&2, String>, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +F: Nat,
-    +hf: {CM.allf(W, names) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, names, A), [], [], 0, True{}) == False{} : Bool})
+    +hf: {CM.allf(W, names) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, names, A), [], [], U64.zero(), True{}) == False{} : Bool})
     -> {wd(F, Tar.wc_turn(Tar.man_next(names, M.tup(A), CM.cfg(True{}, ot, gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}:
   match names:
     case Nil{}:
@@ -94,7 +95,7 @@ def MANd.T(+ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, 
                 MANd.T(ot, hot, t, Con{M.TmD{h, CM.sz(W, h)}, A}, gz, level, dep, pay, out, W, th, r, Arr.BP.and.r(Tar.found(W, h), CM.allf(W, t), hf), hno))
 
 def MANd.F(+ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, names: List<&2, String>, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +F: Nat,
-    +hf: {CM.allf(W, names) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, names, A), [], [], 0, True{}) == False{} : Bool})
+    +hf: {CM.allf(W, names) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, names, A), [], [], U64.zero(), True{}) == False{} : Bool})
     -> {wd(F, Tar.wc_turn(Tar.man_next(names, M.tup(A), CM.cfg(False{}, ot, gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}:
   match names:
     case Nil{}:
@@ -110,7 +111,7 @@ def MANd.F(+ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, 
           MANd.F(ot, hot, t, Con{M.TmD{h, CM.sz(W, h)}, A}, gz, level, dep, pay, out, W, th, q, Arr.BP.and.r(Tar.found(W, h), CM.allf(W, t), hf), hno))
 
 def MANd(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, names: List<&2, String>, +A: List<&2, M.TmD>, +gz: Bool, +level: U32, +dep: U32, +pay: U32, +out: List<&2, U32>, +W: List<&2, Tar.Wf>, +th: U32, +F: Nat,
-    +hf: {CM.allf(W, names) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, names, A), [], [], 0, True{}) == False{} : Bool})
+    +hf: {CM.allf(W, names) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, names, A), [], [], U64.zero(), True{}) == False{} : Bool})
     -> {wd(F, Tar.wc_turn(Tar.man_next(names, M.tup(A), CM.cfg(vb, ot, gz, level, dep, pay)), out, W, th), W, th) == True{} : Bool}:
   match vb:
     case True{}:
@@ -119,7 +120,7 @@ def MANd(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} 
       MANd.F(ot, hot, names, A, gz, level, dep, pay, out, W, th, F, hf, hno)
 
 def CS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +F: Nat, +N: List<&2, String>, +gz: Bool, +level: U32, +W: List<&2, Tar.Wf>, +th: U32,
-    +hf: {CM.allf(W, N) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, N, []), [], [], 0, True{}) == False{} : Bool})
+    +hf: {CM.allf(W, N) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, N, []), [], [], U64.zero(), True{}) == False{} : Bool})
     -> {wd(F, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th) == True{} : Bool}:
   match F:
     case 0n:
@@ -129,12 +130,12 @@ def CS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : 
 
 # tar c dies when its check fails
 def DIED(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : Bool}, +W: List<&2, Tar.Wf>, +N: List<&2, String>, +gz: Bool, +level: U32, +th: U32,
-    +hf: {CM.allf(W, N) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, N, []), [], [], 0, True{}) == False{} : Bool})
+    +hf: {CM.allf(W, N) == True{} : Bool}, +hno: {CM.ckok(CM.mrev(W, N, []), [], [], U64.zero(), True{}) == False{} : Bool})
     -> {Tar.create_died_v(W, N, gz, vb, ot, level, th) == True{} : Bool}:
-  +P = Arr.C4.Nat.up(32n, 1n)
-  +e1 = Equal.cong(Tar.Wt, Bool, z => Tar.wc_died(z), Tar.wc_run(32n, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th), FU.wst(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th), FU.WRE(32n, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th, FU.WR(32n, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th)))
+  +P = Arr.C4.Nat.up(64n, 1n)
+  +e1 = Equal.cong(Tar.Wt, Bool, z => Tar.wc_died(z), Tar.wc_run(64n, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th), FU.wst(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th), FU.WRE(64n, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th, FU.WR(64n, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th)))
   +e2 = Equal.sym(Bool, wd(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th), Tar.wc_died(FU.wst(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th)), WD(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th))
-  Equal.trans(Bool, Tar.wc_died(Tar.wc_run(32n, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th)), Tar.wc_died(FU.wst(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th)), True{}, e1,
+  Equal.trans(Bool, Tar.wc_died(Tar.wc_run(64n, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th)), Tar.wc_died(FU.wst(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th)), True{}, e1,
     Equal.trans(Bool, Tar.wc_died(FU.wst(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th)), wd(P, Tar.wc_turn(Tar.create_start(N, gz, vb, ot, level), [], W, th), W, th), True{}, e2, CS(vb, ot, hot, P, N, gz, level, W, th, hf, hno)))
 
 # Output and death

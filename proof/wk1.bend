@@ -1,10 +1,7 @@
-# tar x's real walk (tar/core.bend: walk_next, walk_live and walk_emit
-# with extract and not verbose, step's SXPut case, xr_put collecting each
-# QPut as a Wf, xt_go and xt_turn) over the packed archive equals the
-# members (WALKR), as tar5's WALK does for the model walk. The data read
-# is rb_go (from off + 512 up, reversed onto []; DATA), the headers are
-# tar5's (HDRM, HDR0); the files come out as wfs(members) after the files
-# already written (wcat(reverse(files), ..)).
+# Helpers of tar x's round trip: the files as members (wfs, wcat), names
+# (nm_ok, EMIT, EMITv) and rb_go reading a member's data from a packed
+# archive (DATA). (The whole-archive walk that followed, WALKR, is from
+# before streaming: git show 56c0238:proof/wk1.bend.)
 import Base
 import ../../bend2-libs/proof-kit/array.bend as Arr
 import ../../bend2-libs/proof-kit/packed.bend as Pk
@@ -13,8 +10,8 @@ import ../../bend2-libs/ustar/tar.bend as T
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ../world.bend as Wo
-import ./wkx.bend as WX
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/nat.bend as Nt
 import ./md.bend as MD
@@ -129,14 +126,14 @@ def CL0(s: String) -> {Tar.clean(s, False{}) == s : String}:
       {==}
 
 # a regular member with a safe name is put as it is
-def EMIT(+p: Nat, -a: Array<U32>, +name: String, +sz: U32, +off: U32, +n: U32, +h: {Tar.name_ok(name) == True{} : Bool}) -> {Tar.walk_emit(True{}, True{}, False{}, p, a, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), sz}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}:
-  %Equal.sym(Bool, Ustar.head_is(name, 47), False{}, nok.h(name, h)) : {Tar.walk_put(Tar.unsafe(Tar.clean(name, _)), False{}, p, a, Tar.clean(name, _), name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), sz}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
-  %Equal.sym(String, Tar.clean(name, False{}), name, CL0(name)) : {Tar.walk_put(Tar.unsafe(_), False{}, p, a, _, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), sz}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
-  %Equal.sym(Bool, Tar.unsafe(name), False{}, nok.u(name, h)) : {Tar.walk_put(_, False{}, p, a, name, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), sz}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
+def EMIT(+p: Nat, -a: Array<U32>, +name: String, +sz: U64.U64, +off: U32, +n: U32, +h: {Tar.name_ok(name) == True{} : Bool}) -> {Tar.walk_emit(True{}, True{}, False{}, p, a, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), 0}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}:
+  %Equal.sym(Bool, Ustar.head_is(name, 47), False{}, nok.h(name, h)) : {Tar.walk_put(Tar.unsafe(Tar.clean(name, _)), False{}, p, a, Tar.clean(name, _), name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), 0}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
+  %Equal.sym(String, Tar.clean(name, False{}), name, CL0(name)) : {Tar.walk_put(Tar.unsafe(_), False{}, p, a, _, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), 0}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
+  %Equal.sym(Bool, Tar.unsafe(name), False{}, nok.u(name, h)) : {Tar.walk_put(_, False{}, p, a, name, name, sz, off, n) == Tar.Go{Tar.QPut{name, a, (off + 512 : U32), 0}, Tar.SXPut{p, off, sz, n, True{}, False{}}} : Tar.Go}
   {==}
 
 # verbose, its line comes first
-def EMITv(+p: Nat, -a: Array<U32>, +name: String, +sz: U32, +off: U32, +n: U32, +h: {Tar.name_ok(name) == True{} : Bool}) -> {Tar.walk_emit(True{}, True{}, True{}, p, a, name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}:
+def EMITv(+p: Nat, -a: Array<U32>, +name: String, +sz: U64.U64, +off: U32, +n: U32, +h: {Tar.name_ok(name) == True{} : Bool}) -> {Tar.walk_emit(True{}, True{}, True{}, p, a, name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}:
   %Equal.sym(Bool, Ustar.head_is(name, 47), False{}, nok.h(name, h)) : {Tar.walk_put(Tar.unsafe(Tar.clean(name, _)), True{}, p, a, Tar.clean(name, _), name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}
   %Equal.sym(String, Tar.clean(name, False{}), name, CL0(name)) : {Tar.walk_put(Tar.unsafe(_), True{}, p, a, _, name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}
   %Equal.sym(Bool, Tar.unsafe(name), False{}, nok.u(name, h)) : {Tar.walk_put(_, True{}, p, a, name, name, sz, off, n) == Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, a, name, off, sz, n, True{}, True{}}} : Tar.Go}
@@ -202,217 +199,3 @@ def DATA(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
       Equal.cong(List<&2, U32>, Tar.Rb, l => Tar.Rb{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), l}, RAp(rs, K, P, []), Lk.rev_onto(data, []),
         Equal.trans(List<&2, U32>, RAp(rs, K, P, []), Lk.rev_onto(Lk.URp(rs, K, P, []), []), Lk.rev_onto(data, []), RAU(rs, K, P, []),
           Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.rev_onto(l, []), Lk.URp(rs, K, P, []), data, eU)))))
-
-# One member
-# ----------
-
-# A member's turns, from its header as header_at_x reads it (at o, its
-# own header, whose data starts at o + 512 = |pre2|)
-def TURNG(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +name: String, +data: List<&2, U32>, +off: U32, +o: U32, +n: U32,
-    +eh: {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, o, False{}} : Ustar.Hdr},
-    +pre2: List<&2, U32>, +post: List<&2, U32>, +hx2: {xs == BL.app(pre2, BL.app(data, post)) : List<&2, U32>}, +hst: {U32.to_nat((o + 512 : U32)) == Pk.lenn(pre2) : Nat}, +hsz: {U32.to_nat(BL.len(data)) == Pk.lenn(data) : Nat}, +hbd: {BL.bytes_ok(data) == True{} : Bool}, +hbr: {Nat.is_lt(Nat.add(Pk.lenn(pre2), Pk.lenn(data)), Lk.Bd(d)) == True{} : Bool}, +hok: {Tar.name_ok(name) == True{} : Bool}, +p: Nat, +files: List<&2, Tar.Wf>)
-    -> {Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, False{}), files) == Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, False{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{Tar.Wf{name, data}, files}, False{}}} : Tar.Xt}:
-  +sz = BL.len(data)
-  %Equal.sym(Ustar.Hdr, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, sz, 48, o, False{}}, eh) : {Tar.xt_turn(Tar.walk_next(1n+p, _, n, True{}, False{}), files) == Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, False{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{Tar.Wf{name, data}, files}, False{}}} : Tar.Xt}
-  %Equal.sym(Tar.Go, Tar.walk_emit(True{}, True{}, False{}, p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, sz, o, n), Tar.Go{Tar.QPut{name, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), (o + 512 : U32), sz}, Tar.SXPut{p, o, sz, n, True{}, False{}}}, EMIT(p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, sz, o, n, hok)) : {Tar.xt_turn(_, files) == Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, False{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{Tar.Wf{name, data}, files}, False{}}} : Tar.Xt}
-  %Equal.sym(Tar.Rb, Tar.rb_go(U32.to_nat(sz), Tar.Rb{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []}, (o + 512 : U32)), Tar.Rb{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), Lk.rev_onto(data, [])}, DATA(d, hd, h2, xs, hl, pre2, data, post, hx2, (o + 512 : U32), hst, sz, hsz, hbd, hbr)) : {Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, False{}}, Tar.xr_put(name, _, files)} == Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, False{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{Tar.Wf{name, data}, files}, False{}}} : Tar.Xt}
-  Equal.cong(List<&2, U32>, Tar.Xt, l => Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, False{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{Tar.Wf{name, l}, files}, False{}}}, List.reverse(&2, U32, Lk.rev_onto(data, [])), data, RVD(data))
-
-def TURNGv1(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +name: String, +data: List<&2, U32>, +off: U32, +o: U32, +n: U32,
-    +eh: {Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n) == Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, BL.len(data), 48, o, False{}} : Ustar.Hdr}, +hok: {Tar.name_ok(name) == True{} : Bool}, +p: Nat, +files: List<&2, Tar.Wf>)
-    -> {Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files) == Tar.Xt{Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AGo{}, files, False{}}} : Tar.Xt}:
-  +sz = BL.len(data)
-  %Equal.sym(Ustar.Hdr, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, sz, 48, o, False{}}, eh) : {Tar.xt_turn(Tar.walk_next(1n+p, _, n, True{}, True{}), files) == Tar.Xt{Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AGo{}, files, False{}}} : Tar.Xt}
-  %Equal.sym(Tar.Go, Tar.walk_emit(True{}, True{}, True{}, p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, sz, o, n), Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, sz, n, True{}, True{}}}, EMITv(p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, sz, o, n, hok)) : {Tar.xt_turn(_, files) == Tar.Xt{Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AGo{}, files, False{}}} : Tar.Xt}
-  {==}
-
-def TURNGv2(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, +name: String, +data: List<&2, U32>, +o: U32, +n: U32,
-    +pre2: List<&2, U32>, +post: List<&2, U32>, +hx2: {xs == BL.app(pre2, BL.app(data, post)) : List<&2, U32>}, +hst: {U32.to_nat((o + 512 : U32)) == Pk.lenn(pre2) : Nat}, +hsz: {U32.to_nat(BL.len(data)) == Pk.lenn(data) : Nat}, +hbd: {BL.bytes_ok(data) == True{} : Bool}, +hbr: {Nat.is_lt(Nat.add(Pk.lenn(pre2), Pk.lenn(data)), Lk.Bd(d)) == True{} : Bool}, +p: Nat, +files: List<&2, Tar.Wf>)
-    -> {Tar.xt_turn(Tar.step(Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, BL.len(data), n, True{}, True{}}, Tar.AGo{}), files) == Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{Tar.Wf{name, data}, files}, False{}}} : Tar.Xt}:
-  +sz = BL.len(data)
-  %Equal.sym(Tar.Rb, Tar.rb_go(U32.to_nat(sz), Tar.Rb{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), []}, (o + 512 : U32)), Tar.Rb{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), Lk.rev_onto(data, [])}, DATA(d, hd, h2, xs, hl, pre2, data, post, hx2, (o + 512 : U32), hst, sz, hsz, hbd, hbr)) : {Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, True{}}, Tar.xr_put(name, _, files)} == Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{Tar.Wf{name, data}, files}, False{}}} : Tar.Xt}
-  Equal.cong(List<&2, U32>, Tar.Xt, l => Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{Tar.Wf{name, l}, files}, False{}}}, List.reverse(&2, U32, Lk.rev_onto(data, [])), data, RVD(data))
-
-# The walk
-# --------
-
-# the run stops with the files written so far
-def END(F: Nat, +files: List<&2, Tar.Wf>) -> {Tar.xt_go(F, Tar.Xt{Tar.SEnd{}, Tar.Xr{Tar.AGo{}, files, True{}}}) == wcat(List.reverse(&2, Tar.Wf, files), []) : List<&2, Tar.Wf>}:
-  match F:
-    case 0n:
-      Equal.sym(List<&2, Tar.Wf>, wcat(List.reverse(&2, Tar.Wf, files), []), List.reverse(&2, Tar.Wf, files), wcat.nil(List.reverse(&2, Tar.Wf, files)))
-    case 1n+G:
-      Equal.sym(List<&2, Tar.Wf>, wcat(List.reverse(&2, Tar.Wf, files), []), List.reverse(&2, Tar.Wf, files), wcat.nil(List.reverse(&2, Tar.Wf, files)))
-
-# tar x's walk from the header at off (pre's end) writes the members
-# after files; f is the walk's fuel, F (>= f) the run's
-def WALKR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, MD.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == BL.app(pre, T.xarchive(MD.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(MD.mup(c)) == True{} : Bool}, +sn: {nm_ok(MD.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(MD.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(MD.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(f, 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, False{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(c))) : List<&2, Tar.Wf>}:
-  match c:
-    case Nil{}:
-      match f:
-        case 0n:
-          END(F, files)
-        case 1n+(+p):
-          %Equal.sym(Ustar.Hdr, Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}}, UL.read_end(d, hd, h2, xs, pre, hx, off, hoff, Q, hQ, n, hn, hN)) : {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(1n+p, Ustar.hx_go(_, n), n, True{}, False{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), []) : List<&2, Tar.Wf>}
-          END(F, files)
-    case Con{MD.Md{+name, +data}, +t}:
-      match f:
-        case 0n:
-          +X = Pk.lenn(T.xarchive(MD.mup(Con{MD.Md{name, data}, t})))
-          Arr.C1.Bool.clash.ft({Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(0n, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, False{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(Con{MD.Md{name, data}, t}))) : List<&2, Tar.Wf>}, Equal.trans(Bool, False{}, Nat.is_lt(X, 0n), True{}, Equal.sym(Bool, Nat.is_lt(X, 0n), False{}, Arr.V.Lt.no0(X)), hf))
-        case 1n+(+p):
-          match F:
-            case 0n:
-              Arr.C1.Bool.clash.ft({Tar.xt_go(0n, Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, False{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(Con{MD.Md{name, data}, t}))) : List<&2, Tar.Wf>}, Equal.trans(Bool, False{}, Nat.is_lt(p, 0n), True{}, Equal.sym(Bool, Nat.is_lt(p, 0n), False{}, Arr.V.Lt.no0(p)), hF))
-            case 1n+(+G):
-              +sz = BL.len(data)
-              +L = Pk.lenn(pre)
-              +B = Lk.Bd(d)
-              +bp = Ustar.needs_pax(name)
-              +MB = T.xmember_bytes(name, data)
-              +Rt = T.xarchive(MD.mup(t))
-              +HB = BL.str_bytes(Ustar.entry_head(name, sz))
-              +PD = BL.zeros(U32.to_nat(Ustar.padding(sz)))
-              +ld = Pk.lenn(data)
-              +lp = Pk.lenn(PD)
-              +E = U32.to_nat(Ustar.entry_len(name))
-              +hc = Arr.BP.and.l(T.nchars_ok(name), BL.bytes_ok(data), Arr.BP.and.l(Bool.and(T.nchars_ok(name), BL.bytes_ok(data)), T.xmembers_ok(MD.mup(t)), ok))
-              +hbd = Arr.BP.and.r(T.nchars_ok(name), BL.bytes_ok(data), Arr.BP.and.l(Bool.and(T.nchars_ok(name), BL.bytes_ok(data)), T.xmembers_ok(MD.mup(t)), ok))
-              +okt = Arr.BP.and.r(Bool.and(T.nchars_ok(name), BL.bytes_ok(data)), T.xmembers_ok(MD.mup(t)), ok)
-              +hok = Arr.BP.and.l(Tar.name_ok(name), nm_ok(MD.mup(t)), sn)
-              +snt = Arr.BP.and.r(Tar.name_ok(name), nm_ok(MD.mup(t)), sn)
-              +hb = Arr.BP.and.l(Nat.is_lt(String.length(name), 4097n), Wo.nl_ok(MD.mup(t)), nl)
-              +nlt = Arr.BP.and.r(Nat.is_lt(String.length(name), 4097n), Wo.nl_ok(MD.mup(t)), nl)
-              +hne = WX.HNE(name, hok)
-              +pre2 = BL.app(pre, HB)
-              +Z = BL.app(data, BL.app(PD, Rt))
-              +hx2 = Equal.trans(List<&2, U32>, xs, BL.app(pre, BL.app(MB, Rt)), BL.app(pre2, Z), hx, WX.XB(pre, name, data, Rt))
-              +lp2 = WX.XLP2(pre, name, sz, hc, hb)
-              +eS = Equal.trans(Nat, Pk.lenn(xs), Nat.add(Pk.lenn(pre2), Nat.add(ld, Pk.lenn(BL.app(PD, Rt)))), Nat.add(Nat.add(Pk.lenn(pre2), ld), Pk.lenn(BL.app(PD, Rt))),
-                Equal.trans(Nat, Pk.lenn(xs), Nat.add(Pk.lenn(pre2), Pk.lenn(Z)), Nat.add(Pk.lenn(pre2), Nat.add(ld, Pk.lenn(BL.app(PD, Rt)))), Lk.lenx(xs, pre2, Z, hx2), Equal.cong(Nat, Nat, z => Nat.add(Pk.lenn(pre2), z), Pk.lenn(Z), Nat.add(ld, Pk.lenn(BL.app(PD, Rt))), Lk.lenn.app(data, BL.app(PD, Rt)))),
-                Equal.sym(Nat, Nat.add(Nat.add(Pk.lenn(pre2), ld), Pk.lenn(BL.app(PD, Rt))), Nat.add(Pk.lenn(pre2), Nat.add(ld, Pk.lenn(BL.app(PD, Rt)))), Arr.C4.Nat.add_assoc(Pk.lenn(pre2), ld, Pk.lenn(BL.app(PD, Rt)))))
-              +hbr = Nt.pref.lt(Pk.lenn(xs), Nat.add(Pk.lenn(pre2), ld), Pk.lenn(BL.app(PD, Rt)), B, eS, hN)
-              +hld = Nt.ltB(ld, Nat.add(Pk.lenn(pre2), ld), B, Lk.le.addl(Pk.lenn(pre2), ld), hbr)
-              +hsz = Lk.len.vd(data, d, h2, hld)
-              +hP2 = Nt.ltB(Pk.lenn(pre2), Nat.add(Pk.lenn(pre2), ld), B, Nt.le.addr(Pk.lenn(pre2), ld), hbr)
-              +hB = Nt.lt.sub(Nat.add(L, E), Pk.lenn(pre2), B, Equal.sym(Nat, Pk.lenn(pre2), Nat.add(L, E), lp2), hP2)
-              +hst0 = WX.XST(bp, d, h2, name, off, L, hoff, hb, hB)
-              +hst = Equal.trans(Nat, U32.to_nat((WX.xoff(bp, name, off) + 512 : U32)), Nat.add(L, E), Pk.lenn(pre2), hst0, Equal.sym(Nat, Pk.lenn(pre2), Nat.add(L, E), lp2))
-              +hM0 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(pre2), 1n+Pk.lenn(xs)), Nat.is_lt(Pk.lenn(pre2), 1n+Nat.add(Pk.lenn(pre2), Pk.lenn(Z))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Pk.lenn(pre2), 1n+z), Pk.lenn(xs), Nat.add(Pk.lenn(pre2), Pk.lenn(Z)), Lk.lenx(xs, pre2, Z, hx2)), Nt.le.addr(Pk.lenn(pre2), Pk.lenn(Z)))
-              +hM = Equal.trans(Bool, Nat.is_lt(Nat.add(L, E), 1n+Pk.lenn(xs)), Nat.is_lt(Pk.lenn(pre2), 1n+Pk.lenn(xs)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Pk.lenn(xs)), Nat.add(L, E), Pk.lenn(pre2), Equal.sym(Nat, Pk.lenn(pre2), Nat.add(L, E), lp2)), hM0)
-              +eh = WX.XEH(bp, d, hd, h2, xs, hl, pre, name, data, Rt, hx, off, hoff, Q, hQ, n, hn, hN, hc, hb, hne, {==}, hM)
-              +o = WX.xoff(bp, name, off)
-              +pre1 = BL.app(pre, MB)
-              +hx1 = Equal.trans(List<&2, U32>, xs, BL.app(pre, BL.app(MB, Rt)), BL.app(pre1, Rt), hx, Equal.sym(List<&2, U32>, BL.app(pre1, Rt), BL.app(pre, BL.app(MB, Rt)), Lk.app.assoc(pre, MB, Rt)))
-              +hlp = Equal.sym(Nat, lp, U32.to_nat(Ustar.padding(sz)), Lk.lenn.zeros(U32.to_nat(Ustar.padding(sz))))
-              +hp1 = Nt.pref.lt(Pk.lenn(xs), Pk.lenn(pre1), Pk.lenn(Rt), B, Lk.lenx(xs, pre1, Rt, hx1), hN)
-              +lpre1 = WX.XLP(pre, name, data, hc, hb)
-              +hB3 = Nt.lt.sub(Nat.add(Nat.add(Nat.add(L, E), ld), lp), Pk.lenn(pre1), B, Equal.sym(Nat, Pk.lenn(pre1), Nat.add(Nat.add(Nat.add(L, E), ld), lp), lpre1), hp1)
-              +hoff1 = Equal.trans(Nat, U32.to_nat(Tar.next_off(o, sz)), Nat.add(Nat.add(Nat.add(L, E), ld), lp), Pk.lenn(pre1), WX.XNO(d, h2, o, Nat.add(L, E), hst0, sz, ld, hsz, lp, hlp, hB3), Equal.sym(Nat, Pk.lenn(pre1), Nat.add(Nat.add(Nat.add(L, E), ld), lp), lpre1))
-              +Q1 = Nat.add(Nat.add(Q, WX.qE(bp, name)), Pk.q4(Nat.add(U32.to_nat(sz), U32.to_nat(Ustar.padding(sz)))))
-              +hQ1 = Equal.trans(Nat, Nat.double(Nat.double(Q1)), Nat.add(Nat.add(Nat.add(L, E), ld), lp), Pk.lenn(pre1), WX.XQ(Q, L, hQ, name, hb, sz, ld, hsz, lp, hlp), Equal.sym(Nat, Pk.lenn(pre1), Nat.add(Nat.add(Nat.add(L, E), ld), lp), lpre1))
-              +hf1 = WX.XF(name, data, Rt, p, hc, hb, hf)
-              +nx = Tar.next_off(o, sz)
-              +W : Tar.Wf = Tar.Wf{name, data}
-              Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(1n+G, Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, False{}), files)), Tar.xt_go(1n+G, Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, False{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{W, files}, False{}}}), wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(Con{MD.Md{name, data}, t}))),
-                Equal.cong(Tar.Xt, List<&2, Tar.Wf>, x => Tar.xt_go(1n+G, x), Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, False{}), files), Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, False{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{W, files}, False{}}}, TURNG(d, hd, h2, xs, hl, name, data, off, o, n, eh, pre2, BL.app(PD, Rt), hx2, hst, hsz, hbd, hbr, hok, p, files)),
-                Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(G, Tar.xt_turn(Tar.walk_next(p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), nx, n), n, True{}, False{}), Con{W, files})), wcat(List.reverse(&2, Tar.Wf, Con{W, files}), wfs(MD.mup(t))), wcat(List.reverse(&2, Tar.Wf, files), Con{W, wfs(MD.mup(t))}),
-                  WALKR(d, hd, h2, xs, hl, t, p, G, Con{W, files}, pre1, nx, Q1, n, hn, hN, hx1, hoff1, hQ1, okt, snt, nlt, hf1, hF),
-                  wstep(files, W, wfs(MD.mup(t)))))
-
-# verbose: two turns a member
-def WALKR.T(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, MD.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == BL.app(pre, T.xarchive(MD.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(MD.mup(c)) == True{} : Bool}, +sn: {nm_ok(MD.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(MD.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(MD.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(Nat.double(f), 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(c))) : List<&2, Tar.Wf>}:
-  match c:
-    case Nil{}:
-      match f:
-        case 0n:
-          END(F, files)
-        case 1n+(+p):
-          %Equal.sym(Ustar.Hdr, Ustar.header_at(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), Ustar.Hdr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), SNil{}, 0, 0, off, True{}}, UL.read_end(d, hd, h2, xs, pre, hx, off, hoff, Q, hQ, n, hn, hN)) : {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(1n+p, Ustar.hx_go(_, n), n, True{}, True{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), []) : List<&2, Tar.Wf>}
-          END(F, files)
-    case Con{MD.Md{+name, +data}, +t}:
-      match f:
-        case 0n:
-          +X = Pk.lenn(T.xarchive(MD.mup(Con{MD.Md{name, data}, t})))
-          Arr.C1.Bool.clash.ft({Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(0n, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(Con{MD.Md{name, data}, t}))) : List<&2, Tar.Wf>}, Equal.trans(Bool, False{}, Nat.is_lt(X, 0n), True{}, Equal.sym(Bool, Nat.is_lt(X, 0n), False{}, Arr.V.Lt.no0(X)), hf))
-        case 1n+(+p):
-          match F:
-            case 0n:
-              Arr.C1.Bool.clash.ft({Tar.xt_go(0n, Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(Con{MD.Md{name, data}, t}))) : List<&2, Tar.Wf>}, Equal.trans(Bool, False{}, Nat.is_lt(1n+Nat.double(p), 0n), True{}, Equal.sym(Bool, Nat.is_lt(1n+Nat.double(p), 0n), False{}, Arr.V.Lt.no0(1n+Nat.double(p))), hF))
-            case 1n+(+G):
-              match G:
-                case 0n:
-                  Arr.C1.Bool.clash.ft({Tar.xt_go(1n+0n, Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(Con{MD.Md{name, data}, t}))) : List<&2, Tar.Wf>}, Equal.trans(Bool, False{}, Nat.is_lt(Nat.double(p), 0n), True{}, Equal.sym(Bool, Nat.is_lt(Nat.double(p), 0n), False{}, Arr.V.Lt.no0(Nat.double(p))), hF))
-                case 1n+(+G2):
-                  +sz = BL.len(data)
-                  +L = Pk.lenn(pre)
-                  +B = Lk.Bd(d)
-                  +bp = Ustar.needs_pax(name)
-                  +MB = T.xmember_bytes(name, data)
-                  +Rt = T.xarchive(MD.mup(t))
-                  +HB = BL.str_bytes(Ustar.entry_head(name, sz))
-                  +PD = BL.zeros(U32.to_nat(Ustar.padding(sz)))
-                  +ld = Pk.lenn(data)
-                  +lp = Pk.lenn(PD)
-                  +E = U32.to_nat(Ustar.entry_len(name))
-                  +hc = Arr.BP.and.l(T.nchars_ok(name), BL.bytes_ok(data), Arr.BP.and.l(Bool.and(T.nchars_ok(name), BL.bytes_ok(data)), T.xmembers_ok(MD.mup(t)), ok))
-                  +hbd = Arr.BP.and.r(T.nchars_ok(name), BL.bytes_ok(data), Arr.BP.and.l(Bool.and(T.nchars_ok(name), BL.bytes_ok(data)), T.xmembers_ok(MD.mup(t)), ok))
-                  +okt = Arr.BP.and.r(Bool.and(T.nchars_ok(name), BL.bytes_ok(data)), T.xmembers_ok(MD.mup(t)), ok)
-                  +hok = Arr.BP.and.l(Tar.name_ok(name), nm_ok(MD.mup(t)), sn)
-                  +snt = Arr.BP.and.r(Tar.name_ok(name), nm_ok(MD.mup(t)), sn)
-                  +hb = Arr.BP.and.l(Nat.is_lt(String.length(name), 4097n), Wo.nl_ok(MD.mup(t)), nl)
-                  +nlt = Arr.BP.and.r(Nat.is_lt(String.length(name), 4097n), Wo.nl_ok(MD.mup(t)), nl)
-                  +hne = WX.HNE(name, hok)
-                  +pre2 = BL.app(pre, HB)
-                  +Z = BL.app(data, BL.app(PD, Rt))
-                  +hx2 = Equal.trans(List<&2, U32>, xs, BL.app(pre, BL.app(MB, Rt)), BL.app(pre2, Z), hx, WX.XB(pre, name, data, Rt))
-                  +lp2 = WX.XLP2(pre, name, sz, hc, hb)
-                  +eS = Equal.trans(Nat, Pk.lenn(xs), Nat.add(Pk.lenn(pre2), Nat.add(ld, Pk.lenn(BL.app(PD, Rt)))), Nat.add(Nat.add(Pk.lenn(pre2), ld), Pk.lenn(BL.app(PD, Rt))),
-                    Equal.trans(Nat, Pk.lenn(xs), Nat.add(Pk.lenn(pre2), Pk.lenn(Z)), Nat.add(Pk.lenn(pre2), Nat.add(ld, Pk.lenn(BL.app(PD, Rt)))), Lk.lenx(xs, pre2, Z, hx2), Equal.cong(Nat, Nat, z => Nat.add(Pk.lenn(pre2), z), Pk.lenn(Z), Nat.add(ld, Pk.lenn(BL.app(PD, Rt))), Lk.lenn.app(data, BL.app(PD, Rt)))),
-                    Equal.sym(Nat, Nat.add(Nat.add(Pk.lenn(pre2), ld), Pk.lenn(BL.app(PD, Rt))), Nat.add(Pk.lenn(pre2), Nat.add(ld, Pk.lenn(BL.app(PD, Rt)))), Arr.C4.Nat.add_assoc(Pk.lenn(pre2), ld, Pk.lenn(BL.app(PD, Rt)))))
-                  +hbr = Nt.pref.lt(Pk.lenn(xs), Nat.add(Pk.lenn(pre2), ld), Pk.lenn(BL.app(PD, Rt)), B, eS, hN)
-                  +hld = Nt.ltB(ld, Nat.add(Pk.lenn(pre2), ld), B, Lk.le.addl(Pk.lenn(pre2), ld), hbr)
-                  +hsz = Lk.len.vd(data, d, h2, hld)
-                  +hP2 = Nt.ltB(Pk.lenn(pre2), Nat.add(Pk.lenn(pre2), ld), B, Nt.le.addr(Pk.lenn(pre2), ld), hbr)
-                  +hB = Nt.lt.sub(Nat.add(L, E), Pk.lenn(pre2), B, Equal.sym(Nat, Pk.lenn(pre2), Nat.add(L, E), lp2), hP2)
-                  +hst0 = WX.XST(bp, d, h2, name, off, L, hoff, hb, hB)
-                  +hst = Equal.trans(Nat, U32.to_nat((WX.xoff(bp, name, off) + 512 : U32)), Nat.add(L, E), Pk.lenn(pre2), hst0, Equal.sym(Nat, Pk.lenn(pre2), Nat.add(L, E), lp2))
-                  +hM0 = Equal.trans(Bool, Nat.is_lt(Pk.lenn(pre2), 1n+Pk.lenn(xs)), Nat.is_lt(Pk.lenn(pre2), 1n+Nat.add(Pk.lenn(pre2), Pk.lenn(Z))), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Pk.lenn(pre2), 1n+z), Pk.lenn(xs), Nat.add(Pk.lenn(pre2), Pk.lenn(Z)), Lk.lenx(xs, pre2, Z, hx2)), Nt.le.addr(Pk.lenn(pre2), Pk.lenn(Z)))
-                  +hM = Equal.trans(Bool, Nat.is_lt(Nat.add(L, E), 1n+Pk.lenn(xs)), Nat.is_lt(Pk.lenn(pre2), 1n+Pk.lenn(xs)), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(z, 1n+Pk.lenn(xs)), Nat.add(L, E), Pk.lenn(pre2), Equal.sym(Nat, Pk.lenn(pre2), Nat.add(L, E), lp2)), hM0)
-                  +eh = WX.XEH(bp, d, hd, h2, xs, hl, pre, name, data, Rt, hx, off, hoff, Q, hQ, n, hn, hN, hc, hb, hne, {==}, hM)
-                  +o = WX.xoff(bp, name, off)
-                  +pre1 = BL.app(pre, MB)
-                  +hx1 = Equal.trans(List<&2, U32>, xs, BL.app(pre, BL.app(MB, Rt)), BL.app(pre1, Rt), hx, Equal.sym(List<&2, U32>, BL.app(pre1, Rt), BL.app(pre, BL.app(MB, Rt)), Lk.app.assoc(pre, MB, Rt)))
-                  +hlp = Equal.sym(Nat, lp, U32.to_nat(Ustar.padding(sz)), Lk.lenn.zeros(U32.to_nat(Ustar.padding(sz))))
-                  +hp1 = Nt.pref.lt(Pk.lenn(xs), Pk.lenn(pre1), Pk.lenn(Rt), B, Lk.lenx(xs, pre1, Rt, hx1), hN)
-                  +lpre1 = WX.XLP(pre, name, data, hc, hb)
-                  +hB3 = Nt.lt.sub(Nat.add(Nat.add(Nat.add(L, E), ld), lp), Pk.lenn(pre1), B, Equal.sym(Nat, Pk.lenn(pre1), Nat.add(Nat.add(Nat.add(L, E), ld), lp), lpre1), hp1)
-                  +hoff1 = Equal.trans(Nat, U32.to_nat(Tar.next_off(o, sz)), Nat.add(Nat.add(Nat.add(L, E), ld), lp), Pk.lenn(pre1), WX.XNO(d, h2, o, Nat.add(L, E), hst0, sz, ld, hsz, lp, hlp, hB3), Equal.sym(Nat, Pk.lenn(pre1), Nat.add(Nat.add(Nat.add(L, E), ld), lp), lpre1))
-                  +Q1 = Nat.add(Nat.add(Q, WX.qE(bp, name)), Pk.q4(Nat.add(U32.to_nat(sz), U32.to_nat(Ustar.padding(sz)))))
-                  +hQ1 = Equal.trans(Nat, Nat.double(Nat.double(Q1)), Nat.add(Nat.add(Nat.add(L, E), ld), lp), Pk.lenn(pre1), WX.XQ(Q, L, hQ, name, hb, sz, ld, hsz, lp, hlp), Equal.sym(Nat, Pk.lenn(pre1), Nat.add(Nat.add(Nat.add(L, E), ld), lp), lpre1))
-                  +hf1 = WX.XF(name, data, Rt, p, hc, hb, hf)
-                  +nx = Tar.next_off(o, sz)
-                  +W : Tar.Wf = Tar.Wf{name, data}
-                  Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(2n+G2, Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files)), Tar.xt_go(2n+G2, Tar.Xt{Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AGo{}, files, False{}}}), wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(Con{MD.Md{name, data}, t}))),
-                    Equal.cong(Tar.Xt, List<&2, Tar.Wf>, x => Tar.xt_go(2n+G2, x), Tar.xt_turn(Tar.walk_next(1n+p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, True{}), files), Tar.Xt{Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AGo{}, files, False{}}}, TURNGv1(d, hd, h2, xs, hl, name, data, off, o, n, eh, hok, p, files)),
-                    Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(1n+G2, Tar.xt_turn(Tar.step(Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, BL.len(data), n, True{}, True{}}, Tar.AGo{}), files)), Tar.xt_go(1n+G2, Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{W, files}, False{}}}), wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(Con{MD.Md{name, data}, t}))),
-                      Equal.cong(Tar.Xt, List<&2, Tar.Wf>, x => Tar.xt_go(1n+G2, x), Tar.xt_turn(Tar.step(Tar.SXSay{p, Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), name, o, BL.len(data), n, True{}, True{}}, Tar.AGo{}), files), Tar.Xt{Tar.SXPut{p, o, BL.len(data), n, True{}, True{}}, Tar.Xr{Tar.AArr{Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, [])))}, Con{W, files}, False{}}}, TURNGv2(d, hd, h2, xs, hl, name, data, o, n, pre2, BL.app(PD, Rt), hx2, hst, hsz, hbd, hbr, p, files)),
-                      Equal.trans(List<&2, Tar.Wf>, Tar.xt_go(G2, Tar.xt_turn(Tar.walk_next(p, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), nx, n), n, True{}, True{}), Con{W, files})), wcat(List.reverse(&2, Tar.Wf, Con{W, files}), wfs(MD.mup(t))), wcat(List.reverse(&2, Tar.Wf, files), Con{W, wfs(MD.mup(t))}),
-                        WALKR.T(d, hd, h2, xs, hl, t, p, G2, Con{W, files}, pre1, nx, Q1, n, hn, hN, hx1, hoff1, hQ1, okt, snt, nlt, hf1, hF),
-                        wstep(files, W, wfs(MD.mup(t))))))
-
-# the walk's turns: a member each, two when verbose
-def wf(+vb: Bool, f: Nat) -> Nat:
-  match vb:
-    case True{}:
-      Nat.double(f)
-    case False{}:
-      f
-
-# tar x's walk, verbose or not
-def WALKRv(+vb: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +xs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(xs, [])), Lk.Bd(d)) == True{} : Bool}, c: List<&2, MD.Md>, f: Nat, F: Nat, +files: List<&2, Tar.Wf>, +pre: List<&2, U32>, +off: U32, +Q: Nat, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(xs) : Nat}, +hN: {Nat.is_lt(1n+Pk.lenn(xs), Lk.Bd(d)) == True{} : Bool}, +hx: {xs == BL.app(pre, T.xarchive(MD.mup(c))) : List<&2, U32>}, +hoff: {U32.to_nat(off) == Pk.lenn(pre) : Nat}, +hQ: {Nat.double(Nat.double(Q)) == Pk.lenn(pre) : Nat}, +ok: {T.xmembers_ok(MD.mup(c)) == True{} : Bool}, +sn: {nm_ok(MD.mup(c)) == True{} : Bool}, +nl: {Wo.nl_ok(MD.mup(c)) == True{} : Bool}, +hf: {Nat.is_lt(Pk.lenn(T.xarchive(MD.mup(c))), Nat.mul(f, 512n)) == True{} : Bool}, +hF: {Nat.is_lt(wf(vb, f), 1n+F) == True{} : Bool}) -> {Tar.xt_go(F, Tar.xt_turn(Tar.walk_next(f, Ustar.header_at_x(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(xs, []))), off, n), n, True{}, vb), files)) == wcat(List.reverse(&2, Tar.Wf, files), wfs(MD.mup(c))) : List<&2, Tar.Wf>}:
-  match vb:
-    case True{}:
-      WALKR.T(d, hd, h2, xs, hl, c, f, F, files, pre, off, Q, n, hn, hN, hx, hoff, hQ, ok, sn, nl, hf, hF)
-    case False{}:
-      WALKR(d, hd, h2, xs, hl, c, f, F, files, pre, off, Q, n, hn, hN, hx, hoff, hQ, ok, sn, nl, hf, hF)

@@ -12,12 +12,13 @@ import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../core.bend as Tar
 import ../../bend2-libs/byte-words/lists.bend as BL
+import ../../bend2-libs/u64/u64.bend as U64
 
 # Data mirrors
 # ------------
 
 type TmD is Data:
-  TmD{name: String, size: U32}
+  TmD{name: String, size: U64.U64}
 
 def tup(ts: List<&2, TmD>) -> List<&1, Ustar.Tm>:
   match ts:
@@ -28,7 +29,7 @@ def tup(ts: List<&2, TmD>) -> List<&1, Ustar.Tm>:
 
 type GsD is Data:
   DFiles{ms: List<&2, TmD>}
-  DData{name: String, size: U32, at: U32, rest: List<&2, TmD>}
+  DData{name: String, size: U64.U64, at: U64.U64, rest: List<&2, TmD>}
   DPad{rest: List<&2, TmD>, left: U32}
   DZero{left: U32}
   DDone{}
@@ -46,7 +47,7 @@ def gup(g: GsD) -> Ustar.Gsrc:
     case DDone{}:
       Ustar.GDone{}
 
-def dnext(+n: String, +s: U32, +at: U32, rest: List<&2, TmD>, done: Bool) -> GsD:
+def dnext(+n: String, +s: U64.U64, +at: U64.U64, rest: List<&2, TmD>, done: Bool) -> GsD:
   match done:
     case True{}:
       DPad{rest, Ustar.padding(s)}
@@ -67,7 +68,7 @@ def znext(+left: U32, done: Bool) -> GsD:
     case False{}:
       DZero{left}
 
-def gup.d(+n: String, +s: U32, +at: U32, +rest: List<&2, TmD>, done: Bool) -> {gup(dnext(n, s, at, rest, done)) == Ustar.gs_data_next(n, s, at, tup(rest), done) : Ustar.Gsrc}:
+def gup.d(+n: String, +s: U64.U64, +at: U64.U64, +rest: List<&2, TmD>, done: Bool) -> {gup(dnext(n, s, at, rest, done)) == Ustar.gs_data_next(n, s, at, tup(rest), done) : Ustar.Gsrc}:
   match done:
     case True{}:
       {==}
@@ -91,36 +92,36 @@ def gup.z(+left: U32, done: Bool) -> {gup(znext(left, done)) == Ustar.gs_zero_ne
 # A step's numbers, as fill_go has them
 # -------------------------------------
 
-def dtake(+s: U32, +at: U32, +pos: U32, +lim: U32) -> U32:
-  Tar.pick(U32.is_lt((s - at : U32), (lim - pos : U32)), (s - at : U32), (lim - pos : U32))
+def dtake(+s: U64.U64, +at: U64.U64, +pos: U32, +lim: U32) -> U32:
+  U64.clamp(U64.sub(s, at), (lim - pos : U32))
 
 def ptake(+left: U32, +pos: U32, +lim: U32) -> U32:
   Tar.pick(U32.is_lt(left, (lim - pos : U32)), left, (lim - pos : U32))
 
 # a data step's bytes: what the fill request writes
-def chunk(+W: List<&2, Tar.Wf>, +n: String, +at: U32, +take: U32) -> List<&2, U32>:
-  List.take(&2, U32, List.drop(&2, U32, Tar.look(W, n), U32.to_nat(at)), U32.to_nat(take))
+def chunk(+W: List<&2, Tar.Wf>, +n: String, +at: U64.U64, +take: U32) -> List<&2, U32>:
+  List.take(&2, U32, List.drop(&2, U32, Tar.look(W, n), U64.to_nat(at)), U32.to_nat(take))
 
-def hbytes(+n: String, +s: U32) -> List<&2, U32>:
+def hbytes(+n: String, +s: U64.U64) -> List<&2, U32>:
   BL.str_bytes(Ustar.entry_head(n, s))
 
 # a member's head: written when it fits before lim (Tar.head_src and
 # head_put), else the stream stays at the member
-def hsrc(fits: Bool, +n: String, +s: U32, rest: List<&2, TmD>) -> GsD:
+def hsrc(fits: Bool, +n: String, +s: U64.U64, rest: List<&2, TmD>) -> GsD:
   match fits:
     case True{}:
-      DData{n, s, 0, rest}
+      DData{n, s, U64.zero(), rest}
     case False{}:
       DFiles{Con{TmD{n, s}, rest}}
 
-def hacc(fits: Bool, +n: String, +s: U32, acc: List<&2, U32>) -> List<&2, U32>:
+def hacc(fits: Bool, +n: String, +s: U64.U64, acc: List<&2, U32>) -> List<&2, U32>:
   match fits:
     case True{}:
       Lk.rev_onto(hbytes(n, s), acc)
     case False{}:
       acc
 
-def hpos(fits: Bool, +n: String, +s: U32, +pos: U32) -> U32:
+def hpos(fits: Bool, +n: String, +s: U64.U64, +pos: U32) -> U32:
   match fits:
     case True{}:
       Lk.posn(hbytes(n, s), pos)
@@ -128,13 +129,13 @@ def hpos(fits: Bool, +n: String, +s: U32, +pos: U32) -> U32:
       pos
 
 # where the head ends: entry_len past pos
-def hnext(+n: String, +pos: U32) -> U32:
-  (pos + Ustar.entry_len(n) : U32)
+def hnext(+n: String, +s: U64.U64, +pos: U32) -> U32:
+  (pos + Ustar.entry_len(n, s) : U32)
 
-def hfits(+n: String, +pos: U32, +lim: U32) -> Bool:
-  U32.is_le(hnext(n, pos), lim)
+def hfits(+n: String, +s: U64.U64, +pos: U32, +lim: U32) -> Bool:
+  U32.is_le(hnext(n, s, pos), lim)
 
-def gup.h(fits: Bool, +n: String, +s: U32, +rest: List<&2, TmD>) -> {gup(hsrc(fits, n, s, rest)) == Tar.head_src(fits, n, s, tup(rest)) : Ustar.Gsrc}:
+def gup.h(fits: Bool, +n: String, +s: U64.U64, +rest: List<&2, TmD>) -> {gup(hsrc(fits, n, s, rest)) == Tar.head_src(fits, n, s, tup(rest)) : Ustar.Gsrc}:
   match fits:
     case True{}:
       {==}
@@ -165,16 +166,16 @@ def pf(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W:
     case 1n+p, True{}, DFiles{Con{TmD{name, size}, rest}}:
       +nm = name
       +sz = size
-      +ft = hfits(nm, pos, lim)
-      pf(p, Bool.and(ft, U32.is_lt(hnext(nm, pos), lim)), hsrc(ft, nm, sz, rest), hacc(ft, nm, sz, acc), hpos(ft, nm, sz, pos), lim, W)
+      +ft = hfits(nm, sz, pos, lim)
+      pf(p, Bool.and(ft, U32.is_lt(hnext(nm, sz, pos), lim)), hsrc(ft, nm, sz, rest), hacc(ft, nm, sz, acc), hpos(ft, nm, sz, pos), lim, W)
     case 1n+p, True{}, DData{name, size, at, rest}:
       +nm = name
       +sz = size
       +aa = at
       +take = dtake(sz, aa, pos, lim)
-      +next_at = (aa + take : U32)
+      +next_at = U64.add_u32(aa, take)
       +next_pos = (pos + take : U32)
-      pk(pf(p, U32.is_lt(next_pos, lim), dnext(nm, sz, next_at, rest, U32.is_eq(next_at, sz)), Lk.rev_onto(chunk(W, nm, aa, take), acc), next_pos, lim, W))
+      pk(pf(p, U32.is_lt(next_pos, lim), dnext(nm, sz, next_at, rest, U64.eq(next_at, sz)), Lk.rev_onto(chunk(W, nm, aa, take), acc), next_pos, lim, W))
     case 1n+p, True{}, DPad{rest, left}:
       +ll = left
       +take = ptake(ll, pos, lim)
@@ -227,11 +228,11 @@ def room(+D: Nat, +xs: List<&2, U32>, +acc: List<&2, U32>) -> Bool:
 
 # a header's write: room past it for put_str's growth test, and its
 # characters bytes
-def hroom(+D: Nat, +n: String, +s: U32, +acc: List<&2, U32>) -> Bool:
+def hroom(+D: Nat, +n: String, +s: U64.U64, +acc: List<&2, U32>) -> Bool:
   Bool.and(Nat.is_lt(Nat.add(16n, Pk.lenn(Lk.rev_onto(hbytes(n, s), acc))), Lk.Bd(D)), BL.chars_ok(Ustar.entry_head(n, s)))
 
 # only a head that is written needs its room
-def hroomf(fits: Bool, +D: Nat, +n: String, +s: U32, +acc: List<&2, U32>) -> Bool:
+def hroomf(fits: Bool, +D: Nat, +n: String, +s: U64.U64, +acc: List<&2, U32>) -> Bool:
   match fits:
     case True{}:
       hroom(D, n, s, acc)
@@ -252,20 +253,20 @@ def pok(f: Nat, more: Bool, g: GsD, acc: List<&2, U32>, +pos: U32, +lim: U32, +W
       +nm = name
       +sz = size
       +ac = acc
-      +ft = hfits(nm, pos, lim)
-      Bool.and(at0(pos, ac), Bool.and(hroomf(ft, D, nm, sz, ac), pok(p, Bool.and(ft, U32.is_lt(hnext(nm, pos), lim)), hsrc(ft, nm, sz, rest), hacc(ft, nm, sz, ac), hpos(ft, nm, sz, pos), lim, W, D)))
+      +ft = hfits(nm, sz, pos, lim)
+      Bool.and(at0(pos, ac), Bool.and(hroomf(ft, D, nm, sz, ac), pok(p, Bool.and(ft, U32.is_lt(hnext(nm, sz, pos), lim)), hsrc(ft, nm, sz, rest), hacc(ft, nm, sz, ac), hpos(ft, nm, sz, pos), lim, W, D)))
     case 1n+p, True{}, DData{name, size, at, rest}:
       +nm = name
       +sz = size
       +aa = at
       +ac = acc
       +take = dtake(sz, aa, pos, lim)
-      +next_at = (aa + take : U32)
+      +next_at = U64.add_u32(aa, take)
       +next_pos = (pos + take : U32)
       Bool.and(at0(pos, ac), Bool.and(room(D, chunk(W, nm, aa, take), ac),
-        Bool.and(Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm))),
-        Bool.and(Nat.is_eq(U32.to_nat(next_at), Nat.add(U32.to_nat(aa), U32.to_nat(take))),
-        pok(p, U32.is_lt(next_pos, lim), dnext(nm, sz, next_at, rest, U32.is_eq(next_at, sz)), Lk.rev_onto(chunk(W, nm, aa, take), ac), next_pos, lim, W, D)))))
+        Bool.and(Nat.is_eq(U64.to_nat(sz), Pk.lenn(Tar.look(W, nm))),
+        Bool.and(Nat.is_eq(U64.to_nat(next_at), Nat.add(U64.to_nat(aa), U32.to_nat(take))),
+        pok(p, U32.is_lt(next_pos, lim), dnext(nm, sz, next_at, rest, U64.eq(next_at, sz)), Lk.rev_onto(chunk(W, nm, aa, take), ac), next_pos, lim, W, D)))))
     case 1n+p, True{}, DPad{rest, left}:
       +ll = left
       +take = ptake(ll, pos, lim)
@@ -298,7 +299,7 @@ def gs(+W: List<&2, Tar.Wf>, g: GsD) -> List<&2, U32>:
     case DFiles{ts}:
       ms(W, ts)
     case DData{n, s, at, rest}:
-      BL.app(List.drop(&2, U32, Tar.look(W, n), U32.to_nat(at)), BL.app(BL.zeros(U32.to_nat(Ustar.padding(s))), ms(W, rest)))
+      BL.app(List.drop(&2, U32, Tar.look(W, n), U64.to_nat(at)), BL.app(BL.zeros(U32.to_nat(Ustar.padding(s))), ms(W, rest)))
     case DPad{rest, left}:
       BL.app(BL.zeros(U32.to_nat(left)), ms(W, rest))
     case DZero{left}:

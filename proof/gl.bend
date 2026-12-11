@@ -12,6 +12,8 @@ import ./fm.bend as M
 import ./cm.bend as CM
 import ../../bend2-libs/byte-words/lists.bend as BL
 import ../../bend2-libs/proof-kit/lists.bend as Lk
+import ../../bend2-libs/u64/u64.bend as U64
+import ../../bend2-libs/u64/PROOF.bend as UP
 
 # the manifest of xs, in order
 def tms(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> List<&2, M.TmD>:
@@ -20,7 +22,7 @@ def tms(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> List<&2, M.TmD>:
       []
     case Con{h, t}:
       +nm = h
-      M.TmD{nm, Tar.llen(Tar.look(W, nm), 0)} <> tms(W, t)
+      M.TmD{nm, T.size_of(Tar.look(W, nm))} <> tms(W, t)
 
 # the manifest of xs as tar c is told it (sizes by Tar.fsize)
 def tmsL(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> List<&2, M.TmD>:
@@ -54,46 +56,81 @@ def MEM(+W: List<&2, Tar.Wf>, +xs: List<&2, String>) -> {List.reverse(&2, M.TmD,
 # Sizes
 # -----
 
-# every file of xs at most 2^30 bytes, as tar c is told
+# every size tar c is told is below 2^64 - 1: one more does not carry
 def small(+W: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
   match xs:
     case Nil{}:
       True{}
     case Con{h, t}:
       +nm = h
-      Bool.and(U32.is_le(CM.sz(W, nm), 1073741824), small(W, t))
+      Bool.and(Bool.not(U64.carry(CM.sz(W, nm), U64.from_u32(1))), small(W, t))
 
-# a size at most 2^30 is the length, and the file at most 2^30 bytes
-def FSZb(+xs: List<&2, U32>, u: Bool, +e: {Tar.under(xs, 0) == u : Bool}, +h: {U32.is_le(Tar.fsize(xs), 1073741824) == True{} : Bool}) -> {Tar.fsize(xs) == Tar.llen(xs, 0) : U32}:
-  match u:
+def nt0(b: Bool, h: {Bool.not(b) == True{} : Bool}) -> {b == False{} : Bool}:
+  match b:
     case True{}:
-      Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(xs, 0), 4294967295), Tar.under(xs, 0), True{}, e)
+      Arr.C1.Bool.clash.ft({True{} == False{} : Bool}, h)
     case False{}:
-      Arr.C1.Bool.clash.ft({Tar.fsize(xs) == Tar.llen(xs, 0) : U32}, Equal.trans(Bool, False{}, U32.is_le(Tar.fsize(xs), 1073741824), True{}, Equal.cong(U32, Bool, z => U32.is_le(z, 1073741824), 4294967295, Tar.fsize(xs), Equal.sym(U32, Tar.fsize(xs), 4294967295, Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(xs, 0), 4294967295), Tar.under(xs, 0), False{}, e))), h))
+      {==}
 
-def FSZ(+xs: List<&2, U32>, +h: {U32.is_le(Tar.fsize(xs), 1073741824) == True{} : Bool}) -> {Tar.fsize(xs) == Tar.llen(xs, 0) : U32}:
-  FSZb(xs, Tar.under(xs, 0), {==}, h)
+# a count whose next step carries stays put
+def LSAT(xs: List<&2, U32>, +acc: U64.U64, +hb: {U64.carry(acc, U64.from_u32(1)) == True{} : Bool}) -> {Tar.len64(xs, acc) == acc : U64.U64}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      %Equal.sym(Bool, U64.carry(acc, U64.from_u32(1)), True{}, hb) : {Tar.len64(t, Bool.pick(U64.U64, _, acc, U64.add(acc, U64.from_u32(1)))) == acc : U64.U64}
+      LSAT(t, acc, hb)
 
-def FUNb(+xs: List<&2, U32>, u: Bool, +e: {Tar.under(xs, 0) == u : Bool}, +h: {U32.is_le(Tar.fsize(xs), 1073741824) == True{} : Bool}) -> {Tar.under(xs, 0) == True{} : Bool}:
-  match u:
-    case True{}:
-      e
-    case False{}:
-      Arr.C1.Bool.clash.ft({Tar.under(xs, 0) == True{} : Bool}, Equal.trans(Bool, False{}, U32.is_le(Tar.fsize(xs), 1073741824), True{}, Equal.cong(U32, Bool, z => U32.is_le(z, 1073741824), 4294967295, Tar.fsize(xs), Equal.sym(U32, Tar.fsize(xs), 4294967295, Equal.cong(Bool, U32, c => Tar.pick(c, Tar.llen(xs, 0), 4294967295), Tar.under(xs, 0), False{}, e))), h))
+def LENb(xs: List<&2, U32>, b: Bool, +acc: U64.U64, +eb: {U64.carry(acc, U64.from_u32(1)) == b : Bool}, +h: {U64.carry(Tar.len64(xs, acc), U64.from_u32(1)) == False{} : Bool}) -> {U64.to_nat(Tar.len64(xs, acc)) == Nat.add(U64.to_nat(acc), Pk.lenn(xs)) : Nat}:
+  match xs, b:
+    case Nil{}, b:
+      Equal.sym(Nat, Nat.add(U64.to_nat(acc), 0n), U64.to_nat(acc), Arr.C4.Nat.add_zero(U64.to_nat(acc)))
+    case Con{hd, +t}, True{}:
+      %Equal.sym(Bool, U64.carry(acc, U64.from_u32(1)), True{}, eb) : {U64.to_nat(Tar.len64(t, Bool.pick(U64.U64, _, acc, U64.add(acc, U64.from_u32(1))))) == Nat.add(U64.to_nat(acc), 1n+Pk.lenn(t)) : Nat}
+      +e1 = Equal.cong(U64.U64, Bool, z => U64.carry(z, U64.from_u32(1)), Tar.len64(t, acc), acc, LSAT(t, acc, eb))
+      +h1 = Equal.trans(Bool, U64.carry(Tar.len64(t, Bool.pick(U64.U64, True{}, acc, U64.add(acc, U64.from_u32(1)))), U64.from_u32(1)), U64.carry(Tar.len64(t, Bool.pick(U64.U64, U64.carry(acc, U64.from_u32(1)), acc, U64.add(acc, U64.from_u32(1)))), U64.from_u32(1)), False{},
+        Equal.cong(Bool, Bool, c => U64.carry(Tar.len64(t, Bool.pick(U64.U64, c, acc, U64.add(acc, U64.from_u32(1)))), U64.from_u32(1)), True{}, U64.carry(acc, U64.from_u32(1)), Equal.sym(Bool, U64.carry(acc, U64.from_u32(1)), True{}, eb)), h)
+      Arr.C1.Bool.clash.tf({U64.to_nat(Tar.len64(t, acc)) == Nat.add(U64.to_nat(acc), 1n+Pk.lenn(t)) : Nat}, Equal.trans(Bool, True{}, U64.carry(acc, U64.from_u32(1)), False{}, Equal.sym(Bool, U64.carry(acc, U64.from_u32(1)), True{}, eb), Equal.trans(Bool, U64.carry(acc, U64.from_u32(1)), U64.carry(Tar.len64(t, acc), U64.from_u32(1)), False{}, Equal.sym(Bool, U64.carry(Tar.len64(t, acc), U64.from_u32(1)), U64.carry(acc, U64.from_u32(1)), e1), h1)))
+    case Con{hd, +t}, False{}:
+      %Equal.sym(Bool, U64.carry(acc, U64.from_u32(1)), False{}, eb) : {U64.to_nat(Tar.len64(t, Bool.pick(U64.U64, _, acc, U64.add(acc, U64.from_u32(1))))) == Nat.add(U64.to_nat(acc), 1n+Pk.lenn(t)) : Nat}
+      +a1 = U64.add(acc, U64.from_u32(1))
+      +A = U64.to_nat(acc)
+      +L = Pk.lenn(t)
+      +h1 = Equal.trans(Bool, U64.carry(Tar.len64(t, Bool.pick(U64.U64, False{}, acc, U64.add(acc, U64.from_u32(1)))), U64.from_u32(1)), U64.carry(Tar.len64(t, Bool.pick(U64.U64, U64.carry(acc, U64.from_u32(1)), acc, U64.add(acc, U64.from_u32(1)))), U64.from_u32(1)), False{},
+        Equal.cong(Bool, Bool, c => U64.carry(Tar.len64(t, Bool.pick(U64.U64, c, acc, U64.add(acc, U64.from_u32(1)))), U64.from_u32(1)), False{}, U64.carry(acc, U64.from_u32(1)), Equal.sym(Bool, U64.carry(acc, U64.from_u32(1)), False{}, eb)), h)
+      +ih = LENb(t, U64.carry(a1, U64.from_u32(1)), a1, {==}, h1)
+      +ea = Equal.cong(Nat, Nat, z => Nat.add(z, L), U64.to_nat(a1), Nat.add(A, 1n), UP.ADDNC(acc, U64.from_u32(1), eb))
+      Equal.trans(Nat, U64.to_nat(Tar.len64(t, a1)), Nat.add(U64.to_nat(a1), L), Nat.add(A, 1n+L), ih,
+        Equal.trans(Nat, Nat.add(U64.to_nat(a1), L), Nat.add(Nat.add(A, 1n), L), Nat.add(A, 1n+L), ea, Arr.C4.Nat.add_assoc(A, 1n, L)))
 
-def FUN(+xs: List<&2, U32>, +h: {U32.is_le(Tar.fsize(xs), 1073741824) == True{} : Bool}) -> {Tar.under(xs, 0) == True{} : Bool}:
-  FUNb(xs, Tar.under(xs, 0), {==}, h)
+# a count that ends below 2^64 - 1 is exact
+def LEN(xs: List<&2, U32>, +acc: U64.U64, +h: {U64.carry(Tar.len64(xs, acc), U64.from_u32(1)) == False{} : Bool}) -> {U64.to_nat(Tar.len64(xs, acc)) == Nat.add(U64.to_nat(acc), Pk.lenn(xs)) : Nat}:
+  LENb(xs, U64.carry(acc, U64.from_u32(1)), acc, {==}, h)
 
-# with every size at most 2^30, the manifest tar c is told is the files'
+def LL(xs: List<&2, U32>) -> {Pk.lenn(xs) == List.length(&2, U32, xs) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      Equal.cong(Nat, Nat, z => 1n+z, Pk.lenn(t), List.length(&2, U32, t), LL(t))
+
+# such a size is the file's (T.size_of)
+def FSZ(+xs: List<&2, U32>, +h: {U64.carry(Tar.fsize(xs), U64.from_u32(1)) == False{} : Bool}) -> {Tar.fsize(xs) == T.size_of(xs) : U64.U64}:
+  +e1 = Equal.trans(Nat, U64.to_nat(Tar.fsize(xs)), Pk.lenn(xs), List.length(&2, U32, xs), LEN(xs, U64.zero(), h), LL(xs))
+  Equal.trans(U64.U64, Tar.fsize(xs), U64.from_nat(U64.to_nat(Tar.fsize(xs))), T.size_of(xs), Equal.sym(U64.U64, U64.from_nat(U64.to_nat(Tar.fsize(xs))), Tar.fsize(xs), UP.FROMTO(Tar.fsize(xs))),
+    Equal.cong(Nat, U64.U64, z => U64.from_nat(z), U64.to_nat(Tar.fsize(xs)), List.length(&2, U32, xs), e1))
+
+# with every size below 2^64 - 1, the manifest tar c is told is the files'
 def TL(+W: List<&2, Tar.Wf>, xs: List<&2, String>, +h: {small(W, xs) == True{} : Bool}) -> {tmsL(W, xs) == tms(W, xs) : List<&2, M.TmD>}:
   match xs:
     case Nil{}:
       {==}
     case Con{+x, +t}:
-      +e = FSZ(Tar.look(W, x), Arr.BP.and.l(U32.is_le(CM.sz(W, x), 1073741824), small(W, t), h))
-      Equal.trans(List<&2, M.TmD>, Con{M.TmD{x, CM.sz(W, x)}, tmsL(W, t)}, Con{M.TmD{x, Tar.llen(Tar.look(W, x), 0)}, tmsL(W, t)}, Con{M.TmD{x, Tar.llen(Tar.look(W, x), 0)}, tms(W, t)},
-        Equal.cong(U32, List<&2, M.TmD>, z => Con{M.TmD{x, z}, tmsL(W, t)}, CM.sz(W, x), Tar.llen(Tar.look(W, x), 0), e),
-        Equal.cong(List<&2, M.TmD>, List<&2, M.TmD>, z => Con{M.TmD{x, Tar.llen(Tar.look(W, x), 0)}, z}, tmsL(W, t), tms(W, t), TL(W, t, Arr.BP.and.r(U32.is_le(CM.sz(W, x), 1073741824), small(W, t), h))))
+      +c = Bool.not(U64.carry(CM.sz(W, x), U64.from_u32(1)))
+      +e = FSZ(Tar.look(W, x), nt0(U64.carry(CM.sz(W, x), U64.from_u32(1)), Arr.BP.and.l(c, small(W, t), h)))
+      Equal.trans(List<&2, M.TmD>, Con{M.TmD{x, CM.sz(W, x)}, tmsL(W, t)}, Con{M.TmD{x, T.size_of(Tar.look(W, x))}, tmsL(W, t)}, Con{M.TmD{x, T.size_of(Tar.look(W, x))}, tms(W, t)},
+        Equal.cong(U64.U64, List<&2, M.TmD>, z => Con{M.TmD{x, z}, tmsL(W, t)}, CM.sz(W, x), T.size_of(Tar.look(W, x)), e),
+        Equal.cong(List<&2, M.TmD>, List<&2, M.TmD>, z => Con{M.TmD{x, T.size_of(Tar.look(W, x))}, z}, tmsL(W, t), tms(W, t), TL(W, t, Arr.BP.and.r(c, small(W, t), h))))
 
 # Names
 # -----
@@ -152,7 +189,7 @@ def lk.me(+n: String, +b: List<&2, U32>, +t: List<&2, Tar.Wf>) -> {Tar.look(Con{
 
 # one member's bytes, then rest, as ms writes them
 def mb(+n: String, +x: List<&2, U32>, +rest: List<&2, U32>) -> List<&2, U32>:
-  BL.app(M.hbytes(n, Tar.llen(x, 0)), BL.app(x, BL.app(BL.zeros(U32.to_nat(Ustar.padding(Tar.llen(x, 0)))), rest)))
+  BL.app(M.hbytes(n, T.size_of(x)), BL.app(x, BL.app(BL.zeros(U32.to_nat(Ustar.padding(T.size_of(x)))), rest)))
 
 # past a file whose name xs do not have, ms is the same
 def SH(+n: String, +b: List<&2, U32>, +t: List<&2, Tar.Wf>, xs: List<&2, String>, +h: {Wo.fresh(n, xs) == True{} : Bool}) -> {M.ms(Con{Tar.Wf{n, b}, t}, tms(Con{Tar.Wf{n, b}, t}, xs)) == M.ms(t, tms(t, xs)) : List<&2, U32>}:
@@ -177,13 +214,11 @@ def ll.len(xs: List<&2, U32>, +a: U32) -> {Tar.llen(xs, a) == BL.len_go(xs, a) :
 # a member as ms writes it is T's member_bytes
 def MB(+n: String, +b: List<&2, U32>, +rest: List<&2, U32>) -> {mb(n, b, rest) == BL.app(T.xmember_bytes(n, b), rest) : List<&2, U32>}:
   -L = List<&2, U32>
-  +hb = BL.str_bytes(Ustar.entry_head(n, BL.len(b)))
-  +z = BL.zeros(U32.to_nat(Ustar.padding(BL.len(b))))
-  +e1 = Equal.cong(U32, L, k => BL.app(BL.str_bytes(Ustar.entry_head(n, k)), BL.app(b, BL.app(BL.zeros(U32.to_nat(Ustar.padding(k))), rest))), Tar.llen(b, 0), BL.len(b), ll.len(b, 0))
+  +hb = BL.str_bytes(Ustar.entry_head(n, T.size_of(b)))
+  +z = BL.zeros(U32.to_nat(Ustar.padding(T.size_of(b))))
   +e2 = Equal.cong(L, L, w => BL.app(hb, w), BL.app(b, BL.app(z, rest)), BL.app(BL.app(b, z), rest), Equal.sym(L, BL.app(BL.app(b, z), rest), BL.app(b, BL.app(z, rest)), Lk.app.assoc(b, z, rest)))
   +e3 = Equal.sym(L, BL.app(BL.app(hb, BL.app(b, z)), rest), BL.app(hb, BL.app(BL.app(b, z), rest)), Lk.app.assoc(hb, BL.app(b, z), rest))
-  Equal.trans(L, mb(n, b, rest), BL.app(hb, BL.app(b, BL.app(z, rest))), BL.app(BL.app(hb, BL.app(b, z)), rest), e1,
-    Equal.trans(L, BL.app(hb, BL.app(b, BL.app(z, rest))), BL.app(hb, BL.app(BL.app(b, z), rest)), BL.app(BL.app(hb, BL.app(b, z)), rest), e2, e3))
+  Equal.trans(L, BL.app(hb, BL.app(b, BL.app(z, rest))), BL.app(hb, BL.app(BL.app(b, z), rest)), BL.app(BL.app(hb, BL.app(b, z)), rest), e2, e3)
 
 # the stream of a world's manifest is its archive
 def GL(+W: List<&2, Tar.Wf>, +h: {Wo.distinct(W) == True{} : Bool}) -> {M.ms(W, tms(W, Wo.names(W))) == T.xarchive(Wo.members(W)) : List<&2, U32>}:

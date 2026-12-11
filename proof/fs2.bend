@@ -8,6 +8,7 @@ import ../../bend2-libs/proof-kit/lists.bend as Lk
 import ../../bend2-libs/ustar/ustar.bend as Ustar
 import ../../bend2-libs/byte-words/words.bend as Words
 import ../core.bend as Tar
+import ../../bend2-libs/u64/u64.bend as U64
 import ./cm.bend as CM
 import ./fm.bend as M
 import ./fs1.bend as F1
@@ -32,7 +33,7 @@ def pkFR(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} 
 
 # the fill, request by request
 # a head step's sink, written or not
-def FS.h(ft: Bool, +nm: String, +sz: U32, +acc: List<&2, U32>, +pos: U32, +D: Nat, +hd: {Nat.is_lt(D, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hr: {M.hroomf(ft, D, nm, sz, acc) == True{} : Bool})
+def FS.h(ft: Bool, +nm: String, +sz: U64.U64, +acc: List<&2, U32>, +pos: U32, +D: Nat, +hd: {Nat.is_lt(D, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+D, 32n) == True{} : Bool}, +hP: {U32.to_nat(pos) == Pk.lenn(acc) : Nat}, +hr: {M.hroomf(ft, D, nm, sz, acc) == True{} : Bool})
     -> {Tar.head_put(ft, nm, sz, Words.Sink{Arr.AR.toArr(Pk.packr(D, acc)), U32.shln(1, D), pos}) == Words.Sink{Arr.AR.toArr(Pk.packr(D, M.hacc(ft, nm, sz, acc))), U32.shln(1, D), M.hpos(ft, nm, sz, pos)} : Words.Sink}:
   match ft:
     case True{}:
@@ -92,8 +93,8 @@ def FS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : 
       +lim = (dict + pay : U32)
       +c = CM.cfg(vb, ot, gz, level, dep, pay)
       +cap = Tar.batch_cap(dep)
-      +ft = M.hfits(nm, pos, lim)
-      +m1 = Bool.and(ft, U32.is_lt(M.hnext(nm, pos), lim))
+      +ft = M.hfits(nm, sz, pos, lim)
+      +m1 = Bool.and(ft, U32.is_lt(M.hnext(nm, sz, pos), lim))
       +g1 = M.hsrc(ft, nm, sz, rest)
       +a1 = M.hacc(ft, nm, sz, acc)
       +p1 = M.hpos(ft, nm, sz, pos)
@@ -121,19 +122,19 @@ def FS(+vb: Bool, +ot: String, +hot: {String.eq(ot, "/dev/stdout") == False{} : 
       +c = CM.cfg(vb, ot, gz, level, dep, pay)
       +cap = Tar.batch_cap(dep)
       +take = M.dtake(sz, aa, pos, lim)
-      +nx = (aa + take : U32)
+      +nx = U64.add_u32(aa, take)
       +np = (pos + take : U32)
       +C = M.chunk(W, nm, aa, take)
       +a1 = Lk.rev_onto(C, acc)
-      +b = U32.is_eq(nx, sz)
+      +b = U64.eq(nx, sz)
       +g1 = M.dnext(nm, sz, nx, rest, b)
       +m1 = U32.is_lt(np, lim)
       +R1 = M.pf(p, m1, g1, a1, np, lim, W)
       +K1 = Nat.add(M.pf.k(R1), q)
       +P1 = M.at0(pos, acc)
       +P2 = M.room(D, C, acc)
-      +P3 = Nat.is_eq(U32.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
-      +P4 = Nat.is_eq(U32.to_nat(nx), Nat.add(U32.to_nat(aa), U32.to_nat(take)))
+      +P3 = Nat.is_eq(U64.to_nat(sz), Pk.lenn(Tar.look(W, nm)))
+      +P4 = Nat.is_eq(U64.to_nat(nx), Nat.add(U64.to_nat(aa), U32.to_nat(take)))
       +P5 = M.pok(p, m1, g1, a1, np, lim, W, D)
       +k2 = F1.andr(P1, Bool.and(P2, Bool.and(P3, Bool.and(P4, P5))), h)
       +k3 = F1.andr(P2, Bool.and(P3, Bool.and(P4, P5)), k2)

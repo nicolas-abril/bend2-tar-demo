@@ -3,10 +3,10 @@
 import Base
 import ./core.bend as Tar
 import ../bend2-libs/ustar/tar.bend as T
-import ../bend2-libs/gzip-frame/gzip.bend as Gzip
+import ../bend2-libs/gzip-frame/SPEC.bend as G
 import ../bend2-libs/crc32/crc32.bend as Crc32
-import ../bend2-libs/byte-words/words.bend as Words
 import ../bend2-libs/byte-words/lists.bend as BL
+import ../bend2-libs/u64/u64.bend as U64
 
 # the files' names, in order: what tar c is given
 def names(ws: List<&2, Tar.Wf>) -> List<&2, String>:
@@ -57,12 +57,6 @@ def nl_ok(ms: List<&1, T.Member>) -> Bool:
     case Con{T.Member{name, data}, t}:
       Bool.and(Nat.is_lt(String.length(name), 4097n), nl_ok(t))
 
-# distinct names of at most 4096 bytes, no NUL, characters and data bytes
-# below 256 (T.xmembers_ok), and the archive tar c writes (a pax block
-# before a long or magic name) at most 2^30 bytes (BL.large)
-def world_ok(+ws: List<&2, Tar.Wf>) -> Bool:
-  Bool.and(distinct(ws), Bool.and(T.xmembers_ok(members(ws)), Bool.and(nl_ok(members(ws)), BL.large(T.xarchive(members(ws))))))
-
 # every file's name is one tar x writes as it is: relative, not empty, no
 # ".." component (Tar.name_ok)
 def safe_all(fs: List<&2, Tar.Wf>) -> Bool:
@@ -74,36 +68,45 @@ def safe_all(fs: List<&2, Tar.Wf>) -> Bool:
 
 # What tar c checks before it writes anything (Tar.ck_go); it dies on a
 # world that fails it. size_of is the size tar c is told for a name: the
-# first file of that name, its length (2^32 - 1 past 2^30 bytes, Tar.fsize).
-def size_of(+ws: List<&2, Tar.Wf>, +n: String) -> U32:
+# first file of that name, its length (2^64 - 1 for a longer one,
+# Tar.fsize).
+def size_of(+ws: List<&2, Tar.Wf>, +n: String) -> U64.U64:
   Tar.fsize(Tar.look(ws, n))
 
-# each name safe (Tar.name_ok), at most 4096 bytes (Tar.fits), its file
-# at most 2^30 bytes (Tar.tm_ok), and none of the later names (Tar.unseen)
-def good(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> Bool:
+# each name safe (Tar.name_ok) and at most 4096 bytes (Tar.tm_ok), and
+# none of the later names (Tar.unseen)
+def good(xs: List<&2, String>) -> Bool:
   match xs:
     case Nil{}:
       True{}
     case Con{h, +t}:
       +nm = h
-      Bool.and(Bool.and(Tar.tm_ok(nm, size_of(ws, nm)), Tar.unseen(nm, t)), good(ws, t))
+      Bool.and(Bool.and(Tar.tm_ok(nm), Tar.unseen(nm, t)), good(t))
 
 # the archive's members' bytes (a head, the data, its padding each),
-# summed from the last name, saturated at 2^30 + 1 (Tar.tot_add)
-def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U32:
+# summed from the last name, saturated at 2^62 + 1 (Tar.tot_add)
+def total(+ws: List<&2, Tar.Wf>, xs: List<&2, String>) -> U64.U64:
   match xs:
     case Nil{}:
-      0
+      U64.zero()
     case Con{h, t}:
       +nm = h
       Tar.tot_add(total(ws, t), nm, size_of(ws, nm))
 
-# tar c of the world's names goes ahead: every member good (a long name,
+# tar c of the world's names goes ahead: every name good (a long name,
 # or one with gzip's magic, goes in a pax header), and the archive
-# (members and two zero blocks) at most 2^30 bytes
+# (members and two zero blocks) at most 2^62 bytes
 def create_ok(+ws: List<&2, Tar.Wf>) -> Bool:
   +ns = names(ws)
-  Bool.and(good(ws, ns), Tar.room(total(ws, ns)))
+  Bool.and(good(ns), Tar.room(total(ws, ns)))
+
+# distinct names of at most 4096 bytes, no NUL, characters and data bytes
+# below 256 (T.xmembers_ok), and a world tar c goes ahead on (create_ok:
+# the archive it writes is at most 2^62 bytes). (Used by the proofs only;
+# the bound stays a U64 comparison, so no proof ever unfolds a closed
+# 2^62.)
+def world_ok(+ws: List<&2, Tar.Wf>) -> Bool:
+  Bool.and(distinct(ws), Bool.and(T.xmembers_ok(members(ws)), Bool.and(nl_ok(members(ws)), create_ok(ws))))
 
 # Command lines
 # -------------
@@ -220,13 +223,9 @@ def x_args(z: Bool, v: Bool, +f: String) -> List<&2, String>:
   "tar" <> String.append("-x", String.append(zs(z), String.append(vs(v), "f"))) <> f <> []
 
 # gzip'd input: tar x takes its input as gzip'd when asked to (z) or when
-# it starts with gzip's magic, reading it as Tar.run_extract does. (Which
-# gzip input is bad is gralha-gzip-frame's SPEC.bend's Damaged; see LAWS'
-# tar_gz_bad.)
-def gz_in_peek(r: Array<U32> & Bool, gz: Bool) -> Bool:
-  (a, magic) = r
-  gz || magic
-
+# its first two bytes are gzip's magic 31, 139 (gralha-gzip-frame's
+# SPEC.bend ids_ok: ID1 ID2), as Tar.run_extract's test on its first window
+# reads them. (Which gzip input is bad is gralha-gzip-frame's SPEC.bend's
+# Damaged; see LAWS' tar_gz_bad.)
 def gz_in(+bytes: List<&2, U32>, gz: Bool) -> Bool:
-  +n = Tar.llen(bytes, 0)
-  gz_in_peek(Gzip.is_gzip(Tar.wb_go(bytes, Array.new(U32, Words.depth_for(((n >> 2n) + 4 : U32)), 0), 0)), gz)
+  gz || G.ids_ok(bytes)

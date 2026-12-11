@@ -19,6 +19,7 @@
 import Base
 import ../bend2-libs/byte-words/io.bend as WIO
 import ./core.bend as Tar
+import ../bend2-libs/u64/u64.bend as U64
 
 # one request q, performed, and its answer fed to the machine, whose next
 # request goes to k; a finished run (QDie, QDone) ends here
@@ -31,11 +32,11 @@ def one(q: Tar.Req, st: Tar.St, k: Tar.Go -> IO(Unit)) -> IO(Unit):
     case Tar.QThreads{}:
       IO.bind(U32, Unit, IO.thread_count(), x => k(Tar.step(st, Tar.ANum{x})))
     case Tar.QSize{name}:
-      IO.bind(U32, Unit, WIO.file_size(name), x => k(Tar.step(st, Tar.ANum{x})))
-    case Tar.QRead{name}:
-      IO.bind(Array<U32> & U32, Unit, WIO.read(name), x => k(Tar.step(st, Tar.AData{x})))
-    case Tar.QFill{name, off, a, start, n}:
-      IO.bind(Array<U32>, Unit, WIO.fill_at(name, off, a, start, n), x => k(Tar.step(st, Tar.AArr{x})))
+      IO.bind(U32 & U32, Unit, WIO.file_size64(name), x => k(Tar.step(st, Tar.ans_size(x))))
+    case Tar.QFill{name, +off, a, start, n}:
+      IO.bind(Array<U32>, Unit, WIO.fill_at64(name, U64.high(off), U64.low(off), a, start, n), x => k(Tar.step(st, Tar.AArr{x})))
+    case Tar.QFillIn{name, off, a, start, n}:
+      IO.bind(Array<U32> & U32, Unit, WIO.fill_in(a, start, n), x => k(Tar.step(st, Tar.AData{x})))
     case Tar.QPut{name, a, start, n}:
       IO.bind(Array<U32>, Unit, WIO.write(name, a, start, n), x => k(Tar.step(st, Tar.AArr{x})))
     case Tar.QAppend{name, a, start, n}:
