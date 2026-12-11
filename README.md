@@ -155,7 +155,8 @@ condition is that the world's files are byte strings (`T.xmembers_ok`).
   `{Wo.safe_all(Tar.run_extract(bytes, gz)) == True{} : Bool}`.
 - `tar_gz_bad`: gzip'd input that gralha-gzip-frame's SPEC calls damaged
   (`G.Damaged`: a member whose CRC-32 or ISIZE disagrees with its data, or
-  bytes that cannot begin a member) makes tar x die, reporting it with exit
+  bytes that cannot begin a member, or a member whose CM is not 8 or whose
+  FLG sets a reserved bit) makes tar x die, reporting it with exit
   1: `{Tar.extract_died(bytes, gz) == True{} : Bool}` given
   `G.Damaged<bytes, out>` (bytes and out at most 1 GiB, bytes are bytes)
   and `Wo.gz_in(bytes, gz) == True{}`. Files written before the damage was
