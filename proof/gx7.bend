@@ -103,7 +103,8 @@ def ghpk(-a: Array<U32>, +t: U32, +n: U32, +name: String, +data: List<&2, U32>, 
   Sigma<&1, &1, {Ustar.header_at_x(a, t, n) == Ustar.Hdr{a, name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), False{}} : Ustar.Hdr}, hx =>
   Sigma<&1, &1, {(U32.is_lt((t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), 4294966784) && U32.is_le(((t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32) + 512 : U32), n)) == True{} : Bool}, hf =>
   Sigma<&1, &1, {Tar.name_ok(name) == True{} : Bool}, hm =>
-  GX1.gput(a, name, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), T.size_of(data), n, Tar.CGz{GM.up(sd), n, eof, "in"}, P1.bud(p, o), files, out, z, W)>>>
+  Sigma<&1, &1, {U32.is_lt(65536, Ustar.slen(name, 0)) == False{} : Bool}, hl =>
+  GX1.gput(a, name, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), T.size_of(data), n, Tar.CGz{GM.up(sd), n, eof, "in"}, P1.bud(p, o), files, out, z, W)>>>>
 
 def GHMM.k(+out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n: U32, +sd: GM.GsD, +eof: Bool, +p: Nat, +o: U64.U64, +b: U64.U64, +G: Nat, +tr: Arr.D.BT,
     gw: GX1.gwin(Arr.AR.toArr(tr), GM.up(sd), n, eof, "in", out, z, b, G), +hu: {BL.unpack(Arr.AR.toArr(tr), n) == List.take(&2, U32, List.drop(&2, U32, out, U64.to_nat(b)), U32.to_nat(n)) : List<&2, U32>}, +hl: {U32.is_le(n, Rr.out_lim()) == True{} : Bool},
@@ -170,7 +171,7 @@ def GHMM.k(+out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +files:
   +ho = P10.LTT(OF, n, 4294966784, lt1, P12.LEL(n, Rr.out_lim(), 4294966784, hl, {==}))
   +hle = Equal.trans(Bool, U32.is_le((OF + 512 : U32), n), Bool.not(Nat.is_lt(N, U32.to_nat((OF + 512 : U32)))), True{}, Arr.BP.U.le((OF + 512 : U32), n), Equal.cong(Bool, Bool, z => Bool.not(z), Nat.is_lt(N, U32.to_nat((OF + 512 : U32))), False{}, h6))
   +hf = Arr.BP.and.mk(U32.is_lt(OF, 4294966784), U32.is_le((OF + 512 : U32), n), ho, hle)
-  (hx, (hf, (hname, (b, (G, (gw, ({==}, (data, (Rt, (h1, (Equal.sym(Nat, U64.to_nat(sz), ld, hsz), (h2, (hmok, (H1, (hH1, (q2, (hq2, (h6, h7))))))))))))))))))
+  (hx, (hf, (hname, (P12.SL64(name, hb), (b, (G, (gw, ({==}, (data, (Rt, (h1, (Equal.sym(Nat, U64.to_nat(sz), ld, hsz), (h2, (hmok, (H1, (hH1, (q2, (hq2, (h6, h7)))))))))))))))))))
 
 # its facts, with Rt copied (it is linear)
 def GHMM.r(+out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n: U32, +sd: GM.GsD, +eof: Bool, +p: Nat, +o: U64.U64, +b: U64.U64, +G: Nat, +tr: Arr.D.BT,
@@ -270,7 +271,7 @@ def GCUTQ(-a: Array<U32>, +sd: GM.GsD, +n: U32, +eof: Bool, +p: Nat, +o: U64.U64
 # walk_next on a member's head: put (cut), or its name said first
 def GHMX(v: Bool, +sd: GM.GsD, +n: U32, +eof: Bool, +p: Nat, +o: U64.U64, +files: List<&2, Tar.Wf>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +tr: Arr.D.BT,
     +name: String, +off: U32, +size: U64.U64, +hname: {Tar.name_ok(name) == True{} : Bool}, pp: GX1.gput(Arr.AR.toArr(tr), name, off, size, n, Tar.CGz{GM.up(sd), n, eof, "in"}, P1.bud(p, o), files, out, z, W))
-    -> GX1.GAD(Tar.hd_live(Ustar.Hdr{Arr.AR.toArr(tr), name, size, 48, off, False{}}, n, Tar.CGz{GM.up(sd), n, eof, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W):
+    -> GX1.GAD(Tar.hd_name(False{}, Arr.AR.toArr(tr), name, size, 48, off, n, Tar.CGz{GM.up(sd), n, eof, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W):
   match v:
     case True{}:
       (Tar.AcGo{Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SOIn{Tar.SXSay{0n, Arr.AR.toArr(tr), name, off, size, n, True{}, True{}}, Tar.CGz{GM.up(sd), n, eof, "in"}, p, o}}},
@@ -338,9 +339,12 @@ def GHDE.m(+out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +files:
       match k0:
         case (+hf, k1):
           match k1:
-            case (+hname, pp):
-              %Equal.sym(Ustar.Hdr, Ustar.header_at_x(Arr.AR.toArr(tr), t, n), Ustar.Hdr{Arr.AR.toArr(tr), name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), False{}}, hx) : GX1.GAD(Tar.hd_live(_, n, Tar.CGz{GM.up(sd), n, True{}, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W)
-              GHMX(v, sd, n, True{}, p, o, files, out, z, W, tr, name, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), T.size_of(data), hname, pp)
+            case (+hname, k2):
+              match k2:
+                case (+hl, pp):
+                  %Equal.sym(Ustar.Hdr, Ustar.header_at_x(Arr.AR.toArr(tr), t, n), Ustar.Hdr{Arr.AR.toArr(tr), name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), False{}}, hx) : GX1.GAD(Tar.hd_live(_, n, Tar.CGz{GM.up(sd), n, True{}, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W)
+                  %Equal.sym(Bool, U32.is_lt(65536, Ustar.slen(name, 0)), False{}, hl) : GX1.GAD(Tar.hd_name(_, Arr.AR.toArr(tr), name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), n, Tar.CGz{GM.up(sd), n, True{}, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W)
+                  GHMX(v, sd, n, True{}, p, o, files, out, z, W, tr, name, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), T.size_of(data), hname, pp)
 
 # where the window holds 32 KiB past t
 def GHDF.m(+out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n: U32, +sd: GM.GsD, +p: Nat, +o: U64.U64, +v: Bool, +tr: Arr.D.BT,
@@ -351,10 +355,13 @@ def GHDF.m(+out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +files:
       match k0:
         case (+hf, k1):
           match k1:
-            case (+hname, pp):
-              %Equal.sym(Ustar.Hdr, Ustar.header_at_x(Arr.AR.toArr(tr), t, n), Ustar.Hdr{Arr.AR.toArr(tr), name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), False{}}, hx) : GX1.GAD(Tar.hd_fit(_, t, n, Tar.CGz{GM.up(sd), n, False{}, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W)
-              %Equal.sym(Bool, (U32.is_lt((t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), 4294966784) && U32.is_le(((t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32) + 512 : U32), n)), True{}, hf) : GX1.GAD(Tar.hd_in(_, U32.is_le(32768, t), Arr.AR.toArr(tr), name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), False{}, t, n, Tar.CGz{GM.up(sd), n, False{}, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W)
-              GHMX(v, sd, n, False{}, p, o, files, out, z, W, tr, name, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), T.size_of(data), hname, pp)
+            case (+hname, k2):
+              match k2:
+                case (+hl, pp):
+                  %Equal.sym(Ustar.Hdr, Ustar.header_at_x(Arr.AR.toArr(tr), t, n), Ustar.Hdr{Arr.AR.toArr(tr), name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), False{}}, hx) : GX1.GAD(Tar.hd_fit(_, t, n, Tar.CGz{GM.up(sd), n, False{}, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W)
+                  %Equal.sym(Bool, (U32.is_lt((t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), 4294966784) && U32.is_le(((t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32) + 512 : U32), n)), True{}, hf) : GX1.GAD(Tar.hd_in(_, U32.is_le(32768, t), Arr.AR.toArr(tr), name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), False{}, t, n, Tar.CGz{GM.up(sd), n, False{}, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W)
+                  %Equal.sym(Bool, U32.is_lt(65536, Ustar.slen(name, 0)), False{}, hl) : GX1.GAD(Tar.hd_name(_, Arr.AR.toArr(tr), name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), n, Tar.CGz{GM.up(sd), n, False{}, "in"}, p, o, True{}, v), P1.bud(p, o), files, out, z, W)
+                  GHMX(v, sd, n, False{}, p, o, files, out, z, W, tr, name, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), T.size_of(data), hname, pp)
 
 # at the input's end (gnxq: n is all of Y)
 def GHDE(R: List<&1, T.Member>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n: U32, +sd: GM.GsD, +p: Nat, +o: U64.U64, +v: Bool, +b: U64.U64, +G: Nat, +tr: Arr.D.BT,

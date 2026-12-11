@@ -112,6 +112,22 @@ def GWS.sk(+left: U64.U64, +t: U32, +pad: U32, -a: Array<U32>, -s: Rr.Gs, +n: U3
                     case (k, +hF):
                       Empty.absurd(GX1.GAD(Tar.win_go(Tar.src_win(Tar.CGz{s, n, eof, path}), Tar.WSkip{left, t, pad}, a, p, o, True{}, v), P1.bud(p, o), files, out, z, W), k)
 
+# a pax/GNU header read: none (gwant's WMeta is Empty)
+def GWS.mt(+m: Tar.Mx, +t: U32, -a: Array<U32>, -s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +p: Nat, +o: U64.U64, +v: Bool, +files: List<&2, Tar.Wf>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>,
+    h: GX1.gwi(Tar.WMeta{m, t}, a, Tar.CGz{s, n, eof, path}, 1n+P1.bud(p, o), files, out, z, W))
+    -> GX1.GAD(Tar.win_go(Tar.src_win(Tar.CGz{s, n, eof, path}), Tar.WMeta{m, t}, a, p, o, True{}, v), P1.bud(p, o), files, out, z, W):
+  match h:
+    case (+b, _r0):
+      match _r0:
+        case (+G, _r1):
+          match _r1:
+            case (+H, _r2):
+              match _r2:
+                case (gw, r3):
+                  match r3:
+                    case (k, +hF):
+                      Empty.absurd(GX1.GAD(Tar.win_go(Tar.src_win(Tar.CGz{s, n, eof, path}), Tar.WMeta{m, t}, a, p, o, True{}, v), P1.bud(p, o), files, out, z, W), k)
+
 # a gzip window looked at
 def GWS(w: Tar.Want, -a: Array<U32>, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, +p: Nat, +o: U64.U64, +v: Bool, +files: List<&2, Tar.Wf>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>,
     h: GX1.gwi(w, a, Tar.CGz{s, n, eof, path}, 1n+P1.bud(p, o), files, out, z, W))
@@ -123,6 +139,8 @@ def GWS(w: Tar.Want, -a: Array<U32>, s: Rr.Gs, +n: U32, +eof: Bool, +path: Strin
       GWS.dt(name, left, t, pad, a, s, n, eof, path, p, o, v, files, out, z, W, GM.MGS(s), h)
     case Tar.WSkip{+left, +t, +pad}:
       GWS.sk(left, t, pad, a, s, n, eof, path, p, o, v, files, out, z, W, h)
+    case Tar.WMeta{+m, +t}:
+      GWS.mt(m, t, a, s, n, eof, path, p, o, v, files, out, z, W, h)
     case Tar.WEnd{}:
       GX4.GEND(eof, a, s, n, path, p, o, v, files, out, z, W, h)
 

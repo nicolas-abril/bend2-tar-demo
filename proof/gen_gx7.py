@@ -39,8 +39,8 @@ for l in defbody('px12.bend', 'HMM.k', '  -Ls = '):
     l = re.sub(r'(?<![.\w])(SUMB|OLT|LEL|SZY)\(', r'P12.\1(', l)
     if l.startswith('  +h7 = '):
         l = f'  +h7 = GPHM(G, H, H1, {BU}, eH, hF)'
-    if l.startswith('  (hx, (hf, (hname, (pw,'):
-        l = '  (hx, (hf, (hname, (b, (G, (gw, ({==}, (data, (Rt, (h1, (Equal.sym(Nat, U64.to_nat(sz), ld, hsz), (h2, (hmok, (H1, (hH1, (q2, (hq2, (h6, h7))))))))))))))))))'
+    if l.startswith('  (hx, (hf, (hname, (SL64(name, hb), (pw,'):
+        l = '  (hx, (hf, (hname, (P12.SL64(name, hb), (b, (G, (gw, ({==}, (data, (Rt, (h1, (Equal.sym(Nat, U64.to_nat(sz), ld, hsz), (h2, (hmok, (H1, (hH1, (q2, (hq2, (h6, h7)))))))))))))))))))'
     hmm.append(l)
 bad = [l for l in hmm if re.search(r'\b(X|B|S|hp|hn|hS|hB|pw)\b', l.split('=', 1)[1] if '=' in l else l)]
 assert not bad, bad[:2]
@@ -188,7 +188,8 @@ def ghpk(-a: Array<U32>, +t: U32, +n: U32, +name: String, +data: List<&2, U32>, 
   Sigma<&1, &1, {{Ustar.header_at_x(a, t, n) == Ustar.Hdr{{a, name, {SZ}, 48, {O}, False{{}}}} : Ustar.Hdr}}, hx =>
   Sigma<&1, &1, {{(U32.is_lt({O}, 4294966784) && U32.is_le({O5}, n)) == True{{}} : Bool}}, hf =>
   Sigma<&1, &1, {{Tar.name_ok(name) == True{{}} : Bool}}, hm =>
-  GX1.gput(a, name, {O}, {SZ}, n, {CG}, {BU}, files, out, z, W)>>>
+  Sigma<&1, &1, {{U32.is_lt(65536, Ustar.slen(name, 0)) == False{{}} : Bool}}, hl =>
+  GX1.gput(a, name, {O}, {SZ}, n, {CG}, {BU}, files, out, z, W)>>>>
 ''')
 GWIN = f'GX1.gwin({A}, GM.up(sd), n, eof, "in", out, z, b, G)'
 KP = ('+out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n: U32, +sd: GM.GsD, +eof: Bool, +p: Nat, +o: U64.U64, +b: U64.U64, +G: Nat, +tr: Arr.D.BT,\n'
@@ -263,7 +264,7 @@ emit(f'''
 # walk_next on a member's head: put (cut), or its name said first
 def GHMX(v: Bool, +sd: GM.GsD, +n: U32, +eof: Bool, +p: Nat, +o: U64.U64, +files: List<&2, Tar.Wf>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, +tr: Arr.D.BT,
     +name: String, +off: U32, +size: U64.U64, +hname: {{Tar.name_ok(name) == True{{}} : Bool}}, pp: GX1.gput({A}, name, off, size, n, {CG}, {BU}, files, out, z, W))
-    -> {PAD(f"Tar.hd_live(Ustar.Hdr{{{A}, name, size, 48, off, False{{}}}}, n, {CG}, p, o, True{{}}, v)")}:''')
+    -> {PAD(f"Tar.hd_name(False{{}}, {A}, name, size, 48, off, n, {CG}, p, o, True{{}}, v)")}:''')
 s = open(P + 'px13.in').read()
 hmx = s[s.index('def HMX('):]
 hmx = hmx[hmx.index('  match v:'):]
@@ -317,11 +318,14 @@ def hd_m(fn, goal, rw2, e):
       match k0:
         case (+hf, k1):
           match k1:
-            case (+hname, pp):
-              %Equal.sym(Ustar.Hdr, Ustar.header_at_x({A}, t, n), Ustar.Hdr{{{A}, name, {SZ}, 48, {O}, False{{}}}}, hx) : {PAD(goal('_', c))}""")
+            case (+hname, k2):
+              match k2:
+                case (+hl, pp):
+                  %Equal.sym(Ustar.Hdr, Ustar.header_at_x({A}, t, n), Ustar.Hdr{{{A}, name, {SZ}, 48, {O}, False{{}}}}, hx) : {PAD(goal('_', c))}""")
     for l in rw2:
-        emit('              ' + l.replace(CG, c))
-    emit(f"""              GHMX(v, sd, n, {e}, p, o, files, out, z, W, tr, name, {O}, {SZ}, hname, pp)
+        emit('                  ' + l.replace(CG, c))
+    emit(f"""                  %Equal.sym(Bool, U32.is_lt(65536, Ustar.slen(name, 0)), False{{}}, hl) : {PAD(f"Tar.hd_name(_, {A}, name, {SZ}, 48, {O}, n, {c}, p, o, True{{}}, v)")}
+                  GHMX(v, sd, n, {e}, p, o, files, out, z, W, tr, name, {O}, {SZ}, hname, pp)
 """)
 
 LIVE = lambda h, c: f'Tar.hd_live({h}, n, {c}, p, o, True{{}}, v)'

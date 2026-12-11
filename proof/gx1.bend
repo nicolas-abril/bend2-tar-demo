@@ -52,6 +52,8 @@ def gwp(w: Tar.Want, +n: U32) -> Nat:
       0n
     case Tar.WEnd{}:
       1n
+    case Tar.WMeta{m, t}:
+      0n
 
 # The window
 # ----------
@@ -72,6 +74,8 @@ def gwant(w: Tar.Want, +files: List<&2, Tar.Wf>, +Y: List<&2, U32>, +H: Nat, +W:
       Empty
     case Tar.WEnd{}:
       {List.reverse(&2, Tar.Wf, files) == W : List<&2, Tar.Wf>}
+    case Tar.WMeta{m, t}:
+      Empty
 
 # a window and its want, at budget F
 def gwi(w: Tar.Want, -a: Array<U32>, src: Tar.Src, +F: Nat, +files: List<&2, Tar.Wf>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>) -> Type:

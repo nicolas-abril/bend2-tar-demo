@@ -87,6 +87,14 @@ def GWS.sk(+left: U64.U64, +t: U32, +pad: U32, -a: Array<U32>, -s: Rr.Gs, +n: U3
 L.extend(destr("h", ["+b", "+G", "+H", "gw", "r3"], destr("r3", ["k", "+hF"], [f"Empty.absurd({PAD(WG(SK, 'a', CS))}, k)"], 0), 2))
 emit('')
 
+MT = 'Tar.WMeta{m, t}'
+emit(f'''# a pax/GNU header read: none (gwant's WMeta is Empty)
+def GWS.mt(+m: Tar.Mx, +t: U32, -a: Array<U32>, -s: Rr.Gs, +n: U32, +eof: Bool, +path: String, {COM},
+    h: GX1.gwi({MT}, a, {CS}, 1n+{BU}, files, out, z, W))
+    -> {PAD(WG(MT, 'a', CS))}:''')
+L.extend(destr("h", ["+b", "+G", "+H", "gw", "r3"], destr("r3", ["k", "+hF"], [f"Empty.absurd({PAD(WG(MT, 'a', CS))}, k)"], 0), 2))
+emit('')
+
 emit(f'''# a gzip window looked at
 def GWS(w: Tar.Want, -a: Array<U32>, s: Rr.Gs, +n: U32, +eof: Bool, +path: String, {COM},
     h: GX1.gwi(w, a, {CS}, 1n+{BU}, files, out, z, W))
@@ -98,6 +106,8 @@ def GWS(w: Tar.Want, -a: Array<U32>, s: Rr.Gs, +n: U32, +eof: Bool, +path: Strin
       GWS.dt(name, left, t, pad, a, s, n, eof, path, {COMA}, GM.MGS(s), h)
     case Tar.WSkip{{+left, +t, +pad}}:
       GWS.sk(left, t, pad, a, s, n, eof, path, {COMA}, h)
+    case Tar.WMeta{{+m, +t}}:
+      GWS.mt(m, t, a, s, n, eof, path, {COMA}, h)
     case Tar.WEnd{{}}:
       GX4.GEND(eof, a, s, n, path, {COMA}, h)
 

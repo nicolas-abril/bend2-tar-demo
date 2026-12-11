@@ -95,6 +95,8 @@ def WS.g(w: Tar.Want, -a: Array<U32>, +n: U32, +B: U64.U64, +S: U64.U64, +path: 
       WS.dt(name, left, t, pad, a, n, B, S, path, p, o, v, files, X, W, pw, pk)
     case Tar.WSkip{left, t, pad}:
       Empty.absurd(P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{n, B, S, path}), Tar.WSkip{left, t, pad}, a, p, o, True{}, v), P1.bud(p, o), files, X, W), pk)
+    case Tar.WMeta{m, t}:
+      Empty.absurd(P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{n, B, S, path}), Tar.WMeta{m, t}, a, p, o, True{}, v), P1.bud(p, o), files, X, W), pk)
     case Tar.WEnd{}:
       match pk:
         case (+hr, +hp0):
@@ -233,6 +235,8 @@ def PARK.w(+o: U64.U64, w: Tar.Want, a: Array<U32>, +n: U32, +B: U64.U64, +S: U6
                                                                   PARK.k(o, Tar.WData{name, left, t, pad}, a, Tar.CFile{n, B, S, path}, v, files, X, W, OZ(o, LTP0(P1.ph(Pk.lenn(List.drop(&2, U32, X, U64.to_nat(B))), H, P1.dph(left, t, n)), P1.bud(0n, o), hF)), (pw, (Dp, (Dr, (R, (F0, (h0, (h1, (hP, (h2, (h2n, (h3, (h4, (H, (hH, (q, (hq, hF)))))))))))))))))
     case Tar.WSkip{left, t, pad}:
       Empty.absurd(GX(Tar.park_win(U64.is_zero(o), o, Tar.WSkip{left, t, pad}, a, Tar.CFile{n, B, S, path}, True{}, v), files, X, W), pk)
+    case Tar.WMeta{m, t}:
+      Empty.absurd(GX(Tar.park_win(U64.is_zero(o), o, Tar.WMeta{m, t}, a, Tar.CFile{n, B, S, path}, True{}, v), files, X, W), pk)
     case Tar.WEnd{}:
       match pk:
         case (+hr, +h0):

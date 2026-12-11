@@ -1353,15 +1353,18 @@ def mt_hdr(+m: Mx, h: Ustar.Hdr, +n: U32, src: Src, f: Nat, +o: U64.U64, +x: Boo
           +k = kind
           mt_kind(U32.is_eq(k, 120), U32.is_eq(k, 103) || U32.is_eq(k, 75), U32.is_eq(k, 76), m, Ustar.Hdr{a, name, size, k, off, False{}}, n, src, f, o, x, v)
 
-# MHead: the header at t, once the window holds it (at the input's end
-# short of it: the archive is cut)
-def mt_head(ready: Bool, eof: Bool, +m: Mx, a: Array<U32>, src: Src, +t: U32, +n: U32, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
-  match ready, eof:
-    case True{}, e:
+# MHead: the header at t, once the window holds 32 KiB past it (as
+# hd_go), or at the input's end (short of 512 bytes there: the archive is
+# cut); else the window refilled
+def mt_head(far: Bool, eof: Bool, fits: Bool, +m: Mx, a: Array<U32>, src: Src, +t: U32, +n: U32, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match far, eof, fits:
+    case True{}, e, k:
       mt_hdr(m, Ustar.header_at(a, t, n), n, src, f, o, x, v)
-    case False{}, True{}:
+    case False{}, True{}, True{}:
+      mt_hdr(m, Ustar.header_at(a, t, n), n, src, f, o, x, v)
+    case False{}, True{}, False{}:
       AcGo{die("tar: unexpected end of archive")}
-    case False{}, False{}:
+    case False{}, False{}, k:
       refill(f, o, WMeta{m, t}, t, a, src, x, v)
 
 # data left in the window (room bytes from t): skipped (MSkip, MVal: up
@@ -1406,7 +1409,7 @@ def mt_err(e1: Bool, e2: Bool, md: Md, +m: Mx, a: Array<U32>, src: Src, +t: U32,
     case False{}, True{}, d:
       AcGo{die("tar: bad pax size record")}
     case False{}, False{}, MHead{}:
-      mt_head(U32.is_lt(t, n) && U32.is_le(512, room), eof, m, a, src, t, n, f, o, x, v)
+      mt_head(U32.is_lt(32768, n) && U32.is_le(t, (n - 32768 : U32)), eof, U32.is_lt(t, n) && U32.is_le(512, room), m, a, src, t, n, f, o, x, v)
     case False{}, False{}, d:
       mt_data(U64.is_zero(mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v)
 

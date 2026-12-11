@@ -86,8 +86,8 @@ def HK(+t: Arr.D.BT, h: Ustar.Hdr) -> Type:
   Sigma<&2, &2, HD, d => {h == hmk(Arr.AR.toArr(t), d) : Ustar.Hdr}>
 
 def HSZ(+t: Arr.D.BT, +ds: String, +name: String, +off: U32) -> HK(t, Ustar.hdr_size((Arr.AR.toArr(t), ds), name, off)):
-  %Equal.sym(Array<U32> & U32, Words.byte_at(Arr.AR.toArr(t), (off + 156 : U32)), (Arr.AR.toArr(t), WB.MB(t, U32.to_nat((off + 156 : U32)))), WB.BAM(t, (off + 156 : U32), U32.to_nat((off + 156 : U32)), {==})) : HK(t, Ustar.hdr_kind(_, name, U64.from_nat(Ustar.unoctn(ds, 0n, Ustar.head_digit(ds))), off))
-  (HD{name, U64.from_nat(Ustar.unoctn(ds, 0n, Ustar.head_digit(ds))), WB.MB(t, U32.to_nat((off + 156 : U32))), off, False{}}, {==})
+  %Equal.sym(Array<U32> & U32, Words.byte_at(Arr.AR.toArr(t), (off + 156 : U32)), (Arr.AR.toArr(t), WB.MB(t, U32.to_nat((off + 156 : U32)))), WB.BAM(t, (off + 156 : U32), U32.to_nat((off + 156 : U32)), {==})) : HK(t, Ustar.hdr_kind(_, name, Ustar.size_num(Ustar.head_digit(ds), ds), off))
+  (HD{name, Ustar.size_num(Ustar.head_digit(ds), ds), WB.MB(t, U32.to_nat((off + 156 : U32))), off, False{}}, {==})
 
 def HPRE(+t: Arr.D.BT, +raw: String, +name: String, +off: U32) -> HK(t, Ustar.hdr_pre((Arr.AR.toArr(t), raw), name, off)):
   %Equal.sym(Array<U32> & String, Ustar.bytes_str(Arr.AR.toArr(t), (off + 124 : U32), 12), (Arr.AR.toArr(t), SS(t, (off + 124 : U32), 12)), BS(t, (off + 124 : U32), 12)) : HK(t, Ustar.hdr_size(_, Ustar.hdr_path(name, Ustar.cstr(raw, "", Ustar.head_is(raw, 0))), off))
@@ -187,6 +187,22 @@ def HXN(+t: Arr.D.BT, +off: U32, +m: U32, +next: U32, +n: U32) -> HK(t, Ustar.hx
   HSI(t, String.eq(Ustar.pax_size(String.length(S), S, ""), ""), Ustar.pax_size(String.length(S), S, ""), Ustar.hx_rename(Ustar.pax_path(String.length(S), S, ""), Ustar.header_at(Arr.AR.toArr(t), next, n)),
     HREN(t, Ustar.pax_path(String.length(S), S, ""), Ustar.header_at(Arr.AR.toArr(t), next, n), HAT(t, next, n)))
 
+# hx_cut and hx_post keep the array (a header past the window: more_kind)
+def HCUT(c: Bool, +t: Arr.D.BT, +name: String, +size: U64.U64, +kind: U32, +off: U32, +end: Bool, +xoff: U32) -> HK(t, Ustar.hx_cut(c, Arr.AR.toArr(t), name, size, kind, off, end, xoff)):
+  match c:
+    case True{}:
+      (HD{"", U64.zero(), Ustar.more_kind(), xoff, False{}}, {==})
+    case False{}:
+      (HD{name, size, kind, off, end}, {==})
+
+def HPOST(+t: Arr.D.BT, +xoff: U32, -h: Ustar.Hdr, r: HK(t, h)) -> HK(t, Ustar.hx_post(xoff, h)):
+  match r:
+    case (+d, +e):
+      match d:
+        case HD{+name, +size, +kind, +off, +end}:
+          %Equal.sym(Ustar.Hdr, h, hmk(Arr.AR.toArr(t), HD{name, size, kind, off, end}), e) : HK(t, Ustar.hx_post(xoff, _))
+          HCUT(end || U32.is_eq(kind, 120) || U32.is_eq(kind, 103), t, name, size, kind, off, end, xoff)
+
 # a header kept, classified and read on (ih: hx_kind on any class)
 def HXG(+p: Nat, +t: Arr.D.BT, -h: Ustar.Hdr, +n: U32, r: HK(t, h), ih: @x: Bool -> @g: Bool -> @+name: String -> @+size: U64.U64 -> @+kind: U32 -> @+off: U32 -> @+end: Bool -> HK(t, Ustar.hx_kind(p, Ustar.Hx{x, g, Arr.AR.toArr(t), name, size, kind, off, end}, n))) -> HK(t, Ustar.hx_kind(p, Ustar.hx_class(h), n)):
   match r:
@@ -196,6 +212,14 @@ def HXG(+p: Nat, +t: Arr.D.BT, -h: Ustar.Hdr, +n: U32, r: HK(t, h), ih: @x: Bool
           %Equal.sym(Ustar.Hdr, h, hmk(Arr.AR.toArr(t), HD{name, size, kind, off, end}), e) : HK(t, Ustar.hx_kind(p, Ustar.hx_class(_), n))
           ih(U32.is_eq(kind, 120), U32.is_eq(kind, 103), name, size, kind, off, end)
 
+# a g header's next: past the window (more_kind at off), or read on
+def HGN(past: Bool, +p: Nat, +t: Arr.D.BT, +nx: U32, +off: U32, +n: U32, ih: @x: Bool -> @g: Bool -> @+name: String -> @+size: U64.U64 -> @+kind: U32 -> @+off: U32 -> @+end: Bool -> HK(t, Ustar.hx_kind(p, Ustar.Hx{x, g, Arr.AR.toArr(t), name, size, kind, off, end}, n))) -> HK(t, Ustar.hx_kind(p, Ustar.hx_gnext(past, Arr.AR.toArr(t), nx, off, n), n)):
+  match past:
+    case True{}:
+      ih(False{}, False{}, "", U64.zero(), Ustar.more_kind(), off, False{})
+    case False{}:
+      HXG(p, t, Ustar.header_at(Arr.AR.toArr(t), nx, n), n, HAT(t, nx, n), ih)
+
 def HXK(fuel: Nat, +t: Arr.D.BT, x: Bool, g: Bool, +name: String, +size: U64.U64, +kind: U32, +off: U32, +end: Bool, +n: U32) -> HK(t, Ustar.hx_kind(fuel, Ustar.Hx{x, g, Arr.AR.toArr(t), name, size, kind, off, end}, n)):
   match fuel:
     case 0n:
@@ -203,11 +227,11 @@ def HXK(fuel: Nat, +t: Arr.D.BT, x: Bool, g: Bool, +name: String, +size: U64.U64
     case 1n+(+p):
       match x:
         case True{}:
-          HXN(t, off, Ustar.pick(U64.le(size, U64.from_u32(n)), U64.clamp(size, n), 0), Ustar.hx_next(off, U64.clamp(size, n)), n)
+          HPOST(t, off, Ustar.hx_name(Ustar.bytes_str(Arr.AR.toArr(t), (off + 512 : U32), Ustar.pick(U64.le(size, U64.from_u32(n)), U64.clamp(size, n), 0)), Ustar.hx_next(off, U64.clamp(size, n)), n), HXN(t, off, Ustar.pick(U64.le(size, U64.from_u32(n)), U64.clamp(size, n), 0), Ustar.hx_next(off, U64.clamp(size, n)), n))
         case False{}:
           match g:
             case True{}:
-              HXG(p, t, Ustar.header_at(Arr.AR.toArr(t), Ustar.hx_next(off, U64.clamp(size, n)), n), n, HAT(t, Ustar.hx_next(off, U64.clamp(size, n)), n), x2 => g2 => nm => sz => kd => of => en => HXK(p, t, x2, g2, nm, sz, kd, of, en, n))
+              HGN(U32.is_ge((Ustar.hx_next(off, U64.clamp(size, n)) + 512 : U32), (n + 1 : U32)), p, t, Ustar.hx_next(off, U64.clamp(size, n)), off, n, x2 => g2 => nm => sz => kd => of => en => HXK(p, t, x2, g2, nm, sz, kd, of, en, n))
             case False{}:
               (HD{name, size, kind, off, end}, {==})
 

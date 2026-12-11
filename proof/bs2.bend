@@ -103,6 +103,181 @@ def WSG(bad: Bool, x: Bool, reg: Bool, v: Bool, a: Array<U32>, +name: String, +s
     case False{}:
       WEG(x, reg, v, a, name, size, off, n, src, f, o, P, e, A, h)
 
+# a member's header: a pax or GNU header's read (a look at WMeta), a name
+# past 65536 bytes (stop), or walk_next's decision
+def HNV(long: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.hd_name(long, a, name, size, kind, off, n, B1.rsrc(src, P), f, o, x, v), Tar.hd_name(long, a, name, size, kind, off, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
+  match long:
+    case True{}:
+      (Tar.AcGo{Tar.die("tar: a name longer than 65536 bytes")}, ({==}, ({==}, Unit{})))
+    case False{}:
+      WSG(U32.is_eq(kind, Ustar.bad_kind()), x, (U32.is_eq(kind, 48) || U32.is_eq(kind, 0)), v, a, name, size, off, n, src, f, o, P, e, A, h)
+
+def HKV(meta: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.hd_kind(meta, a, name, size, kind, off, n, B1.rsrc(src, P), f, o, x, v), Tar.hd_kind(meta, a, name, size, kind, off, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
+  match meta:
+    case True{}:
+      (Tar.hd_kind(True{}, a, name, size, kind, off, n, src, f, o, x, v), ({==}, ({==}, h)))
+    case False{}:
+      HNV(U32.is_lt(65536, Ustar.slen(name, 0)), a, name, size, kind, off, n, src, f, o, x, v, P, e, A, h)
+
+# A pax or GNU header's read (WMeta)
+def MSCV(r: Tar.Ms & U32, src: Tar.Src, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mx_scanned(r, B1.rsrc(src, P)), Tar.mx_scanned(r, B1.rsrc(src, "in")), P, e, A):
+  match r:
+    case (st, +t):
+      match st:
+        case Tar.Ms{m, a, go}:
+          (Tar.mx_scanned((Tar.Ms{m, a, go}, t), src), ({==}, ({==}, h)))
+
+def MMBV(+m: Tar.Mx, hd: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_member(m, hd, n, B1.rsrc(src, P), f, o, x, v), Tar.mt_member(m, hd, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +msize, +hs, +err}:
+      match hd:
+        case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+          WSG(U32.is_eq(kind, Ustar.bad_kind()), x, (U32.is_eq(kind, 48) || U32.is_eq(kind, 0)), v, a, Ustar.pick_s(hp, Ustar.srev(path, ""), name), Bool.pick(U64.U64, hs, msize, size), off, n, src, f, o, P, e, A, h)
+
+def MKXV(sk: Bool, lh: Bool, +m: Tar.Mx, hd: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_kind(True{}, sk, lh, m, hd, n, B1.rsrc(src, P), f, o, x, v), Tar.mt_kind(True{}, sk, lh, m, hd, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +msize, +hs, +err}:
+      match hd:
+        case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+          (Tar.mt_kind(True{}, sk, lh, Tar.Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, o, x, v), ({==}, ({==}, h)))
+
+def MKSV(lh: Bool, +m: Tar.Mx, hd: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_kind(False{}, True{}, lh, m, hd, n, B1.rsrc(src, P), f, o, x, v), Tar.mt_kind(False{}, True{}, lh, m, hd, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +msize, +hs, +err}:
+      match hd:
+        case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+          (Tar.mt_kind(False{}, True{}, lh, Tar.Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, o, x, v), ({==}, ({==}, h)))
+
+def MKLV(+m: Tar.Mx, hd: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_kind(False{}, False{}, True{}, m, hd, n, B1.rsrc(src, P), f, o, x, v), Tar.mt_kind(False{}, False{}, True{}, m, hd, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +msize, +hs, +err}:
+      match hd:
+        case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+          (Tar.mt_kind(False{}, False{}, True{}, Tar.Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, o, x, v), ({==}, ({==}, h)))
+
+def MKDV(xh: Bool, sk: Bool, lh: Bool, +m: Tar.Mx, hd: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_kind(xh, sk, lh, m, hd, n, B1.rsrc(src, P), f, o, x, v), Tar.mt_kind(xh, sk, lh, m, hd, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
+  match xh:
+    case True{}:
+      MKXV(sk, lh, m, hd, n, src, f, o, x, v, P, e, A, h)
+    case False{}:
+      match sk:
+        case True{}:
+          MKSV(lh, m, hd, n, src, f, o, x, v, P, e, A, h)
+        case False{}:
+          match lh:
+            case True{}:
+              MKLV(m, hd, n, src, f, o, x, v, P, e, A, h)
+            case False{}:
+              MMBV(m, hd, n, src, f, o, x, v, P, e, A, h)
+
+def MHRV(+m: Tar.Mx, hd: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_hdr(m, hd, n, B1.rsrc(src, P), f, o, x, v), Tar.mt_hdr(m, hd, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
+  match hd:
+    case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+      match end:
+        case True{}:
+          (Tar.mt_hdr(m, Ustar.Hdr{a, name, size, kind, off, True{}}, n, src, f, o, x, v), ({==}, ({==}, h)))
+        case False{}:
+          MKDV(U32.is_eq(kind, 120), U32.is_eq(kind, 103) || U32.is_eq(kind, 75), U32.is_eq(kind, 76), m, Ustar.Hdr{a, name, size, kind, off, False{}}, n, src, f, o, x, v, P, e, A, h)
+
+def MHDV(far: Bool, eof: Bool, fits: Bool, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +n: U32, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_head(far, eof, fits, m, a, B1.rsrc(src, P), t, n, f, o, x, v), Tar.mt_head(far, eof, fits, m, a, B1.rsrc(src, "in"), t, n, f, o, x, v), P, e, A):
+  match far:
+    case True{}:
+      MHRV(m, Ustar.header_at(a, t, n), n, src, f, o, x, v, P, e, A, h)
+    case False{}:
+      match eof:
+        case True{}:
+          match fits:
+            case True{}:
+              MHRV(m, Ustar.header_at(a, t, n), n, src, f, o, x, v, P, e, A, h)
+            case False{}:
+              (Tar.AcGo{Tar.die("tar: unexpected end of archive")}, ({==}, ({==}, Unit{})))
+        case False{}:
+          RFL(f, o, Tar.WMeta{m, t}, t, a, src, x, v, P, e, A, h)
+
+def MTKV(md: Tar.Md, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +room: U32, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_take(md, m, a, B1.rsrc(src, P), t, room), Tar.mt_take(md, m, a, B1.rsrc(src, "in"), t, room), P, e, A):
+  match md:
+    case Tar.MHead{}:
+      MSCV(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, P, e, A, h)
+    case Tar.MSkip{}:
+      (Tar.mt_take(Tar.MSkip{}, m, a, src, t, room), ({==}, ({==}, h)))
+    case Tar.MLen{}:
+      MSCV(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, P, e, A, h)
+    case Tar.MKey{}:
+      MSCV(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, P, e, A, h)
+    case Tar.MPath{}:
+      MSCV(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, P, e, A, h)
+    case Tar.MSize{}:
+      MSCV(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, P, e, A, h)
+    case Tar.MVal{}:
+      (Tar.mt_take(Tar.MVal{}, m, a, src, t, room), ({==}, ({==}, h)))
+    case Tar.MName{}:
+      MSCV(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, P, e, A, h)
+
+def MDT0V(none: Bool, eof: Bool, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +room: U32, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_data(True{}, none, eof, m, a, B1.rsrc(src, P), t, room, f, o, x, v), Tar.mt_data(True{}, none, eof, m, a, B1.rsrc(src, "in"), t, room, f, o, x, v), P, e, A):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +size, +hs, +err}:
+      (Tar.mt_data(True{}, none, eof, Tar.Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}, a, src, t, room, f, o, x, v), ({==}, ({==}, h)))
+
+def MDTV(done: Bool, none: Bool, eof: Bool, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +room: U32, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_data(done, none, eof, m, a, B1.rsrc(src, P), t, room, f, o, x, v), Tar.mt_data(done, none, eof, m, a, B1.rsrc(src, "in"), t, room, f, o, x, v), P, e, A):
+  match done:
+    case True{}:
+      MDT0V(none, eof, m, a, src, t, room, f, o, x, v, P, e, A, h)
+    case False{}:
+      match none:
+        case False{}:
+          MTKV(Tar.mx_md_of(m), m, a, src, t, room, P, e, A, h)
+        case True{}:
+          match eof:
+            case True{}:
+              (Tar.AcGo{Tar.die("tar: unexpected end of archive")}, ({==}, ({==}, Unit{})))
+            case False{}:
+              RFL(f, o, Tar.WMeta{m, t}, t, a, src, x, v, P, e, A, h)
+
+def MERV(e1: Bool, e2: Bool, md: Tar.Md, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +n: U32, +room: U32, +eof: Bool, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_err(e1, e2, md, m, a, B1.rsrc(src, P), t, n, room, eof, f, o, x, v), Tar.mt_err(e1, e2, md, m, a, B1.rsrc(src, "in"), t, n, room, eof, f, o, x, v), P, e, A):
+  match e1:
+    case True{}:
+      (Tar.AcGo{Tar.die("tar: a name longer than 65536 bytes")}, ({==}, ({==}, Unit{})))
+    case False{}:
+      match e2:
+        case True{}:
+          (Tar.AcGo{Tar.die("tar: bad pax size record")}, ({==}, ({==}, Unit{})))
+        case False{}:
+          match md:
+            case Tar.MHead{}:
+              MHDV(U32.is_lt(32768, n) && U32.is_le(t, (n - 32768 : U32)), eof, U32.is_lt(t, n) && U32.is_le(512, room), m, a, src, t, n, f, o, x, v, P, e, A, h)
+            case Tar.MSkip{}:
+              MDTV(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, P, e, A, h)
+            case Tar.MLen{}:
+              MDTV(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, P, e, A, h)
+            case Tar.MKey{}:
+              MDTV(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, P, e, A, h)
+            case Tar.MPath{}:
+              MDTV(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, P, e, A, h)
+            case Tar.MSize{}:
+              MDTV(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, P, e, A, h)
+            case Tar.MVal{}:
+              MDTV(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, P, e, A, h)
+            case Tar.MName{}:
+              MDTV(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, P, e, A, h)
+
+def MGV(+m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +n: U32, +eof: Bool, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
+    -> B1.CA(Tar.mt_go(m, a, B1.rsrc(src, P), t, n, eof, f, o, x, v), Tar.mt_go(m, a, B1.rsrc(src, "in"), t, n, eof, f, o, x, v), P, e, A):
+  MERV(U32.is_eq(Tar.mx_err(m), 1), U32.is_eq(Tar.mx_err(m), 2), Tar.mx_md_of(m), m, a, src, t, n, Tar.room_at(t, n), eof, f, o, x, v, P, e, A, h)
+
 # a header in the window
 def HLV(hd: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
     -> B1.CA(Tar.hd_live(hd, n, B1.rsrc(src, P), f, o, x, v), Tar.hd_live(hd, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
@@ -112,7 +287,7 @@ def HLV(hd: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v
         case True{}:
           (Tar.AcWin{Tar.WEnd{}, a, src}, ({==}, ({==}, h)))
         case False{}:
-          WSG(U32.is_eq(kind, Ustar.bad_kind()), x, (U32.is_eq(kind, 48) || U32.is_eq(kind, 0)), v, a, name, size, off, n, src, f, o, P, e, A, h)
+          HKV(Tar.meta_kind(kind), a, name, size, kind, off, n, src, f, o, x, v, P, e, A, h)
 
 def HIN(fits: Bool, far: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, end: Bool, +t: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
     -> B1.CA(Tar.hd_in(fits, far, a, name, size, kind, off, end, t, n, B1.rsrc(src, P), f, o, x, v), Tar.hd_in(fits, far, a, name, size, kind, off, end, t, n, B1.rsrc(src, "in"), f, o, x, v), P, e, A):
@@ -152,6 +327,8 @@ def WWT(w: Tar.Want, a: Array<U32>, src: Tar.Src, +n: U32, +eof: Bool, +f: Nat, 
       SKG(U64.is_zero(left), U32.is_eq(U64.clamp(left, Tar.room_at(t, n)), 0), eof, left, U64.clamp(left, Tar.room_at(t, n)), t, pad, a, src, f, o, x, v, P, e, A, h)
     case Tar.WEnd{}:
       ENDG(eof, a, src, f, o, x, v, P, e, A, h)
+    case Tar.WMeta{+m, +t}:
+      MGV(m, a, src, t, n, eof, f, o, x, v, P, e, A, h)
 
 def WIN(w: Tar.Want, a: Array<U32>, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +P: String, +e: Bool, +A: List<&2, U32>, h: B1.srcok(src, A))
     -> B1.CA(Tar.win_go(Tar.src_win(B1.rsrc(src, P)), w, a, f, o, x, v), Tar.win_go(Tar.src_win(B1.rsrc(src, "in")), w, a, f, o, x, v), P, e, A):
