@@ -6,8 +6,10 @@
 # as in bend2-libs ustar/tests/big_io.sh. With BIG=DIR (big.tar,
 # big.tar.gz and f.bin.sha256 there: a 300 MiB archive of one file f.bin),
 # that archive is extracted plain, gzip'd and from the standard input and
-# f.bin's sha256 checked. Everything is made in SCRATCH and deleted (the
-# 9 GiB case needs about 18 GiB free). Needs bsdtar.
+# f.bin's sha256 checked. The 9 GiB file is also archived by gtar
+# --format=gnu (its size field base-256, no pax record) and extracted.
+# Everything is made in SCRATCH and deleted (the 9 GiB case needs about
+# 18 GiB free). Needs bsdtar and gtar.
 # Usage: tests/big.sh TAR_BINARY SCRATCH
 set -eu
 T=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
@@ -56,6 +58,16 @@ for g in 5 9; do
     rm -rf x
   fi
   rm -f ours.tar
+  if [ "$g" -ge 8 ]; then
+    # gtar --format=gnu writes the size in base-256 (no pax record)
+    gtar --format=gnu -cf gnu.tar big
+    [ "$(xxd -s 124 -l 1 -p gnu.tar)" = 80 ] && say "ok ${g} GiB gtar gnu size field base-256" || bad "${g} GiB gtar gnu field $(xxd -s 124 -l 12 -p gnu.tar)"
+    $T -tf gnu.tar | grep -qx big && say "ok ${g} GiB gnu -tf" || bad "${g} GiB gnu -tf"
+    mkdir x; (cd x && $T -xf ../gnu.tar) || bad "${g} GiB gnu -xf exit"
+    rm -f gnu.tar
+    cmp -s big x/big && say "ok ${g} GiB gnu -xf" || bad "${g} GiB gnu -xf differs"
+    rm -rf x
+  fi
   $T -czf ours.tgz big || bad "${g} GiB -czf exit"
   gzip -t ours.tgz && say "ok ${g} GiB gzip -t" || bad "${g} GiB gzip -t"
   $T -tzf ours.tgz | grep -qx big && say "ok ${g} GiB -tzf" || bad "${g} GiB -tzf"

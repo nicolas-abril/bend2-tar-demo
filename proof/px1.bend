@@ -103,6 +103,8 @@ def pwant(w: Tar.Want, +files: List<&2, Tar.Wf>, +Y: List<&2, U32>, +n: U32, +F:
       Empty
     case Tar.WEnd{}:
       Sigma<&1, &1, {List.reverse(&2, Tar.Wf, files) == W : List<&2, Tar.Wf>}, h => {Nat.is_lt(0n, F) == True{} : Bool}>
+    case Tar.WMeta{m, t}:
+      Empty
 
 # a window and its want
 def pwi(w: Tar.Want, -a: Array<U32>, src: Tar.Src, +F: Nat, +files: List<&2, Tar.Wf>, +X: List<&2, U32>, +W: List<&2, Tar.Wf>) -> Type:

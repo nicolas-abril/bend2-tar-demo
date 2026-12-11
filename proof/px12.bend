@@ -26,6 +26,7 @@ import ./px1.bend as P1
 import ./px2.bend as P2
 import ./px7.bend as P7
 import ./px10.bend as P10
+import ../../bend2-libs/ustar/proof/hx.bend as HXL
 
 # Numbers
 # -------
@@ -115,7 +116,18 @@ def hpk(-a: Array<U32>, +t: U32, +n: U32, +name: String, +data: List<&2, U32>, +
   Sigma<&1, &1, {Ustar.header_at_x(a, t, n) == Ustar.Hdr{a, name, T.size_of(data), 48, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), False{}} : Ustar.Hdr}, hx =>
   Sigma<&1, &1, {(U32.is_lt((t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), 4294966784) && U32.is_le(((t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32) + 512 : U32), n)) == True{} : Bool}, hf =>
   Sigma<&1, &1, {Tar.name_ok(name) == True{} : Bool}, hm =>
-  P1.pput(a, name, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), T.size_of(data), n, Tar.CFile{n, B, S, "in"}, F, files, X, W)>>>
+  Sigma<&1, &1, {U32.is_lt(65536, Ustar.slen(name, 0)) == False{} : Bool}, hl =>
+  P1.pput(a, name, (t + Ustar.entry_len(name, T.size_of(data)) - 512 : U32), T.size_of(data), n, Tar.CFile{n, B, S, "in"}, F, files, X, W)>>>>
+
+# a name of at most 4096 bytes passes hd_name's check (65536)
+def SL64(+name: String, +hb: {Nat.is_lt(String.length(name), 4097n) == True{} : Bool}) -> {U32.is_lt(65536, Ustar.slen(name, 0)) == False{} : Bool}:
+  +s = Ustar.slen(name, 0)
+  +T = U32.to_nat(65536)
+  +L = String.length(name)
+  +h2 = Nt.lt.sub(4097n, U32.to_nat(4097), T, {==}, P2.UNT(4097, 65536, True{}, {==}))
+  +h4 = Arr.V.Lt.asym(L, T, Arr.BP.lt.trans(L, 4097n, T, hb, h2))
+  +h5 = Equal.trans(Bool, Nat.is_lt(T, U32.to_nat(s)), Nat.is_lt(T, L), False{}, Equal.cong(Nat, Bool, z => Nat.is_lt(T, z), U32.to_nat(s), L, HXL.NLN(name, hb)), h4)
+  Equal.trans(Bool, U32.is_lt(65536, s), Nat.is_lt(T, U32.to_nat(s)), False{}, Arr.AR.u32.lt(65536, s), h5)
 
 # Bool.and's sides, the right one erased
 def AL(p: Bool, -q: Bool, +h: {Bool.and(p, q) == True{} : Bool}) -> {p == True{} : Bool}:
@@ -211,4 +223,4 @@ def HMM.k(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n:
   +ho = P10.LTT(OF, n, 4294966784, lt1, LEL(n, Tar.wcap(), 4294966784, hn, {==}))
   +hle = Equal.trans(Bool, U32.is_le((OF + 512 : U32), n), Bool.not(Nat.is_lt(N, U32.to_nat((OF + 512 : U32)))), True{}, Arr.BP.U.le((OF + 512 : U32), n), Equal.cong(Bool, Bool, z => Bool.not(z), Nat.is_lt(N, U32.to_nat((OF + 512 : U32))), False{}, h6))
   +hf = Arr.BP.and.mk(U32.is_lt(OF, 4294966784), U32.is_le((OF + 512 : U32), n), ho, hle)
-  (hx, (hf, (hname, (pw, ({==}, (data, (Rt, (h1, (Equal.sym(Nat, U64.to_nat(sz), ld, hsz), (h2, (hmok, (H1, (hH1, (q2, (hq2, (h6, h7))))))))))))))))
+  (hx, (hf, (hname, (SL64(name, hb), (pw, ({==}, (data, (Rt, (h1, (Equal.sym(Nat, U64.to_nat(sz), ld, hsz), (h2, (hmok, (H1, (hH1, (q2, (hq2, (h6, h7)))))))))))))))))

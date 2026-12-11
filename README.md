@@ -39,8 +39,22 @@ no mkdir or readdir, so an archive holds the files named on the command
 line and directory entries are skipped (nor are parent directories made
 on extract). A name over 100 bytes, or a first name starting with gzip's
 magic, goes in a pax extended header (one `path=` record), as bsdtar
-writes; names are at most 4096 bytes. tar x and tar t honour a pax
-`path=` record and skip global pax headers. The `TAR_ARGS` parser accepts up to
+writes; names are at most 4096 bytes. A file of 8 GiB or more gets a pax
+`size=` record, as bsdtar writes.
+
+tar x and tar t read pax extended headers (`x`) and GNU long-name
+entries (`L`) of any size, streaming them through the window: a `path=`
+record or an `L` entry names the next member, a `size=` record sizes it,
+and every other record, global pax headers (`g`) and GNU long-link
+entries (`K`) are skipped. A name is kept up to 65536 bytes; a longer one
+stops tar with "tar: a name longer than 65536 bytes" and exit 1, as does a
+`size=` record that is not a decimal number below 2^64 ("tar: bad pax
+size record"). Size fields may be octal with leading spaces or NULs and a
+space or NUL terminator, or GNU base-256 (high bit set, a 64-bit big-endian
+value), so GNU tar's archives of files of 8 GiB or more read without pax.
+Headers that end past the window are read after a refill; an archive cut
+inside one is "tar: unexpected end of archive" (exit 1), never a silent
+end. The `TAR_ARGS` parser accepts up to
 4096 words and stops as soon as the environment string ends. Bend's runtime
 options go between `+RTS` and `-RTS` or in `BENDRTS`:
 `./tar +RTS --threads 8 -RTS -czf out.tgz a b` or
@@ -75,8 +89,9 @@ appended window by window; peak memory is a few MB whatever the archive's
 size. Damage (a bad CRC32 or ISIZE, bytes that are not gzip, a bad header,
 a cut archive) is reported when it is read, with exit 1; files written
 before it stay (a member's CRC is only known at its end). Plain listing of a
-file fills one 512-byte header at a time and skips the payloads. Stdin is
-read whole, as pipes cannot seek. The inflater copies stored data and
+file fills one 512-byte header at a time and skips the payloads. Stdin
+streams the same way, a window at a time (pipes cannot seek, so skipped
+payloads are read and dropped). The inflater copies stored data and
 backreferences four bytes at a time where possible, and uses a nine-bit
 primary Huffman table with a canonical fallback for longer codes.
 `tests/stream.sh TAR` extracts 2500 members of assorted sizes, archived by
@@ -120,7 +135,7 @@ the files in `proof/`, over the real `core.bend` (not a model), with
 gralha-ustar's archive model (`T`) as the specification of the bytes.
 tar c checks the world before writing anything (`Wo.create_ok`: each name
 safe, relative, not empty, no `..`, at most 4096 bytes and named once; each
-file at most 2^30 bytes; the archive at most 1 GiB); the one remaining
+archive, members and its two zero blocks, at most 2^62 bytes); the one remaining
 condition is that the world's files are byte strings (`T.xmembers_ok`).
 
 - `tar_real`: tar c (cf, or czf at any level and thread count) that did not
@@ -140,7 +155,9 @@ condition is that the world's files are byte strings (`T.xmembers_ok`).
   `{Wo.safe_all(Tar.run_extract(bytes, gz)) == True{} : Bool}`.
 - `tar_gz_bad`: gzip'd input that gralha-gzip-frame's SPEC calls damaged
   (`G.Damaged`: a member whose CRC-32 or ISIZE disagrees with its data, or
-  bytes that cannot begin a member) makes tar x die, reporting it with exit
+  bytes that cannot begin a member, or a member whose CM is not 8 or whose
+  FLG sets a reserved bit, or one with FHCRC set whose header CRC16 is not
+  its header's) makes tar x die, reporting it with exit
   1: `{Tar.extract_died(bytes, gz) == True{} : Bool}` given
   `G.Damaged<bytes, out>` (bytes and out at most 1 GiB, bytes are bytes)
   and `Wo.gz_in(bytes, gz) == True{}`. Files written before the damage was

@@ -105,6 +105,18 @@ def PARK.g(+o: U64.U64, w: Tar.Want, a: Array<U32>, s: Rr.Gs, +n: U32, eof: Bool
                       match _r3:
                         case (k, +hF):
                           PARK.k(o, Tar.WEnd{}, a, Tar.CGz{s, n, eof, path}, v, files, out, z, W, P14.OZ(o, P14.LTP0(GX1.gph(G, H, 1n), P1.bud(0n, o), hF)), (b, (G, (H, (gw, (k, hF))))))
+    case Tar.WMeta{+m, +t}:
+      match h:
+        case (+b, _r0):
+          match _r0:
+            case (+G, _r1):
+              match _r1:
+                case (+H, _r2):
+                  match _r2:
+                    case (gw, _r3):
+                      match _r3:
+                        case (k, +hF):
+                          Empty.absurd(GGX(Tar.park_win(U64.is_zero(o), o, Tar.WMeta{m, t}, a, Tar.CGz{s, n, eof, path}, True{}, v), files, out, z, W), k)
 
 def PARK(+o: U64.U64, w: Tar.Want, a: Array<U32>, src: Tar.Src, +v: Bool, +files: List<&2, Tar.Wf>, +out: List<&2, U32>, +z: List<&2, U32>, +W: List<&2, Tar.Wf>, h: GX1.gwi(w, a, src, P1.bud(0n, o), files, out, z, W))
     -> GGX(Tar.park_win(U64.is_zero(o), o, w, a, src, True{}, v), files, out, z, W):

@@ -98,6 +98,8 @@ def GW8(w: Tar.Want, +n: U32) -> {Nat.is_lt(GX1.gwp(w, n), 8n) == True{} : Bool}
       {==}
     case Tar.WEnd{}:
       {==}
+    case Tar.WMeta{+m, +t}:
+      {==}
 
 # The window's bytes
 # ------------------

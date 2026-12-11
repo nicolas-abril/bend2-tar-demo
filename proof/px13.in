@@ -110,7 +110,7 @@ def CUTQ(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n: 
 def HMX(v: Bool, +X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n: U32, +B: U64.U64, +S: U64.U64, +p: Nat, +o: U64.U64, +tr: Arr.D.BT,
     +hp: {Arr.AR.perf(18n, tr) == True{} : Bool}, +hu: {List.take(&2, U32, @Y, U32.to_nat(n)) == Lk.UL(18n, tr, U32.to_nat(n), []) : List<&2, U32>}, +hn: {U32.is_le(n, Tar.wcap()) == True{} : Bool},
     +name: String, +off: U32, +size: U64.U64, +hname: {Tar.name_ok(name) == True{} : Bool}, pp: P1.pput(@A, name, off, size, n, @CF, P1.bud(p, o), files, X, W))
-    -> P3.PAD(Tar.hd_live(Ustar.Hdr{@A, name, size, 48, off, False{}}, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W):
+    -> P3.PAD(Tar.hd_name(False{}, @A, name, size, 48, off, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W):
   match v:
     case True{}:
       (Tar.AcGo{Tar.Go{Tar.QSay{String.append("x ", name)}, Tar.SOIn{Tar.SXSay{0n, @A, name, off, size, n, True{}, True{}}, @CF, p, o}}},
@@ -158,9 +158,12 @@ def HDE.m(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n:
       match k0:
         case (+hf, k1):
           match k1:
-            case (+hname, pp):
-              %Equal.sym(Ustar.Hdr, Ustar.header_at_x(@A, t, n), Ustar.Hdr{@A, name, T.size_of(data), 48, @O, False{}}, hx) : P3.PAD(Tar.hd_live(_, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W)
-              HMX(v, X, W, files, n, B, S, p, o, tr, hp, hu, hn, name, @O, T.size_of(data), hname, pp)
+            case (+hname, k2):
+              match k2:
+                case (+hl, pp):
+                  %Equal.sym(Ustar.Hdr, Ustar.header_at_x(@A, t, n), Ustar.Hdr{@A, name, T.size_of(data), 48, @O, False{}}, hx) : P3.PAD(Tar.hd_live(_, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W)
+                  %Equal.sym(Bool, U32.is_lt(65536, Ustar.slen(name, 0)), False{}, hl) : P3.PAD(Tar.hd_name(_, @A, name, T.size_of(data), 48, @O, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W)
+                  HMX(v, X, W, files, n, B, S, p, o, tr, hp, hu, hn, name, @O, T.size_of(data), hname, pp)
 
 def HDE(R: List<&1, T.Member>, @WP, +w5: {U64.le(U64.sub(S, B), U64.from_u32(n)) == True{} : Bool}, +w6: {U32.to_nat(n) == Pk.lenn(@Y) : Nat}, @RP, @HF)
     -> P3.PAD(Tar.hd_live(Ustar.header_at_x(@A, t, n), n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W):
@@ -181,10 +184,13 @@ def HDF.m(+X: List<&2, U32>, +W: List<&2, Tar.Wf>, +files: List<&2, Tar.Wf>, +n:
       match k0:
         case (+hf, k1):
           match k1:
-            case (+hname, pp):
-              %Equal.sym(Ustar.Hdr, Ustar.header_at_x(@A, t, n), Ustar.Hdr{@A, name, T.size_of(data), 48, @O, False{}}, hx) : P3.PAD(Tar.hd_fit(_, t, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W)
-              %Equal.sym(Bool, (U32.is_lt(@O, 4294966784) && U32.is_le(@O5, n)), True{}, hf) : P3.PAD(Tar.hd_in(_, U32.is_le(32768, t), @A, name, T.size_of(data), 48, @O, False{}, t, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W)
-              HMX(v, X, W, files, n, B, S, p, o, tr, hp, hu, hn, name, @O, T.size_of(data), hname, pp)
+            case (+hname, k2):
+              match k2:
+                case (+hl, pp):
+                  %Equal.sym(Ustar.Hdr, Ustar.header_at_x(@A, t, n), Ustar.Hdr{@A, name, T.size_of(data), 48, @O, False{}}, hx) : P3.PAD(Tar.hd_fit(_, t, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W)
+                  %Equal.sym(Bool, (U32.is_lt(@O, 4294966784) && U32.is_le(@O5, n)), True{}, hf) : P3.PAD(Tar.hd_in(_, U32.is_le(32768, t), @A, name, T.size_of(data), 48, @O, False{}, t, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W)
+                  %Equal.sym(Bool, U32.is_lt(65536, Ustar.slen(name, 0)), False{}, hl) : P3.PAD(Tar.hd_name(_, @A, name, T.size_of(data), 48, @O, n, @CF, p, o, True{}, v), P1.bud(p, o), files, X, W)
+                  HMX(v, X, W, files, n, B, S, p, o, tr, hp, hu, hn, name, @O, T.size_of(data), hname, pp)
 
 def HDF(R: List<&1, T.Member>, @WP, +w5: {U64.le(U64.sub(S, B), U64.from_u32(n)) == False{} : Bool}, w6: P1.wmd(False{}, n, U32.to_nat(n), Pk.lenn(@Y)), @RP,
     +hr: {(U32.is_lt(32768, n) && U32.is_le(t, (n - 32768 : U32))) == True{} : Bool}, @HF)

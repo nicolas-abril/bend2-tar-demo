@@ -370,16 +370,42 @@ type After is Type:
   KTrailer{crc: U32, total: U32}
   KNext{src: Ustar.Gsrc, dict: Array<U32>, crc: U32, total: U32}
 
+# A pax or GNU header read as a stream (see "Pax and GNU headers" below):
+# what is being read: a header (MHead), data skipped (MSkip: a 'g' or 'K'
+# header's, or a malformed record's rest), a pax record's length (MLen),
+# key (MKey), a path= value (MPath), a size= value (MSize), another
+# value, skipped (MVal), or a GNU long name (MName)
+type Md is Data:
+  MHead{}
+  MSkip{}
+  MLen{}
+  MKey{}
+  MPath{}
+  MSize{}
+  MVal{}
+  MName{}
+
+# The read's state: left of the header's data bytes, then pad bytes of
+# padding; rl the record's bytes left (in MLen: its length so far, dg
+# digits of it; in MSize, dg the value's digits); key the key so far,
+# reversed (at most 5 bytes); path the name so far, reversed, pl its bytes,
+# hp whether a name is set; size and hs the same for a size; err a reason
+# to stop (0 none, 1 a name past 65536 bytes, 2 a bad size= value)
+type Mx is Data:
+  Mx{md: Md, left: U64.U64, pad: U32, rl: U64.U64, dg: U32, key: String, path: String, pl: U32, hp: Bool, size: U64.U64, hs: Bool, err: U32}
+
 # Streaming extract and list: what the walk wants next, at offsets in the
 # window (its first byte is 0): a header at t (WHead); the rest of a
 # member's data, left bytes from t appended to name, the next header pad
-# bytes after them (WData); the same, skipped (WSkip); or the archive's
-# end (WEnd: gzip'd input is read on to its end, every member checked)
+# bytes after them (WData); the same, skipped (WSkip); the archive's end
+# (WEnd: gzip'd input is read on to its end, every member checked); or a
+# pax or GNU header's read at t (WMeta)
 type Want is Type:
   WHead{t: U32}
   WData{name: String, left: U64.U64, t: U32, pad: U32}
   WSkip{left: U64.U64, t: U32, pad: U32}
   WEnd{}
+  WMeta{m: Mx, t: U32}
 
 # where the window's bytes come from: a file of size bytes (the window
 # holds n bytes of it from its byte base), the standard input (n bytes
@@ -892,6 +918,8 @@ def w_shift(w: Want, +s: U32) -> Want:
       WSkip{left, (t - s : U32), pad}
     case WEnd{}:
       WEnd{}
+    case WMeta{m, t}:
+      WMeta{m, (t - s : U32)}
 
 # the window's byte count, and whether it reaches the input's end
 def src_win(src: Src) -> Src & U32 & Bool:
@@ -1021,6 +1049,394 @@ def wrap(g: Go, src: Src, f: Nat, +o: U64.U64) -> Go:
     case Go{q, st}:
       Go{q, st}
 
+# Pax and GNU headers
+# -------------------
+# A pax header ('x': records "LEN key=value\n"; 'g': global records) or a
+# GNU one ('L': the next member's long name; 'K': a long link name) that
+# Ustar.header_at_x does not resolve in the window (more_kind: its data
+# and the member after it are not in the window whole), or leaves to its
+# caller ('L', 'K'), is read here as a stream, window by window, from its
+# header on: the records tar does not use and the 'g' and 'K' data are
+# skipped as they pass, a path= value or an 'L' name is kept (at most
+# 65536 bytes: a longer one stops tar with a message), a size= value read;
+# then the member's header is read and walked under them.
+
+# kinds read here (more_kind, x, g, L, K)
+def meta_kind(+k: U32) -> Bool:
+  U32.is_eq(k, Ustar.more_kind()) || U32.is_eq(k, 120) || U32.is_eq(k, 103) || U32.is_eq(k, 76) || U32.is_eq(k, 75)
+
+def mx_new() -> Mx:
+  Mx{MHead{}, U64.zero(), 0, U64.zero(), 0, "", "", 0, False{}, U64.zero(), False{}, 0}
+
+def dig10(+c: U32) -> Bool:
+  (c >= 48 : U32) && (c <= 57 : U32)
+
+# 10 v + d (no wrap: v has at most 18 digits)
+def mul10(+v: U64.U64, +d: U32) -> U64.U64:
+  +x2 = U64.add(v, v)
+  +x4 = U64.add(x2, x2)
+  +x8 = U64.add(x4, x4)
+  U64.add_u32(U64.add(x8, x2), d)
+
+# the read's fields
+def mx_md_of(+m: Mx) -> Md:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      md
+
+def mx_left(+m: Mx) -> U64.U64:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      left
+
+def mx_rl(+m: Mx) -> U64.U64:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      rl
+
+def mx_dg(+m: Mx) -> U32:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      dg
+
+def mx_key(+m: Mx) -> String:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      key
+
+def mx_path(+m: Mx) -> String:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      path
+
+def mx_pl(+m: Mx) -> U32:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      pl
+
+def mx_size(+m: Mx) -> U64.U64:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      size
+
+def mx_err(+m: Mx) -> U32:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      err
+
+# the read in mode md with l data bytes left (the rest kept)
+def mx_md(+m: Mx, +md: Md, +l: U64.U64) -> Mx:
+  match m:
+    case Mx{md0, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      Mx{md, l, pad, rl, dg, key, path, pl, hp, size, hs, err}
+
+# the same, its record fields set
+def mx_r(+m: Mx, +md: Md, +l: U64.U64, +r: U64.U64, +d: U32, +k: String) -> Mx:
+  match m:
+    case Mx{md0, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      Mx{md, l, pad, r, d, k, path, pl, hp, size, hs, err}
+
+# the same, its name set
+def mx_p(+m: Mx, +md: Md, +l: U64.U64, +r: U64.U64, +p: String, +n: U32, +h: Bool) -> Mx:
+  match m:
+    case Mx{md0, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      Mx{md, l, pad, r, dg, key, p, n, h, size, hs, err}
+
+# the same, its size set
+def mx_z(+m: Mx, +md: Md, +l: U64.U64, +r: U64.U64, +d: U32, +z: U64.U64, +h: Bool) -> Mx:
+  match m:
+    case Mx{md0, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      Mx{md, l, pad, r, d, key, path, pl, hp, z, h, err}
+
+def mx_fail(+m: Mx, +e: U32) -> Mx:
+  match m:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      Mx{MSkip{}, left, pad, rl, dg, key, path, pl, hp, size, hs, e}
+
+# the next record: its length's digits
+def mx_rec(+m: Mx, +l: U64.U64) -> Mx:
+  mx_r(m, MLen{}, l, U64.zero(), 0, "")
+
+# MLen: a digit (at most 18 of them; more: malformed, the rest skipped)
+def mx_ldig(ok: Bool, +c: U32, +m: Mx, +l: U64.U64) -> Mx:
+  match ok:
+    case True{}:
+      mx_r(m, MLen{}, l, mul10(mx_rl(m), (c - 48 : U32)), (mx_dg(m) + 1 : U32), "")
+    case False{}:
+      mx_md(m, MSkip{}, l)
+
+# MLen: the space after the digits: the key starts, with the record's
+# bytes left r (at least "k=\n", and within the data); else malformed
+def mx_lsp(bad: Bool, +r: U64.U64, +m: Mx, +l: U64.U64) -> Mx:
+  match bad:
+    case False{}:
+      mx_r(m, MKey{}, l, r, mx_dg(m), "")
+    case True{}:
+      mx_md(m, MSkip{}, l)
+
+def mx_len(d: Bool, sp: Bool, +c: U32, +m: Mx, +l: U64.U64) -> Mx:
+  match d, sp:
+    case True{}, s:
+      mx_ldig(U32.is_lt(mx_dg(m), 18), c, m, l)
+    case False{}, True{}:
+      +dg = mx_dg(m)
+      +rl = mx_rl(m)
+      +r = U64.sub_u32(rl, (dg + 1 : U32))
+      mx_lsp(U32.is_eq(dg, 0) || U64.lt(rl, U64.from_u32((dg + 4 : U32))) || U64.lt(l, r), r, m, l)
+    case False{}, False{}:
+      mx_md(m, MSkip{}, l)
+
+# MKey: '=' ends the key; the value, r bytes with its newline, follows:
+# path= (a value of at most 65536 bytes), size=, or another, skipped
+def mx_val(p: Bool, z: Bool, long: Bool, +m: Mx, +l: U64.U64, +r: U64.U64) -> Mx:
+  match p, z, long:
+    case True{}, k, True{}:
+      mx_fail(m, 1)
+    case True{}, k, False{}:
+      mx_p(m, MPath{}, l, r, "", 0, False{})
+    case False{}, True{}, k:
+      mx_z(m, MSize{}, l, r, 0, U64.zero(), False{})
+    case False{}, False{}, k:
+      mx_r(m, MVal{}, l, r, mx_dg(m), mx_key(m))
+
+def mx_eq(empty: Bool, +m: Mx, +l: U64.U64, +r: U64.U64) -> Mx:
+  match empty:
+    case True{}:
+      mx_md(m, MSkip{}, l)
+    case False{}:
+      +k = mx_key(m)
+      mx_val(String.eq(k, "htap"), String.eq(k, "ezis"), U64.lt(U64.from_u32(65537), r), m, l, r)
+
+# MKey: a key byte (the record ending in its key: malformed)
+def mx_kb(eq: Bool, end: Bool, +c: U32, +m: Mx, +l: U64.U64, +r: U64.U64) -> Mx:
+  match eq, end:
+    case True{}, e:
+      mx_eq(e, m, l, r)
+    case False{}, True{}:
+      mx_md(m, MSkip{}, l)
+    case False{}, False{}:
+      +k = mx_key(m)
+      mx_r(m, MKey{}, l, r, mx_dg(m), Ustar.pick_s(U32.is_lt(Ustar.slen(k, 0), 5), SCon{Chr{c}, k}, k))
+
+# MPath: a value byte; the last (its newline) sets the name, an empty one
+# deletes it
+def mx_pb(end: Bool, +c: U32, +m: Mx, +l: U64.U64, +r: U64.U64) -> Mx:
+  match end:
+    case True{}:
+      +n = mx_pl(m)
+      mx_rec(mx_p(m, MPath{}, l, r, mx_path(m), n, Bool.not(U32.is_eq(n, 0))), l)
+    case False{}:
+      mx_p(m, MPath{}, l, r, SCon{Chr{c}, mx_path(m)}, (mx_pl(m) + 1 : U32), False{})
+
+# MSize: a value byte: a decimal digit (past 2^64: a bad size); the last
+# (its newline) sets the size, an empty one deletes it
+def mx_sd(r2: U64.U64 & Bool, +m: Mx, +l: U64.U64, +r: U64.U64) -> Mx:
+  (v, ov) = r2
+  match ov:
+    case True{}:
+      mx_fail(m, 2)
+    case False{}:
+      mx_z(m, MSize{}, l, r, (mx_dg(m) + 1 : U32), v, False{})
+
+def mx_sb(end: Bool, d: Bool, +c: U32, +m: Mx, +l: U64.U64, +r: U64.U64) -> Mx:
+  match end, d:
+    case True{}, k:
+      +g = mx_dg(m)
+      mx_rec(mx_z(m, MSize{}, l, r, g, mx_size(m), Bool.not(U32.is_eq(g, 0))), l)
+    case False{}, True{}:
+      mx_sd(Ustar.undec(SCon{Chr{c}, SNil{}}, mx_size(m), False{}, True{}), m, l, r)
+    case False{}, False{}:
+      mx_fail(m, 2)
+
+# MName: an L name's byte; a NUL ends it (the rest is skipped)
+def mx_nb(nul: Bool, +c: U32, +m: Mx, +l: U64.U64) -> Mx:
+  match nul:
+    case True{}:
+      mx_md(m, MSkip{}, l)
+    case False{}:
+      mx_p(m, MName{}, l, mx_rl(m), SCon{Chr{c}, mx_path(m)}, (mx_pl(m) + 1 : U32), True{})
+
+def mx_on(md: Md, +c: U32, +m: Mx, +l: U64.U64, +r: U64.U64) -> Mx:
+  match md:
+    case MLen{}:
+      mx_len(dig10(c), U32.is_eq(c, 32), c, m, l)
+    case MKey{}:
+      mx_kb(U32.is_eq(c, 61), U64.is_zero(r), c, m, l, r)
+    case MPath{}:
+      mx_pb(U64.is_zero(r), c, m, l, r)
+    case MSize{}:
+      mx_sb(U64.is_zero(r), dig10(c), c, m, l, r)
+    case MName{}:
+      mx_nb(U32.is_eq(c, 0), c, m, l)
+    case _:
+      m
+
+# one byte c of the data, read
+def mx_byte(+m: Mx, +c: U32) -> Mx:
+  mx_on(mx_md_of(m), c, m, U64.sub_u32(mx_left(m), 1), U64.sub_u32(mx_rl(m), 1))
+
+# whether the read takes its next byte one at a time: a byte mode, data
+# left, no error
+def mx_bmode(md: Md, +on: Bool) -> Bool:
+  match md:
+    case MLen{}:
+      on
+    case MKey{}:
+      on
+    case MPath{}:
+      on
+    case MSize{}:
+      on
+    case MName{}:
+      on
+    case _:
+      False{}
+
+def mx_bytes(+m: Mx) -> Bool:
+  mx_bmode(mx_md_of(m), Bool.not(U64.is_zero(mx_left(m))) && U32.is_eq(mx_err(m), 0))
+
+# at most k bytes from t read one at a time
+type Ms is Type:
+  Ms{m: Mx, a: Array<U32>, go: Bool}
+
+def ms_byte(r: Array<U32> & U32, +m: Mx) -> Ms:
+  (a, c) = r
+  +m2 = mx_byte(m, c)
+  Ms{m2, a, mx_bytes(m2)}
+
+def mx_scan(k: Nat, st: Ms, +t: U32) -> Ms & U32:
+  match k, st:
+    case 0n, s:
+      (s, t)
+    case 1n+p, Ms{m, a, go}:
+      match go:
+        case False{}:
+          (Ms{m, a, False{}}, t)
+        case True{}:
+          mx_scan(p, ms_byte(Words.byte_at(a, t), m), (t + 1 : U32))
+
+def mx_scanned(r: Ms & U32, src: Src) -> Act:
+  (s, t) = r
+  match s:
+    case Ms{m, a, go}:
+      AcWin{WMeta{m, t}, a, src}
+
+# the member's header h under the read's name and size
+def mt_member(+m: Mx, h: Ustar.Hdr, +n: U32, src: Src, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match m, h:
+    case Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}:
+      AcGo{wrap(walk_next(1n, Ustar.Hdr{a, Ustar.pick_s(hp, Ustar.srev(path, ""), name), Bool.pick(U64.U64, hs, msize, size), kind, off, False{}}, n, x, v), src, f, o)}
+
+# a header read in the stream: the end, another pax or GNU header (its
+# data read from t + 512), or the member
+def mt_kind(xh: Bool, sk: Bool, lh: Bool, +m: Mx, h: Ustar.Hdr, +n: U32, src: Src, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match xh, sk, lh, m, h:
+    case True{}, s, l, Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}:
+      +z = size
+      AcWin{WMeta{Mx{MLen{}, z, Ustar.padding(z), U64.zero(), 0, "", path, pl, hp, msize, hs, err}, (off + 512 : U32)}, a, src}
+    case False{}, True{}, l, Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}:
+      +z = size
+      AcWin{WMeta{Mx{MSkip{}, z, Ustar.padding(z), rl, dg, key, path, pl, hp, msize, hs, err}, (off + 512 : U32)}, a, src}
+    case False{}, False{}, True{}, Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}:
+      +z = size
+      AcWin{WMeta{Mx{MName{}, z, Ustar.padding(z), rl, dg, key, "", 0, True{}, msize, hs, Ustar.pick(U64.lt(U64.from_u32(65537), z), 1, 0)}, (off + 512 : U32)}, a, src}
+    case False{}, False{}, False{}, r, hd:
+      mt_member(r, hd, n, src, f, o, x, v)
+
+def mt_hdr(+m: Mx, h: Ustar.Hdr, +n: U32, src: Src, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match h:
+    case Ustar.Hdr{a, name, size, kind, off, end}:
+      match end:
+        case True{}:
+          AcWin{WEnd{}, a, src}
+        case False{}:
+          +k = kind
+          mt_kind(U32.is_eq(k, 120), U32.is_eq(k, 103) || U32.is_eq(k, 75), U32.is_eq(k, 76), m, Ustar.Hdr{a, name, size, k, off, False{}}, n, src, f, o, x, v)
+
+# MHead: the header at t, once the window holds 32 KiB past it (as
+# hd_go), or at the input's end (short of 512 bytes there: the archive is
+# cut); else the window refilled
+def mt_head(far: Bool, eof: Bool, fits: Bool, +m: Mx, a: Array<U32>, src: Src, +t: U32, +n: U32, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match far, eof, fits:
+    case True{}, e, k:
+      mt_hdr(m, Ustar.header_at(a, t, n), n, src, f, o, x, v)
+    case False{}, True{}, True{}:
+      mt_hdr(m, Ustar.header_at(a, t, n), n, src, f, o, x, v)
+    case False{}, True{}, False{}:
+      AcGo{die("tar: unexpected end of archive")}
+    case False{}, False{}, k:
+      refill(f, o, WMeta{m, t}, t, a, src, x, v)
+
+# data left in the window (room bytes from t): skipped (MSkip, MVal: up
+# to the record's end) or read a byte at a time
+def mt_vadv(done: Bool, +m: Mx, +l: U64.U64, +r: U64.U64) -> Mx:
+  match done:
+    case True{}:
+      mx_rec(m, l)
+    case False{}:
+      mx_r(m, MVal{}, l, r, mx_dg(m), mx_key(m))
+
+def mt_take(md: Md, +m: Mx, a: Array<U32>, src: Src, +t: U32, +room: U32) -> Act:
+  match md:
+    case MSkip{}:
+      +k = U64.clamp(mx_left(m), room)
+      AcWin{WMeta{mx_md(m, MSkip{}, U64.sub_u32(mx_left(m), k)), (t + k : U32)}, a, src}
+    case MVal{}:
+      +k = U64.clamp(mx_rl(m), room)
+      +r2 = U64.sub_u32(mx_rl(m), k)
+      AcWin{WMeta{mt_vadv(U64.is_zero(r2), m, U64.sub_u32(mx_left(m), k), r2), (t + k : U32)}, a, src}
+    case _:
+      mx_scanned(mx_scan(U32.to_nat(U64.clamp(mx_left(m), room)), Ms{m, a, True{}}, t), src)
+
+# the header's data read (on to its padding and the next header), the
+# window refilled, or the archive cut short
+def mt_data(done: Bool, none: Bool, eof: Bool, +m: Mx, a: Array<U32>, src: Src, +t: U32, +room: U32, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match done, none, eof, m:
+    case True{}, k1, k2, Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}:
+      +p = pad
+      AcWin{WMeta{Mx{MHead{}, left, p, rl, dg, key, path, pl, hp, size, hs, err}, (t + p : U32)}, a, src}
+    case False{}, False{}, k2, r:
+      mt_take(mx_md_of(r), r, a, src, t, room)
+    case False{}, True{}, True{}, r:
+      AcGo{die("tar: unexpected end of archive")}
+    case False{}, True{}, False{}, r:
+      refill(f, o, WMeta{r, t}, t, a, src, x, v)
+
+def mt_err(e1: Bool, e2: Bool, md: Md, +m: Mx, a: Array<U32>, src: Src, +t: U32, +n: U32, +room: U32, +eof: Bool, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match e1, e2, md:
+    case True{}, k, d:
+      AcGo{die("tar: a name longer than 65536 bytes")}
+    case False{}, True{}, d:
+      AcGo{die("tar: bad pax size record")}
+    case False{}, False{}, MHead{}:
+      mt_head(U32.is_lt(32768, n) && U32.is_le(t, (n - 32768 : U32)), eof, U32.is_lt(t, n) && U32.is_le(512, room), m, a, src, t, n, f, o, x, v)
+    case False{}, False{}, d:
+      mt_data(U64.is_zero(mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v)
+
+# a look at the window in a pax or GNU header's read: stopped by an error,
+# or on
+def mt_go(+m: Mx, a: Array<U32>, src: Src, +t: U32, +n: U32, +eof: Bool, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  +e = mx_err(m)
+  mt_err(U32.is_eq(e, 1), U32.is_eq(e, 2), mx_md_of(m), m, a, src, t, n, room_at(t, n), eof, f, o, x, v)
+
+# a member walk_next decides; a name past 65536 bytes (a pax path the
+# window held whole) stops tar, as in a pax header's read
+def hd_name(long: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, +n: U32, src: Src, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match long:
+    case True{}:
+      AcGo{die("tar: a name longer than 65536 bytes")}
+    case False{}:
+      AcGo{wrap(walk_next(1n, Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v), src, f, o)}
+
+# a member's header: a pax or GNU header read as a stream from its offset,
+# or the member
+def hd_kind(meta: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, +n: U32, src: Src, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
+  match meta:
+    case True{}:
+      AcWin{WMeta{mx_new(), off}, a, src}
+    case False{}:
+      hd_name(U32.is_lt(65536, Ustar.slen(name, 0)), a, name, size, kind, off, n, src, f, o, x, v)
+
 # a header in the window: the archive's end, or a member walk_next decides
 def hd_live(h: Ustar.Hdr, +n: U32, src: Src, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
   match h:
@@ -1029,7 +1445,8 @@ def hd_live(h: Ustar.Hdr, +n: U32, src: Src, f: Nat, +o: U64.U64, +x: Bool, +v: 
         case True{}:
           AcWin{WEnd{}, a, src}
         case False{}:
-          AcGo{wrap(walk_next(1n, Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v), src, f, o)}
+          +k = kind
+          hd_kind(meta_kind(k), a, name, size, k, off, n, src, f, o, x, v)
 
 # a header read where the window holds 32 KiB past it: walked when it is
 # the archive's end or the window holds its head whole; a head that runs
@@ -1123,6 +1540,8 @@ def win_want(w: Want, a: Array<U32>, src: Src, +n: U32, +eof: Bool, f: Nat, +o: 
       sk_go(U64.is_zero(l), U32.is_eq(take, 0), eof, l, take, tt, pad, a, src, f, o, x, v)
     case WEnd{}:
       end_go(eof, a, src, f, o, x, v)
+    case WMeta{m, t}:
+      mt_go(m, a, src, t, n, eof, f, o, x, v)
 
 def win_go(r: Src & U32 & Bool, w: Want, a: Array<U32>, f: Nat, +o: U64.U64, +x: Bool, +v: Bool) -> Act:
   (src, n, eof) = r
@@ -1236,21 +1655,37 @@ def ls_big(o: U64.U64, +off: U64.U64, +want: U32, +path: String, +n: U64.U64) ->
 # A pax header ('x' or 'g') read in 512 bytes is read again with what
 # follows it (up to 16 KiB), so that the member it names comes with it;
 # hoff is the member's header within the bytes read.
-def ls_live(end: Bool, pax: Bool, o: U64.U64, +name: String, +size: U64.U64, +off: U64.U64, +hoff: U32, +path: String, +n: U64.U64) -> Go:
-  match end, pax:
-    case True{}, x:
-      finish()
-    case False{}, True{}:
-      ls_big(o, off, U64.clamp(U64.add_u32(size, (1024 + Ustar.padding(size) : U32)), 16384), path, n)
-    case False{}, False{}:
+# A pax or GNU header the 16 KiB do not resolve (more_kind, or a GNU long
+# name) is listed by the streaming walk from its offset on (at), in
+# windows of the file.
+def ls_stream(+at: U64.U64, +path: String, +n: U64.U64) -> Go:
+  +k = U64.clamp(U64.sub_sat(n, at), wcap())
+  Go{QFill{path, at, Array.new(U32, 18n, 0), 0, k}, SOArr{WHead{0}, CFile{k, at, n, path}, xinner(n), n, False{}, False{}}}
+
+def ls_print(long: Bool, o: U64.U64, +name: String, +size: U64.U64, +off: U64.U64, +hoff: U32, +path: String, +n: U64.U64) -> Go:
+  match long:
+    case True{}:
+      die("tar: a name longer than 65536 bytes")
+    case False{}:
       Go{QPrint{name}, SLNext{o, U64.add_u32(U64.add(U64.add_u32(off, (hoff + 512 : U32)), size), Ustar.padding(size)), path, n}}
 
-def ls_sum(bad: Bool, end: Bool, pax: Bool, o: U64.U64, +name: String, +size: U64.U64, +off: U64.U64, +hoff: U32, +path: String, +n: U64.U64) -> Go:
+def ls_live(end: Bool, pax: Bool, meta: Bool, o: U64.U64, +name: String, +size: U64.U64, +off: U64.U64, +hoff: U32, +path: String, +n: U64.U64) -> Go:
+  match end, pax, meta:
+    case True{}, x, y:
+      finish()
+    case False{}, True{}, y:
+      ls_big(o, off, U64.clamp(U64.add_u32(size, (1024 + Ustar.padding(size) : U32)), 16384), path, n)
+    case False{}, False{}, True{}:
+      ls_stream(U64.add_u32(off, hoff), path, n)
+    case False{}, False{}, False{}:
+      ls_print(U32.is_lt(65536, Ustar.slen(name, 0)), o, name, size, off, hoff, path, n)
+
+def ls_sum(bad: Bool, end: Bool, pax: Bool, meta: Bool, o: U64.U64, +name: String, +size: U64.U64, +off: U64.U64, +hoff: U32, +path: String, +n: U64.U64) -> Go:
   match bad:
     case True{}:
       die("tar: header checksum error")
     case False{}:
-      ls_live(end, pax, o, name, size, off, hoff, path, n)
+      ls_live(end, pax, meta, o, name, size, off, hoff, path, n)
 
 def ls_go(z: Bool, +o: U64.U64, h: Ustar.Hdr, +off: U64.U64, +path: String, +n: U64.U64, +big: Bool) -> Go:
   match z:
@@ -1260,7 +1695,8 @@ def ls_go(z: Bool, +o: U64.U64, h: Ustar.Hdr, +off: U64.U64, +path: String, +n: 
       match h:
         case Ustar.Hdr{a, name, size, kind, hoff, end}:
           +k = kind
-          ls_sum(U32.is_eq(k, Ustar.bad_kind()), end, Bool.and(Bool.not(big), Bool.or(U32.is_eq(k, 120), U32.is_eq(k, 103))), U64.sub_u32(o, 1), name, size, off, hoff, path, n)
+          +pax = Bool.and(Bool.not(big), Bool.or(U32.is_eq(k, 120), U32.is_eq(k, 103)))
+          ls_sum(U32.is_eq(k, Ustar.bad_kind()), end, pax, meta_kind(k), U64.sub_u32(o, 1), name, size, off, hoff, path, n)
 
 def ls_next(+o: U64.U64, h: Ustar.Hdr, +off: U64.U64, +path: String, +n: U64.U64, +big: Bool) -> Go:
   ls_go(U64.is_zero(o), o, h, off, path, n, big)

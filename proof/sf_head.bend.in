@@ -136,6 +136,8 @@ def wn(w: Tar.Want) -> Bool:
       True{}
     case Tar.WEnd{}:
       True{}
+    case Tar.WMeta{m, t}:
+      True{}
 
 # a walk state inside SOIn: a member's message names it
 def inn(st: Tar.St) -> Bool:
@@ -505,6 +507,8 @@ def RF(+f: Nat, +o: U64.U64, w: Tar.Want, +s: U32, a: Array<U32>, src: Tar.Src, 
       (Tar.refill(f, o, Tar.WSkip{left, t, pad}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
     case Tar.WEnd{}, Tar.CFile{n, base, size, path}:
       (Tar.refill(f, o, Tar.WEnd{}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
+    case Tar.WMeta{m, t}, Tar.CFile{n, base, size, path}:
+      (Tar.refill(f, o, Tar.WMeta{m, t}, s, a, Tar.CFile{n, base, size, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
     case Tar.WHead{t}, Tar.CIn{n, base, eof, path}:
       (Tar.refill(f, o, Tar.WHead{t}, s, a, Tar.CIn{n, base, eof, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
     case Tar.WData{+name, left, t, pad}, Tar.CIn{n, base, eof, path}:
@@ -513,6 +517,8 @@ def RF(+f: Nat, +o: U64.U64, w: Tar.Want, +s: U32, a: Array<U32>, src: Tar.Src, 
       (Tar.refill(f, o, Tar.WSkip{left, t, pad}, s, a, Tar.CIn{n, base, eof, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
     case Tar.WEnd{}, Tar.CIn{n, base, eof, path}:
       (Tar.refill(f, o, Tar.WEnd{}, s, a, Tar.CIn{n, base, eof, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
+    case Tar.WMeta{m, t}, Tar.CIn{n, base, eof, path}:
+      (Tar.refill(f, o, Tar.WMeta{m, t}, s, a, Tar.CIn{n, base, eof, path}, x, v), ({==}, LT1(pot(f, o), G, hG)))
     case Tar.WHead{t}, Tar.CGz{gs, n, eof, path}:
       (Tar.refill(f, o, Tar.WHead{t}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
     case Tar.WData{name, left, t, pad}, Tar.CGz{gs, n, eof, path}:
@@ -521,6 +527,8 @@ def RF(+f: Nat, +o: U64.U64, w: Tar.Want, +s: U32, a: Array<U32>, src: Tar.Src, 
       (Tar.refill(f, o, Tar.WSkip{left, t, pad}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
     case Tar.WEnd{}, Tar.CGz{gs, n, eof, path}:
       (Tar.refill(f, o, Tar.WEnd{}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
+    case Tar.WMeta{m, t}, Tar.CGz{gs, n, eof, path}:
+      (Tar.refill(f, o, Tar.WMeta{m, t}, s, a, Tar.CGz{gs, n, eof, path}, x, v), ({==}, {==}))
 
 def HEG(-g0: Tar.Go, +G: Nat, r: GR(g0, G)) -> AR(Tar.AcGo{g0}, G):
   match r:
@@ -529,6 +537,22 @@ def HEG(-g0: Tar.Go, +G: Nat, r: GR(g0, G)) -> AR(Tar.AcGo{g0}, G):
         case (e, hg):
           (Tar.AcGo{g}, (Equal.cong(Tar.Go, Tar.Act, z => Tar.AcGo{z}, g0, g, e), hg))
 
+# a member's header: a pax or GNU header read in the stream (a look at
+# WMeta), a name past 65536 bytes (stop), or walk_next's decision
+def HN(long: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.hd_name(long, a, name, size, kind, off, n, src, f, o, x, v), G):
+  match long:
+    case True{}:
+      (Tar.hd_name(True{}, a, name, size, kind, off, n, src, f, o, x, v), ({==}, {==}))
+    case False{}:
+      HEG(Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v), src, f, o), G, WRAP(Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v, src, f, o, G, hG))
+
+def HK(meta: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.hd_kind(meta, a, name, size, kind, off, n, src, f, o, x, v), G):
+  match meta:
+    case True{}:
+      (Tar.hd_kind(True{}, a, name, size, kind, off, n, src, f, o, x, v), ({==}, {==}))
+    case False{}:
+      HN(U32.is_lt(65536, Ustar.slen(name, 0)), a, name, size, kind, off, n, src, f, o, x, v, G, hG)
+
 def HL(h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.hd_live(h, n, src, f, o, x, v), G):
   match h:
     case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
@@ -536,7 +560,7 @@ def HL(h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: 
         case True{}:
           (Tar.hd_live(Ustar.Hdr{a, name, size, kind, off, True{}}, n, src, f, o, x, v), ({==}, {==}))
         case False{}:
-          HEG(Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v), src, f, o), G, WRAP(Ustar.Hdr{a, name, size, kind, off, False{}}, n, x, v, src, f, o, G, hG))
+          HK(Tar.meta_kind(kind), a, name, size, kind, off, n, src, f, o, x, v, G, hG)
 
 def HIN(fits: Bool, far: Bool, a: Array<U32>, +name: String, +size: U64.U64, +kind: U32, +off: U32, end: Bool, +t: U32, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.hd_in(fits, far, a, name, size, kind, off, end, t, n, src, f, o, x, v), G):
   match fits:
@@ -608,6 +632,151 @@ def EG(eof: Bool, a: Array<U32>, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +
         case Tar.CIn{n, b, e, path}:
           (Tar.end_go(False{}, a, Tar.CIn{n, b, e, path}, f, o, x, v), ({==}, {==}))
 
+# A pax or GNU header's read (WMeta): every look stops, looks again
+# (AcWin), refills, or reaches the member through walk_next
+def MSC(r: Tar.Ms & U32, src: Tar.Src, +G: Nat) -> AR(Tar.mx_scanned(r, src), G):
+  match r:
+    case (st, +t):
+      match st:
+        case Tar.Ms{m, a, go}:
+          (Tar.mx_scanned((Tar.Ms{m, a, go}, t), src), ({==}, {==}))
+
+def MMB(+m: Tar.Mx, h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.mt_member(m, h, n, src, f, o, x, v), G):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +msize, +hs, +err}:
+      match h:
+        case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+          HEG(Tar.wrap(Tar.walk_next(1n, Ustar.Hdr{a, Ustar.pick_s(hp, Ustar.srev(path, ""), name), Bool.pick(U64.U64, hs, msize, size), kind, off, False{}}, n, x, v), src, f, o), G, WRAP(Ustar.Hdr{a, Ustar.pick_s(hp, Ustar.srev(path, ""), name), Bool.pick(U64.U64, hs, msize, size), kind, off, False{}}, n, x, v, src, f, o, G, hG))
+
+def MKX(sk: Bool, lh: Bool, +m: Tar.Mx, h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat) -> AR(Tar.mt_kind(True{}, sk, lh, m, h, n, src, f, o, x, v), G):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +msize, +hs, +err}:
+      match h:
+        case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+          (Tar.mt_kind(True{}, sk, lh, Tar.Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, o, x, v), ({==}, {==}))
+
+def MKS(lh: Bool, +m: Tar.Mx, h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat) -> AR(Tar.mt_kind(False{}, True{}, lh, m, h, n, src, f, o, x, v), G):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +msize, +hs, +err}:
+      match h:
+        case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+          (Tar.mt_kind(False{}, True{}, lh, Tar.Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, o, x, v), ({==}, {==}))
+
+def MKL(+m: Tar.Mx, h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat) -> AR(Tar.mt_kind(False{}, False{}, True{}, m, h, n, src, f, o, x, v), G):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +msize, +hs, +err}:
+      match h:
+        case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+          (Tar.mt_kind(False{}, False{}, True{}, Tar.Mx{md, left, pad, rl, dg, key, path, pl, hp, msize, hs, err}, Ustar.Hdr{a, name, size, kind, off, end}, n, src, f, o, x, v), ({==}, {==}))
+
+def MKD(xh: Bool, sk: Bool, lh: Bool, +m: Tar.Mx, h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.mt_kind(xh, sk, lh, m, h, n, src, f, o, x, v), G):
+  match xh:
+    case True{}:
+      MKX(sk, lh, m, h, n, src, f, o, x, v, G)
+    case False{}:
+      match sk:
+        case True{}:
+          MKS(lh, m, h, n, src, f, o, x, v, G)
+        case False{}:
+          match lh:
+            case True{}:
+              MKL(m, h, n, src, f, o, x, v, G)
+            case False{}:
+              MMB(m, h, n, src, f, o, x, v, G, hG)
+
+def MHR(+m: Tar.Mx, h: Ustar.Hdr, +n: U32, src: Tar.Src, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.mt_hdr(m, h, n, src, f, o, x, v), G):
+  match h:
+    case Ustar.Hdr{a, +name, +size, +kind, +off, end}:
+      match end:
+        case True{}:
+          (Tar.mt_hdr(m, Ustar.Hdr{a, name, size, kind, off, True{}}, n, src, f, o, x, v), ({==}, {==}))
+        case False{}:
+          MKD(U32.is_eq(kind, 120), U32.is_eq(kind, 103) || U32.is_eq(kind, 75), U32.is_eq(kind, 76), m, Ustar.Hdr{a, name, size, kind, off, False{}}, n, src, f, o, x, v, G, hG)
+
+def MHD(far: Bool, eof: Bool, fits: Bool, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +n: U32, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.mt_head(far, eof, fits, m, a, src, t, n, f, o, x, v), G):
+  match far:
+    case True{}:
+      MHR(m, Ustar.header_at(a, t, n), n, src, f, o, x, v, G, hG)
+    case False{}:
+      match eof:
+        case True{}:
+          match fits:
+            case True{}:
+              MHR(m, Ustar.header_at(a, t, n), n, src, f, o, x, v, G, hG)
+            case False{}:
+              (Tar.mt_head(False{}, True{}, False{}, m, a, src, t, n, f, o, x, v), ({==}, {==}))
+        case False{}:
+          RF(f, o, Tar.WMeta{m, t}, t, a, src, x, v, G, hG, {==})
+
+def MTK(md: Tar.Md, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +room: U32, +G: Nat) -> AR(Tar.mt_take(md, m, a, src, t, room), G):
+  match md:
+    case Tar.MHead{}:
+      MSC(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, G)
+    case Tar.MSkip{}:
+      (Tar.mt_take(Tar.MSkip{}, m, a, src, t, room), ({==}, {==}))
+    case Tar.MLen{}:
+      MSC(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, G)
+    case Tar.MKey{}:
+      MSC(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, G)
+    case Tar.MPath{}:
+      MSC(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, G)
+    case Tar.MSize{}:
+      MSC(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, G)
+    case Tar.MVal{}:
+      (Tar.mt_take(Tar.MVal{}, m, a, src, t, room), ({==}, {==}))
+    case Tar.MName{}:
+      MSC(Tar.mx_scan(U32.to_nat(U64.clamp(Tar.mx_left(m), room)), Tar.Ms{m, a, True{}}, t), src, G)
+
+def MDT0(none: Bool, eof: Bool, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +room: U32, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat) -> AR(Tar.mt_data(True{}, none, eof, m, a, src, t, room, f, o, x, v), G):
+  match m:
+    case Tar.Mx{+md, +left, +pad, +rl, +dg, +key, +path, +pl, +hp, +size, +hs, +err}:
+      (Tar.mt_data(True{}, none, eof, Tar.Mx{md, left, pad, rl, dg, key, path, pl, hp, size, hs, err}, a, src, t, room, f, o, x, v), ({==}, {==}))
+
+def MDT(done: Bool, none: Bool, eof: Bool, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +room: U32, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.mt_data(done, none, eof, m, a, src, t, room, f, o, x, v), G):
+  match done:
+    case True{}:
+      MDT0(none, eof, m, a, src, t, room, f, o, x, v, G)
+    case False{}:
+      match none:
+        case False{}:
+          MTK(Tar.mx_md_of(m), m, a, src, t, room, G)
+        case True{}:
+          match eof:
+            case True{}:
+              (Tar.mt_data(False{}, True{}, True{}, m, a, src, t, room, f, o, x, v), ({==}, {==}))
+            case False{}:
+              RF(f, o, Tar.WMeta{m, t}, t, a, src, x, v, G, hG, {==})
+
+def MER(e1: Bool, e2: Bool, md: Tar.Md, +m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +n: U32, +room: U32, +eof: Bool, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.mt_err(e1, e2, md, m, a, src, t, n, room, eof, f, o, x, v), G):
+  match e1:
+    case True{}:
+      (Tar.mt_err(True{}, e2, md, m, a, src, t, n, room, eof, f, o, x, v), ({==}, {==}))
+    case False{}:
+      match e2:
+        case True{}:
+          (Tar.mt_err(False{}, True{}, md, m, a, src, t, n, room, eof, f, o, x, v), ({==}, {==}))
+        case False{}:
+          match md:
+            case Tar.MHead{}:
+              MHD(U32.is_lt(32768, n) && U32.is_le(t, (n - 32768 : U32)), eof, U32.is_lt(t, n) && U32.is_le(512, room), m, a, src, t, n, f, o, x, v, G, hG)
+            case Tar.MSkip{}:
+              MDT(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, G, hG)
+            case Tar.MLen{}:
+              MDT(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, G, hG)
+            case Tar.MKey{}:
+              MDT(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, G, hG)
+            case Tar.MPath{}:
+              MDT(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, G, hG)
+            case Tar.MSize{}:
+              MDT(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, G, hG)
+            case Tar.MVal{}:
+              MDT(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, G, hG)
+            case Tar.MName{}:
+              MDT(U64.is_zero(Tar.mx_left(m)), U32.is_eq(room, 0), eof, m, a, src, t, room, f, o, x, v, G, hG)
+
+def MG(+m: Tar.Mx, a: Array<U32>, src: Tar.Src, +t: U32, +n: U32, +eof: Bool, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}) -> AR(Tar.mt_go(m, a, src, t, n, eof, f, o, x, v), G):
+  MER(U32.is_eq(Tar.mx_err(m), 1), U32.is_eq(Tar.mx_err(m), 2), Tar.mx_md_of(m), m, a, src, t, n, Tar.room_at(t, n), eof, f, o, x, v, G, hG)
+
 def WW(w: Tar.Want, a: Array<U32>, src: Tar.Src, +n: U32, eof: Bool, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.win_want(w, a, src, n, eof, f, o, x, v), G):
   match w:
     case Tar.WHead{+t}:
@@ -618,6 +787,8 @@ def WW(w: Tar.Want, a: Array<U32>, src: Tar.Src, +n: U32, eof: Bool, +f: Nat, +o
       SK(U64.is_zero(left), U32.is_eq(U64.clamp(left, Tar.room_at(t, n)), 0), eof, left, U64.clamp(left, Tar.room_at(t, n)), t, pad, a, src, f, o, x, v, G, hG)
     case Tar.WEnd{}:
       EG(eof, a, src, f, o, x, v, G, hG)
+    case Tar.WMeta{+m, +t}:
+      MG(m, a, src, t, n, eof, f, o, x, v, G, hG)
 
 def WIN(src: Tar.Src, w: Tar.Want, a: Array<U32>, +f: Nat, +o: U64.U64, +x: Bool, +v: Bool, +G: Nat, +hG: {Nat.is_lt(pot(f, o), G) == True{} : Bool}, +h: {wn(w) == True{} : Bool}) -> AR(Tar.win_go(Tar.src_win(src), w, a, f, o, x, v), G):
   match src:

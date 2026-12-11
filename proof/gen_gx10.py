@@ -110,7 +110,7 @@ def PARK.g(+o: U64.U64, w: Tar.Want, a: Array<U32>, s: Rr.Gs, +n: U32, eof: Bool
 GWF = ["+b", "+G", "+H", "gw", "k", "+hF"]
 CZ = 'Tar.CGz{s, n, eof, path}'
 emit("  match w:")
-for wpat, wt, ph in [("Tar.WHead{+t}", "Tar.WHead{t}", "2n"), ("Tar.WData{+name, +left, +t, +pad}", "Tar.WData{name, left, t, pad}", "1n+P1.dph(left, t, n)"), ("Tar.WSkip{+left, +t, +pad}", "Tar.WSkip{left, t, pad}", None), ("Tar.WEnd{}", "Tar.WEnd{}", "1n")]:
+for wpat, wt, ph in [("Tar.WHead{+t}", "Tar.WHead{t}", "2n"), ("Tar.WData{+name, +left, +t, +pad}", "Tar.WData{name, left, t, pad}", "1n+P1.dph(left, t, n)"), ("Tar.WSkip{+left, +t, +pad}", "Tar.WSkip{left, t, pad}", None), ("Tar.WEnd{}", "Tar.WEnd{}", "1n"), ("Tar.WMeta{+m, +t}", "Tar.WMeta{m, t}", None)]:
     emit("    case " + wpat + ":")
     if ph is None:
         L.extend(destr("h", GWF, [f"Empty.absurd(GGX(Tar.park_win(U64.is_zero(o), o, {wt}, a, {CZ}, True{{}}, v), files, out, z, W), k)"], 6))

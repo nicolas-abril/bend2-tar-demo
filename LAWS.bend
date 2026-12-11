@@ -87,7 +87,9 @@ law tar_safe:
 # is decoded in one pass as the walk reads it, each gzip member checked
 # against its own trailer as it ends: input that gralha-gzip-frame's
 # SPEC.bend calls damaged (G.Damaged: no bytes; members, perhaps none, then
-# bytes that cannot begin a member; or members then one whose CRC32 or
+# bytes that cannot begin a member; members then one whose CM is not 8
+# or FLG sets a reserved bit; members then one with FHCRC set whose header
+# CRC16 is not its header's; or members then one whose CRC32 or
 # ISIZE is not its data's, then anything), it and what its members up to
 # the damage decompress to below 2^64 bytes, makes tar x die (it reports the
 # damage and exits 1). Files written before the damage was read may

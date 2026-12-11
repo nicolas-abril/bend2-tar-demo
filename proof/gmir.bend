@@ -296,6 +296,7 @@ type WantD is Data:
   WDataD{name: String, left: U64.U64, t: U32, pad: U32}
   WSkipD{left: U64.U64, t: U32, pad: U32}
   WEndD{}
+  WMetaD{m: Tar.Mx, t: U32}
 
 def uw(+d: WantD) -> Tar.Want:
   match d:
@@ -307,6 +308,8 @@ def uw(+d: WantD) -> Tar.Want:
       Tar.WSkip{left, t, pad}
     case WEndD{}:
       Tar.WEnd{}
+    case WMetaD{+m, +t}:
+      Tar.WMeta{m, t}
 
 # Exported: every want is uw of a Data one
 def MW(w: Tar.Want) -> Sigma<&2, &2, WantD, d => {uw(d) == w : Tar.Want}>:
@@ -319,3 +322,5 @@ def MW(w: Tar.Want) -> Sigma<&2, &2, WantD, d => {uw(d) == w : Tar.Want}>:
       (WSkipD{left, t, pad}, {==})
     case Tar.WEnd{}:
       (WEndD{}, {==})
+    case Tar.WMeta{+m, +t}:
+      (WMetaD{m, t}, {==})

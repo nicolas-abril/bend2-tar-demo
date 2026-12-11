@@ -114,6 +114,8 @@ emit(f"""def WS.g(w: Tar.Want, -a: Array<U32>, +n: U32, +B: U64.U64, +S: U64.U64
       WS.dt(name, left, t, pad, a, n, B, S, path, p, o, v, {FXA}, pw, pk)
     case Tar.WSkip{{left, t, pad}}:
       Empty.absurd(P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WSkip{{left, t, pad}}, a, p, o, True{{}}, v), {BUD}, files, X, W), pk)
+    case Tar.WMeta{{m, t}}:
+      Empty.absurd(P3.PAD(Tar.win_go(Tar.src_win(Tar.CFile{{n, B, S, path}}), Tar.WMeta{{m, t}}, a, p, o, True{{}}, v), {BUD}, files, X, W), pk)
     case Tar.WEnd{{}}:
       match pk:
         case (+hr, +hp0):
@@ -213,6 +215,8 @@ emit("    case Tar.WData{+name, +left, +t, +pad}:")
 L.extend(destr("pk", DKF, [f"PARK.k(o, Tar.WData{{name, left, t, pad}}, a, {PCF}, v, {FXA}, OZ(o, LTP0(P1.ph(Pk.lenn({Y}), H, P1.dph(left, t, n)), P1.bud(0n, o), hF)), (pw, {tup(DKF)}))"], 6))
 emit(f"""    case Tar.WSkip{{left, t, pad}}:
       Empty.absurd(GX(Tar.park_win(U64.is_zero(o), o, Tar.WSkip{{left, t, pad}}, a, {PCF}, True{{}}, v), files, X, W), pk)
+    case Tar.WMeta{{m, t}}:
+      Empty.absurd(GX(Tar.park_win(U64.is_zero(o), o, Tar.WMeta{{m, t}}, a, {PCF}, True{{}}, v), files, X, W), pk)
     case Tar.WEnd{{}}:
       match pk:
         case (+hr, +h0):

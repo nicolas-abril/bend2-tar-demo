@@ -138,7 +138,7 @@ def NB.h(+K: R4.Km, -zz: Wn.Wz, +from: U32, +first: Bool, +d: Nat, +z: List<&2, 
                                                 case (+ow, h12):
                                                   BND(zz, pos, lim, PB(zz, H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos, hzz), OWB(os, pos, G, lim, Q, ow))
 
-def NB.s(+K: R4.Km, -zz: Wn.Wz, +from: U32, +flg: U32, +hq: Rr.Hp, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, h: R4.RS(K, zz, from, flg, hq, d, z, I, N, n, e, lim, Q, G, out, m))
+def NB.s(+K: R4.Km, -zz: Wn.Wz, +from: U32, +flg: U32, +hq: Rr.Hp, +crc: U32, +cnt: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, h: R4.RS(K, zz, from, flg, hq, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m))
     -> {Nat.is_lt(U32.to_nat(wpos(zz)), 1n+U32.to_nat(lim)) == True{} : Bool}:
   match h:
     case (+P, h1):
@@ -307,9 +307,9 @@ def NB.p(+K: R4.Km, at: Rr.At, -zz: Wn.Wz, +crc: U32, +cnt: U32, +from: U32, +eo
     case Rr.AScan{+flg, +hq}:
       match st:
         case Rr.RFull{}:
-          NB.s(K, zz, from, flg, hq, d, z, I, N, n, e, lim, Q, G, out, m, ra)
+          NB.s(K, zz, from, flg, hq, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m, ra)
         case Rr.RDone{}:
-          NB.s(K, zz, from, flg, hq, d, z, I, N, n, e, lim, Q, G, out, m, ra)
+          NB.s(K, zz, from, flg, hq, crc, cnt, d, z, I, N, n, e, lim, Q, G, out, m, ra)
         case Rr.RGo{}:
           Unit{}
         case Rr.RIn{}:
